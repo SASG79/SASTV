@@ -4,10 +4,10 @@
 
 واجهة رئيسية مجانية فيها أوقات الصلاة والأذان، والقرآن الكريم، والأذكار، وشاشة السكينة، وألعاب عائلية تتحكم فيها من الجوال، وخلفية حيّة للمدينة تتغير مع وقت اليوم والطقس.
 
-🌐 **الموقع:** [sastv.sasa.sa](https://sastv.sasa.sa)
+🌐 **الموقع:** [tv.i-qr.in](https://tv.i-qr.in) (أو [sastv.sasa.sa](https://sastv.sasa.sa))
 
 **⬇ تحميل:** [آخر إصدار](https://github.com/SASG79/SASTV/releases/latest)، ورابط قصير لتطبيق Downloader على التلفزيون:
-`sastv.sasa.sa/download`
+`tv.i-qr.in/download`
 
 ## لقطات من الواجهة
 
