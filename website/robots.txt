@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://tv.i-qr.in/sitemap.xml
+Sitemap: https://sastv.i-qr.in/sitemap.xml
