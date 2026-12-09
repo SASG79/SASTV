@@ -130,7 +130,11 @@ public class Updater {
         state = "downloading";
         progress = 0;
         try {
-            File dir = new File(ctx.getCacheDir(), "updates");
+            // أندرويد 7+: من مجلد التطبيق الخاص عبر FileProvider
+            // أندرويد 5 و6: مثبّت النظام ما يقرأ روابط content://، فنحفظه في التخزين الخارجي الخاص بالتطبيق
+            boolean legacy = Build.VERSION.SDK_INT < 24;
+            File base = legacy && ctx.getExternalCacheDir() != null ? ctx.getExternalCacheDir() : ctx.getCacheDir();
+            File dir = new File(base, "updates");
             if (!dir.exists()) dir.mkdirs();
             File apk = new File(dir, "SASTV.apk");
             HttpURLConnection c = (HttpURLConnection) new URL(apkUrl).openConnection();
@@ -153,7 +157,13 @@ public class Updater {
             in.close();
             state = "ready";
             progress = 100;
-            Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".files", apk);
+            Uri uri;
+            if (legacy) {
+                apk.setReadable(true, false);
+                uri = Uri.fromFile(apk);
+            } else {
+                uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".files", apk);
+            }
             Intent i = new Intent(Intent.ACTION_VIEW);
             i.setDataAndType(uri, "application/vnd.android.package-archive");
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);

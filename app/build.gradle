@@ -11,7 +11,7 @@ android {
 
     defaultConfig {
         applicationId 'sa.sastv'
-        minSdk 24          // Android 7.0 وأحدث
+        minSdk 21          // Android 5.0 وأحدث
         targetSdk 34
         versionCode 3
         versionName '1.2.0'
