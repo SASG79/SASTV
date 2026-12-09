@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '1.2.1';
+  var VERSION = '1.3.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -14,7 +14,7 @@
               screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, autoUpdate: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
               reciterServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' };
   var S = (function () { try { var s = JSON.parse(localStorage.getItem('sastv') || '{}'); for (var k in DEF) if (!(k in s)) s[k] = DEF[k]; return s; } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
-  function save() { try { localStorage.setItem('sastv', JSON.stringify(S)); } catch (e) { } }
+  function save() { try { localStorage.setItem('sastv', JSON.stringify(S)); } catch (e) { } if (window.pushScheduleSoon) pushScheduleSoon(); }
   var usage = (function () { try { return JSON.parse(localStorage.getItem('sastv_usage') || '{}'); } catch (e) { return {}; } })();
   function city() { return D.cities.filter(function (c) { return c.id === S.city; })[0] || D.cities[0]; }
   var WEST = ['jeddah', 'makkah', 'madinah', 'yanbu', 'taif', 'jazan', 'baha', 'abha', 'tabuk'];
@@ -141,6 +141,9 @@
       renderQR($('qrGames'), net.url);
       setInterval(pollEvents, 250);
       publish();
+      pushSchedule();
+      checkOverlay();
+      setInterval(pushSchedule, 6 * 3600000);
     }).catch(function () { $('phoneUrl').textContent = 'غير متاح'; });
   }
   function renderQR(box, text) {
@@ -204,7 +207,7 @@
     D.prayers.forEach(function (p) { out[p.key] = PrayTimes.toDate(d, raw[p.key], c.tz); });
     return out;
   }
-  function refreshTimes() { today = null; tick(); }
+  function refreshTimes() { today = null; tick(); if (window.pushScheduleSoon) pushScheduleSoon(); }
   function nextPrayer(now) {
     var list = D.prayers.filter(function (p) { return p.key !== 'sunrise'; });
     for (var i = 0; i < list.length; i++) if (times[list[i].key] > now) return { p: list[i], at: times[list[i].key] };
@@ -237,8 +240,8 @@
     D.prayers.forEach(function (p) {
       if (!p.adhan) return;
       var at = times[p.key], d = now - at, id = today + p.key;
-      if (d >= 0 && d < 90000 && !fired[id]) { fired[id] = 1; triggerAdhan(p, at); }
-      if (S.remind && d < 0 && d > -600000 && d <= -540000 && !fired[id + 'r']) { fired[id + 'r'] = 1; toast('🔔 باقي ١٠ دقائق على أذان ' + p.name, 8000); }
+      if (d >= 0 && d < 90000 && !fired[id] && !inBackground) { fired[id] = 1; triggerAdhan(p, at); }
+      if (S.remind && !inBackground && d < 0 && d > -600000 && d <= -540000 && !fired[id + 'r']) { fired[id + 'r'] = 1; toast('🔔 باقي ١٠ دقائق على أذان ' + p.name, 8000); }
     });
     if (iqamaAt) updateIqama(now);
 
@@ -279,7 +282,7 @@
   }
   function playAdhanSound(fajr) {
     var a = $('adhanAudio'), tried = [];
-    var srcs = fajr ? ['audio/adhan_fajr.mp3', 'audio/adhan.mp3'] : ['audio/adhan.mp3'];
+    var srcs = fajr ? ['audio/adhan_fajr.mp3', 'audio/adhan.mp3', 'audio/chime.wav'] : ['audio/adhan.mp3', 'audio/chime.wav'];
     function next() {
       var s = srcs.shift();
       if (!s) { chime(); return; }
@@ -779,6 +782,8 @@
     { icon: 'speaker', label: 'صوت الأذان', on: function () { return S.adhan; }, change: function () { S.adhan = !S.adhan; } },
     { icon: 'bell', label: 'تنبيه قبل الأذان بـ١٠ دقائق', on: function () { return S.remind; }, change: function () { S.remind = !S.remind; } },
     { icon: 'hourglass', label: 'عدّاد الإقامة', on: function () { return S.iqama; }, change: function () { S.iqama = !S.iqama; } },
+    { icon: 'bell', label: 'الأذان فوق التطبيقات الثانية', get: function () { return overlayOk === null ? '—' : overlayOk ? 'مسموح ✓' : 'غير مسموح، اضغط للسماح'; }, action: overlayAction },
+    { icon: 'tv', label: 'تجربة الأذان فوق تطبيق ثاني', action: testBackgroundAdhan },
     { icon: 'play', label: 'تجربة صوت الأذان', action: function () { if ($('adhanAudio').paused) { playAdhanSound(false); toast('تشغيل تجربة الأذان، واضغط مرة ثانية للإيقاف'); } else { $('adhanAudio').pause(); } } },
     { icon: 'mosque', label: 'معاينة شاشة الأذان', action: function () { var p = D.prayers[2]; triggerAdhan(p, new Date()); } },
 
@@ -818,7 +823,7 @@
     updateTileSubs();
   }
   hooks.settings = {
-    enter: renderSettings,
+    enter: function () { checkOverlay(); renderSettings(); },
     key: function (k) {
       if ((k === 'left' || k === 'right') && focused && focused.dataset.i != null) {
         var s = SETTINGS[focused.dataset.i];
@@ -828,6 +833,41 @@
       return false;
     }
   };
+
+  // ================================================================ الأذان في الخلفية (أندرويد)
+  var inBackground = false, overlayOk = null, schedT = null;
+  function pushSchedule() {
+    if (!net.ok) return;
+    var items = [], now = new Date(), c = city();
+    for (var i = 0; i < 30; i++) {
+      var day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+      var t = computeDay(day);
+      D.prayers.forEach(function (p) {
+        if (!p.adhan) return;
+        var at = t[p.key].getTime();
+        if (at > now.getTime()) items.push({ at: at, kind: 'adhan', key: p.key, name: p.name, city: c.name });
+        if (S.remind && at - 600000 > now.getTime()) items.push({ at: at - 600000, kind: 'remind', key: p.key, name: p.name, city: c.name });
+      });
+    }
+    api('/api/schedule', { items: items, sound: !!S.adhan }).catch(function () { });
+  }
+  window.pushScheduleSoon = function () { clearTimeout(schedT); schedT = setTimeout(pushSchedule, 1500); };
+  function checkOverlay() {
+    if (!net.ok) return;
+    api('/api/overlay').then(function (r) { var ch = overlayOk !== r.granted; overlayOk = r.granted; if (ch && current === 'settings') renderSettings(); }).catch(function () { });
+  }
+  function overlayAction() {
+    if (!net.ok) { toast('هذي الميزة تشتغل داخل التلفزيون'); return; }
+    if (overlayOk) { toast('مسموح ✓ الأذان يطلع فوق أي تطبيق'); return; }
+    api('/api/overlay/request').then(function (r) {
+      if (!r.opened) toast('جهازك ما يعرض هذا الإعداد. شوف طريقة السماح في موقع SASTV ← التثبيت', 9000);
+    }).catch(function () { });
+  }
+  function testBackgroundAdhan() {
+    if (!net.ok) { toast('هذي الميزة تشتغل داخل التلفزيون'); return; }
+    api('/api/adhan/test?city=' + encodeURIComponent(city().name)).catch(function () { });
+    toast('بعد ١٠ ثواني يطلع الأذان. افتح يوتيوب أو أي تطبيق الحين وشوفه فوقه', 9000);
+  }
 
   // ================================================================ التحديثات من GitHub
   var upd = { state: 'idle' }, updNotified = '', updAutoStarted = '';
@@ -899,7 +939,17 @@
   // واجهة يستدعيها تطبيق أندرويد
   window.SAS = {
     back: function () { handleKey('back'); },
-    onResume: function () { loadApps(); lastInput = Date.now(); },
+    onResume: function () { loadApps(); lastInput = Date.now(); checkOverlay(); },
+    setBackground: function (b) { inBackground = !!b; },
+    onNativeAdhan: function (key, isAdhan, background) {
+      var id = today + key + (isAdhan ? '' : 'r');
+      if (fired[id]) return;
+      fired[id] = 1;
+      var p = D.prayers.filter(function (x) { return x.key === key; })[0];
+      if (background) { if (isAdhan && !audio.paused) { audio.pause(); updatePlayer(); } return; }
+      if (!p) return;
+      if (isAdhan) triggerAdhan(p, new Date()); else if (S.remind) toast('🔔 باقي ١٠ دقائق على أذان ' + p.name, 8000);
+    },
     key: handleKey
   };
 

@@ -195,6 +195,46 @@ public class LocalServer {
                     json(out, "{\"ok\":true}");
                     return;
                 }
+                case "/api/schedule":
+                    if (!local || !method.equals("POST")) { forbidden(out); return; }
+                    AdhanScheduler.save(ctx, body);
+                    json(out, "{\"ok\":true}");
+                    return;
+                case "/api/overlay":
+                    if (!local) { forbidden(out); return; }
+                    json(out, "{\"granted\":" + AdhanService.canOverlay(ctx) + "}");
+                    return;
+                case "/api/overlay/request": {
+                    if (!local) { forbidden(out); return; }
+                    boolean opened = false;
+                    if (android.os.Build.VERSION.SDK_INT >= 23) {
+                        try {
+                            Intent oi = new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, android.net.Uri.parse("package:" + ctx.getPackageName()));
+                            oi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            ctx.startActivity(oi);
+                            opened = true;
+                        } catch (Exception ignored) { }
+                    }
+                    json(out, "{\"opened\":" + opened + "}");
+                    return;
+                }
+                case "/api/adhan/test": {
+                    if (!local) { forbidden(out); return; }
+                    // تجربة بعد ١٠ ثوانٍ، عشان تلحق تفتح تطبيق ثاني وتشوف الشريط فوقه
+                    String city = q.get("city") == null ? "" : q.get("city");
+                    String item = "{\"at\":0,\"kind\":\"adhan\",\"key\":\"dhuhr\",\"name\":\"الظهر (تجربة)\",\"city\":\"" + esc(city) + "\"}";
+                    Intent ti = new Intent(ctx, AdhanAlarmReceiver.class).setAction("sa.sastv.ADHAN_ALARM").putExtra(AdhanScheduler.EXTRA_JSON, item);
+                    int pf = android.app.PendingIntent.FLAG_UPDATE_CURRENT | (android.os.Build.VERSION.SDK_INT >= 23 ? android.app.PendingIntent.FLAG_IMMUTABLE : 0);
+                    android.app.PendingIntent tp = android.app.PendingIntent.getBroadcast(ctx, 7009, ti, pf);
+                    android.app.AlarmManager am = (android.app.AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
+                    long at = System.currentTimeMillis() + 10000;
+                    try {
+                        if (android.os.Build.VERSION.SDK_INT >= 23) am.setExactAndAllowWhileIdle(android.app.AlarmManager.RTC_WAKEUP, at, tp);
+                        else am.setExact(android.app.AlarmManager.RTC_WAKEUP, at, tp);
+                    } catch (Exception e) { am.set(android.app.AlarmManager.RTC_WAKEUP, at, tp); }
+                    json(out, "{\"ok\":true}");
+                    return;
+                }
                 case "/api/launch":
                     if (!local) { forbidden(out); return; }
                     json(out, "{\"ok\":" + launch(q.get("pkg")) + "}");

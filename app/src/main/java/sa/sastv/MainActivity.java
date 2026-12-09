@@ -22,6 +22,18 @@ public class MainActivity extends Activity {
 
     private WebView web;
     private static LocalServer server;
+    private static volatile MainActivity current;
+    private static volatile boolean inFront;
+
+    /** هل واجهة SASTV هي اللي على الشاشة الحين؟ */
+    static boolean isInFront() { return inFront && current != null; }
+
+    /** ينفّذ أمر JavaScript في الواجهة إذا كانت موجودة */
+    static void runJs(final String js) {
+        final MainActivity a = current;
+        if (a == null || a.web == null) return;
+        a.runOnUiThread(new Runnable() { @Override public void run() { try { a.web.evaluateJavascript(js, null); } catch (Exception ignored) { } } });
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     @Override
@@ -34,6 +46,11 @@ public class MainActivity extends Activity {
             server.start();
         }
         Updater.get(getApplicationContext()); // يبدأ فحص التحديثات في الخلفية
+        AdhanScheduler.scheduleNext(getApplicationContext()); // يعيد ضبط منبّه الأذان القادم
+        current = this;
+        if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            try { requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 11); } catch (Exception ignored) { }
+        }
 
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#0b1220"));
@@ -89,15 +106,20 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        current = this;
+        inFront = true;
         if (web != null) {
             web.onResume();
             web.evaluateJavascript("window.SAS && SAS.onResume && SAS.onResume()", null);
+            web.evaluateJavascript("window.SAS && SAS.setBackground && SAS.setBackground(false)", null);
         }
     }
 
     @Override
     protected void onPause() {
-        // ما نوقف الويب فيو حتى يستمر الأذان والقرآن
+        // ما نوقف الويب فيو حتى تستمر التلاوة، والأذان في الخلفية يتولاه AdhanService
         super.onPause();
+        inFront = false;
+        if (web != null) web.evaluateJavascript("window.SAS && SAS.setBackground && SAS.setBackground(true)", null);
     }
 }
