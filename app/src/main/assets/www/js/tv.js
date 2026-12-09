@@ -11,7 +11,7 @@
 
   // ================================================================ الإعدادات
   var DEF = { city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
-              screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, autoUpdate: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
+              screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, autoUpdate: true, bgAdhan: true, bgSound: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
               reciterServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' };
   var S = (function () { try { var s = JSON.parse(localStorage.getItem('sastv') || '{}'); for (var k in DEF) if (!(k in s)) s[k] = DEF[k]; return s; } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
   function save() { try { localStorage.setItem('sastv', JSON.stringify(S)); } catch (e) { } if (window.pushScheduleSoon) pushScheduleSoon(); }
@@ -782,8 +782,10 @@
     { icon: 'speaker', label: 'صوت الأذان', on: function () { return S.adhan; }, change: function () { S.adhan = !S.adhan; } },
     { icon: 'bell', label: 'تنبيه قبل الأذان بـ١٠ دقائق', on: function () { return S.remind; }, change: function () { S.remind = !S.remind; } },
     { icon: 'hourglass', label: 'عدّاد الإقامة', on: function () { return S.iqama; }, change: function () { S.iqama = !S.iqama; } },
-    { icon: 'bell', label: 'الأذان فوق التطبيقات الثانية', get: function () { return overlayOk === null ? '—' : overlayOk ? 'مسموح ✓' : 'غير مسموح، اضغط للسماح'; }, action: overlayAction },
-    { icon: 'tv', label: 'تجربة الأذان فوق تطبيق ثاني', action: testBackgroundAdhan },
+    { icon: 'tv', label: 'الأذان وأنا في تطبيق ثاني', on: function () { return S.bgAdhan; }, change: function () { S.bgAdhan = !S.bgAdhan; toast(S.bgAdhan ? 'بيطلع الأذان فوق يوتيوب ونتفليكس وغيرها' : 'الأذان بيطلع داخل SASTV بس'); } },
+    { icon: 'speaker', label: 'الصوت في التطبيقات الثانية', get: function () { return S.bgSound ? 'مع صوت' : 'بدون صوت (إشعار بس)'; }, change: function () { S.bgSound = !S.bgSound; } },
+    { icon: 'bell', label: 'الشريط فوق التطبيقات (صلاحية)', get: function () { return overlayOk === null ? '—' : overlayOk ? 'مسموح ✓' : 'غير مسموح، اضغط للسماح'; }, action: overlayAction },
+    { icon: 'play', label: 'تجربة الأذان فوق تطبيق ثاني', action: function () { if (!S.bgAdhan) { toast('شغّل «الأذان وأنا في تطبيق ثاني» أول'); return; } testBackgroundAdhan(); } },
     { icon: 'play', label: 'تجربة صوت الأذان', action: function () { if ($('adhanAudio').paused) { playAdhanSound(false); toast('تشغيل تجربة الأذان، واضغط مرة ثانية للإيقاف'); } else { $('adhanAudio').pause(); } } },
     { icon: 'mosque', label: 'معاينة شاشة الأذان', action: function () { var p = D.prayers[2]; triggerAdhan(p, new Date()); } },
 
@@ -839,7 +841,7 @@
   function pushSchedule() {
     if (!net.ok) return;
     var items = [], now = new Date(), c = city();
-    for (var i = 0; i < 30; i++) {
+    for (var i = 0; i < (S.bgAdhan ? 30 : 0); i++) {
       var day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
       var t = computeDay(day);
       D.prayers.forEach(function (p) {
@@ -849,7 +851,7 @@
         if (S.remind && at - 600000 > now.getTime()) items.push({ at: at - 600000, kind: 'remind', key: p.key, name: p.name, city: c.name });
       });
     }
-    api('/api/schedule', { items: items, sound: !!S.adhan }).catch(function () { });
+    api('/api/schedule', { items: items, sound: !!S.bgSound }).catch(function () { });
   }
   window.pushScheduleSoon = function () { clearTimeout(schedT); schedT = setTimeout(pushSchedule, 1500); };
   function checkOverlay() {
