@@ -11,7 +11,7 @@
 <!-- الرئيسية -->
 <section class="screen active" id="home">
   <div class="topbar">
-    <div class="brand"><img src="logo.svg" alt=""><b>SASTV</b><span class="city-chip" id="cityChip"></span><span class="wx-chip" id="wxChip"></span></div>
+    <div class="brand"><img src="logo.svg" alt=""><b>SASTV</b><span class="sep"></span><span class="chip" id="cityChip"></span><span class="chip" id="wxChip"></span></div>
     <div class="clockbox"><div class="clock" id="clock"></div><div class="dates" id="dates"></div></div>
   </div>
   <div class="prayer-hero">
@@ -19,21 +19,21 @@
     <div class="ptimes" id="ptimes"></div>
   </div>
   <div class="tiles" id="tiles">
-    <div class="tile f t-quran" data-go="quran"><span class="ic">📖</span>القرآن الكريم</div>
-    <div class="tile f t-adhkar" data-go="adhkar"><span class="ic">📿</span>الأذكار</div>
-    <div class="tile f t-sakina" data-go="sakina"><span class="ic">🌙</span>السكينة</div>
-    <div class="tile f t-games" data-go="games"><span class="ic">🎮</span>ألعاب العائلة</div>
-    <div class="tile f t-apps" data-go="apps"><span class="ic">▦</span>كل التطبيقات</div>
-    <div class="tile f t-settings" data-go="settings"><span class="ic">⚙️</span>الإعدادات</div>
+    <div class="tile f" data-go="quran"><span class="ic" data-icon="quran"></span><b>القرآن الكريم</b><small id="subQuran">١١٤ سورة بأصوات كبار القرّاء</small></div>
+    <div class="tile f" data-go="adhkar"><span class="ic" data-icon="beads"></span><b>الأذكار</b><small id="subAdhkar">الصباح والمساء والمسبحة</small></div>
+    <div class="tile f" data-go="sakina"><span class="ic" data-icon="crescent"></span><b>السكينة</b><small>شاشة هادئة للمدينة</small></div>
+    <div class="tile f" data-go="games"><span class="ic" data-icon="gamepad"></span><b>ألعاب العائلة</b><small>مسابقة وإكس-أو وذاكرة</small></div>
+    <div class="tile f" data-go="apps"><span class="ic" data-icon="apps"></span><b>التطبيقات</b><small id="subApps">كل تطبيقاتك</small></div>
+    <div class="tile f" data-go="settings"><span class="ic" data-icon="sliders"></span><b>الإعدادات</b><small id="subSettings">المدينة والأذان والخلفية</small></div>
   </div>
-  <div class="row-title">تطبيقاتك</div>
+  <div class="row-title">الأكثر استخداماً</div>
   <div class="apps-row" id="favApps"></div>
   <div class="hint"><span>📱 تحكّم من جوالك (نفس شبكة الواي فاي): <b id="phoneUrl">—</b></span><span></span></div>
 </section>
 
 <!-- القرآن -->
 <section class="screen" id="quran">
-  <div class="head"><h1>📖 القرآن الكريم</h1><span class="sub" id="reciterName"></span></div>
+  <div class="head"><span class="hic" data-icon="quran"></span><div><h1>القرآن الكريم</h1><span class="sub" id="reciterName"></span></div></div>
   <div class="quran-wrap">
     <div class="list" id="reciters"></div>
     <div class="surah-grid" id="surahs"></div>
@@ -42,7 +42,7 @@
 
 <!-- الأذكار -->
 <section class="screen" id="adhkar">
-  <div class="head"><h1>📿 الأذكار</h1><span class="sub">اختر القسم ثم اضغط OK للعدّ</span></div>
+  <div class="head"><span class="hic" data-icon="beads"></span><div><h1>الأذكار</h1><span class="sub">اختر القسم، وبعدها اضغط OK مع كل تسبيحة</span></div></div>
   <div class="cats" id="cats"></div>
 </section>
 <section class="screen" id="dhikr">
@@ -73,11 +73,11 @@
 
 <!-- الألعاب -->
 <section class="screen" id="games">
-  <div class="head"><h1>🎮 ألعاب العائلة</h1></div>
+  <div class="head"><span class="hic" data-icon="gamepad"></span><div><h1>ألعاب العائلة</h1><span class="sub">العبوا مع بعض بالريموت أو بجوالاتكم</span></div></div>
   <div class="games">
-    <div class="game g-quiz f" data-go="quiz"><span class="ic">🏆</span><b>مسابقة العائلة</b><small>كل واحد يجاوب من جواله — أسئلة إسلامية وثقافية</small></div>
-    <div class="game g-xo f" data-go="xo"><span class="ic">❌⭕</span><b>إكس-أو</b><small>لاعبين أو ضد التلفزيون</small></div>
-    <div class="game g-mem f" data-go="memory"><span class="ic">🃏</span><b>لعبة الذاكرة</b><small>طابق الأزواج بأقل عدد محاولات</small></div>
+    <div class="game g-quiz f" data-go="quiz"><span class="ic" data-icon="trophy"></span><b>مسابقة العائلة</b><small>كل واحد يجاوب من جواله — أسئلة إسلامية وثقافية</small></div>
+    <div class="game g-xo f" data-go="xo"><span class="ic" data-icon="xo"></span><b>إكس-أو</b><small>لاعبين أو ضد التلفزيون</small></div>
+    <div class="game g-mem f" data-go="memory"><span class="ic" data-icon="cards"></span><b>لعبة الذاكرة</b><small>طابق الأزواج بأقل عدد محاولات</small></div>
   </div>
   <div class="join">
     <div class="qr" id="qrGames"></div>
@@ -91,13 +91,13 @@
 
 <!-- التطبيقات -->
 <section class="screen" id="apps">
-  <div class="head"><h1>▦ كل التطبيقات</h1><span class="sub" id="appsCount"></span></div>
+  <div class="head"><span class="hic" data-icon="apps"></span><div><h1>التطبيقات</h1><span class="sub" id="appsCount"></span></div></div>
   <div class="apps-grid" id="allApps"></div>
 </section>
 
 <!-- الإعدادات -->
 <section class="screen" id="settings">
-  <div class="head"><h1>⚙️ الإعدادات</h1><span class="sub">◀ ▶ لتغيير القيمة</span></div>
+  <div class="head"><span class="hic" data-icon="sliders"></span><div><h1>الإعدادات</h1><span class="sub">استخدم ◀ ▶ لتغيير القيمة، و OK للتشغيل والإيقاف</span></div></div>
   <div class="settings" id="setList"></div>
 </section>
 
@@ -123,6 +123,7 @@
 <audio id="audio" preload="none"></audio>
 <audio id="adhanAudio" preload="none"></audio>
 
+<script src="js/icons.js"></script>
 <script src="js/qrcode.js"></script>
 <script src="js/data.js"></script>
 <script src="js/praytimes.js"></script>

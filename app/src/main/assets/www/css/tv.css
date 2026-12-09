@@ -250,3 +250,130 @@ body[data-screen=sakina] .sc-shade { opacity: .55; }
 .sc-credit { position: fixed; left: 3rem; bottom: .5rem; z-index: 40; font-size: .7rem; color: rgba(255,255,255,.6); direction: ltr; pointer-events: none; display: none; max-width: 40vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body[data-screen=home] .sc-credit, body[data-screen=sakina] .sc-credit { display: block; }
 .sc-photo.baked { filter: none !important; }
+
+/* ===================== التصميم الاحترافي (v1.1) ===================== */
+:root {
+  --glass: rgba(12, 20, 38, .62);
+  --glass-hi: rgba(28, 40, 66, .82);
+  --stroke: rgba(255, 255, 255, .10);
+  --stroke-hi: rgba(255, 255, 255, .22);
+  --r: 1.15rem;
+}
+.icn { width: 1em; height: 1em; display: block; }
+
+/* حالة التركيز: رفع خفيف + إطار ذهبي + توهج */
+.f { transition: transform .18s cubic-bezier(.2,.8,.2,1), box-shadow .18s, background-color .18s, border-color .18s; }
+.f.focus { transform: scale(1.045); box-shadow: 0 0 0 .18rem var(--gold), 0 1rem 2.4rem rgba(0,0,0,.55), 0 0 2.4rem rgba(232,190,94,.18); }
+
+/* الشريط العلوي */
+.brand .sep { width: 1px; height: 1.6rem; background: var(--stroke-hi); margin: 0 .3rem; }
+.chip { display: inline-flex; align-items: center; gap: .45rem; height: 2.2rem; padding: 0 1rem; border-radius: 2rem; background: var(--glass); border: 1px solid var(--stroke); font-size: .95rem; color: var(--text); }
+.chip .icn { width: 1.05rem; height: 1.05rem; color: var(--gold2); }
+
+/* بطاقات الصلاة */
+.next-card { border-radius: var(--r); border: 1px solid rgba(232,190,94,.4); background: linear-gradient(140deg, rgba(232,190,94,.28), rgba(12,20,38,.66) 70%); }
+.next-card .lbl { font-size: .95rem; letter-spacing: .02rem; }
+.pt { border-radius: var(--r); background: var(--glass); border-color: var(--stroke); }
+.pt.next { background: linear-gradient(170deg, #f3cf7a, #d9a944); border-color: transparent; box-shadow: 0 .8rem 2rem rgba(232,190,94,.25); }
+
+/* بلاطات الأقسام */
+.tiles { gap: 1rem; }
+.tile { height: 9.2rem; border-radius: var(--r); background: var(--glass) !important; border: 1px solid var(--stroke); align-items: flex-start; justify-content: flex-end; padding: 1.1rem 1.25rem; gap: .2rem; text-align: right; position: relative; overflow: hidden; }
+.tile::after { content: ''; position: absolute; inset: 0; background: linear-gradient(160deg, rgba(255,255,255,.06), transparent 45%); pointer-events: none; }
+.tile .ic { position: absolute; top: 1rem; right: 1.15rem; width: 3rem; height: 3rem; border-radius: .9rem; display: grid; place-items: center; background: rgba(232,190,94,.12); color: var(--gold2); font-size: 1.7rem; transition: background .18s, color .18s; }
+.tile b { font-size: 1.3rem; font-weight: 700; }
+.tile small { font-size: .85rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.tile.focus { background: var(--glass-hi) !important; border-color: transparent; }
+.tile.focus .ic { background: var(--gold); color: #1a1406; }
+.row-title { font-size: 1rem; letter-spacing: .02rem; color: var(--muted); margin-bottom: -.5rem; }
+.app { border-radius: 1rem; border-color: var(--stroke); }
+
+/* رؤوس الشاشات */
+.head h1 { font-size: 2rem; font-weight: 800; line-height: 1.2; }
+.head .sub { font-size: 1rem; }
+.hic { width: 3.4rem; height: 3.4rem; border-radius: 1rem; display: grid; place-items: center; background: rgba(232,190,94,.14); color: var(--gold2); font-size: 1.9rem; flex: none; }
+
+/* القرآن: القرّاء */
+.quran-wrap { grid-template-columns: 21rem 1fr; }
+.list { background: var(--glass); border: 1px solid var(--stroke); border-radius: var(--r); padding: .6rem; gap: .3rem; }
+.list .it { display: flex; align-items: center; gap: .8rem; background: transparent; border: 1px solid transparent; border-radius: .8rem; padding: .55rem .7rem; font-size: 1.05rem; }
+.list .it .av { width: 2.3rem; height: 2.3rem; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.08); color: var(--gold2); font-weight: 700; flex: none; }
+.list .it .nm { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.list .it.sel { background: rgba(232,190,94,.12); border-color: rgba(232,190,94,.35); color: var(--text); }
+.list .it.sel .av { background: var(--gold); color: #1a1406; }
+.list .it.focus { background: var(--glass-hi); transform: scale(1.02); }
+
+/* القرآن: السور */
+.surah-grid { grid-template-columns: repeat(4, 1fr); gap: .65rem; }
+.surah { background: var(--glass); border-color: var(--stroke); border-radius: 1rem; padding: .65rem .8rem; gap: .8rem; text-align: right; }
+.surah i { width: 2.5rem; height: 2.5rem; border-radius: .75rem; transform: rotate(45deg); background: transparent; border: 1.5px solid rgba(232,190,94,.55); font-size: .85rem; }
+.surah i { font-style: normal; }
+.surah i::before { content: none; }
+.surah .sn { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.surah .sn b { font-size: 1.15rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.surah .sn small { font-size: .78rem; color: var(--muted); }
+.surah .eq { display: none; gap: .15rem; align-items: flex-end; height: 1.1rem; }
+.surah .eq em { width: .22rem; background: var(--green); border-radius: .1rem; animation: eq 1s ease-in-out infinite; }
+.surah .eq em:nth-child(2) { animation-delay: .2s; } .surah .eq em:nth-child(3) { animation-delay: .4s; }
+@keyframes eq { 0%,100% { height: 25%; } 50% { height: 100%; } }
+.surah.playing { background: rgba(63,191,127,.14); border-color: rgba(63,191,127,.55); }
+.surah.playing .eq { display: flex; }
+.surah.focus { background: var(--glass-hi); }
+
+/* رقم السورة داخل المعيّن بدون دوران النص */
+.surah i { position: relative; color: transparent; }
+.surah i::after { content: attr(data-n); }
+
+/* الأذكار */
+.cats { gap: 1rem; }
+.cat { height: 13rem; border-radius: var(--r); background: var(--glass); border-color: var(--stroke); align-items: flex-start; justify-content: flex-end; padding: 1.3rem 1.4rem; gap: .25rem; position: relative; }
+.cat .ic { position: absolute; top: 1.3rem; right: 1.4rem; width: 3.6rem; height: 3.6rem; border-radius: 1rem; display: grid; place-items: center; background: rgba(232,190,94,.12); color: var(--gold2); font-size: 2.1rem; }
+.cat b { font-size: 1.4rem; }
+.cat small { color: var(--muted); font-size: .95rem; }
+.cat .badge { position: absolute; top: 1.4rem; left: 1.2rem; background: rgba(63,191,127,.18); color: #7be0ad; border: 1px solid rgba(63,191,127,.45); border-radius: 2rem; padding: .15rem .7rem; font-size: .8rem; }
+.cat.now { border-color: rgba(63,191,127,.45); }
+.cat.focus { background: var(--glass-hi); }
+.cat.focus .ic { background: var(--gold); color: #1a1406; }
+.dhikr-text { background: var(--glass); border-color: var(--stroke); border-radius: 1.4rem; }
+
+/* الألعاب */
+.game { border-radius: var(--r); border: 1px solid var(--stroke); position: relative; overflow: hidden; }
+.game .ic { width: 4rem; height: 4rem; border-radius: 1.1rem; display: grid; place-items: center; background: rgba(255,255,255,.14); color: #fff; font-size: 2.3rem; }
+.g-quiz { background: linear-gradient(150deg, #4c2a85, #1d1236); }
+.g-xo { background: linear-gradient(150deg, #0f4c63, #0a1f2c); }
+.g-mem { background: linear-gradient(150deg, #165a3a, #0a2318); }
+.join { background: var(--glass); border-color: var(--stroke); border-radius: var(--r); }
+
+/* الإعدادات: مجموعات بعمودين */
+.settings { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; max-width: none; align-content: start; }
+.set-card { background: var(--glass); border: 1px solid var(--stroke); border-radius: var(--r); padding: .7rem; display: flex; flex-direction: column; gap: .2rem; }
+.set-card:first-child { grid-row: span 2; }
+.set-title { font-size: .9rem; color: var(--gold2); padding: .3rem .8rem .5rem; letter-spacing: .02rem; }
+.set { background: transparent; border: 1px solid transparent; border-radius: .85rem; padding: .6rem .8rem; font-size: 1.1rem; gap: .9rem; justify-content: flex-start; }
+.set .si { width: 2.2rem; height: 2.2rem; border-radius: .7rem; display: grid; place-items: center; background: rgba(255,255,255,.07); color: var(--gold2); font-size: 1.25rem; flex: none; }
+.set .sl { flex: 1; }
+.set .v { color: var(--text); background: rgba(255,255,255,.07); border-radius: 2rem; padding: .25rem .5rem; font-size: 1rem; gap: .5rem; }
+.set .v::before, .set .v::after { content: none !important; }
+.set .v em { font-style: normal; color: var(--muted); padding: 0 .25rem; }
+.set .v.info { background: transparent; color: var(--muted); direction: ltr; font-size: .95rem; }
+.set .go { color: var(--muted); font-size: 1.2rem; transform: scaleX(-1); display: block; }
+.sw { width: 3.1rem; height: 1.7rem; border-radius: 2rem; background: rgba(255,255,255,.16); position: relative; transition: background .2s; flex: none; }
+.sw i { position: absolute; top: .2rem; right: .2rem; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: #fff; transition: right .2s; box-shadow: 0 .1rem .3rem rgba(0,0,0,.4); }
+.sw.on { background: var(--green); }
+.sw.on i { right: 1.6rem; }
+.set.focus { background: var(--glass-hi); transform: scale(1.02); }
+.set.focus .si { background: var(--gold); color: #1a1406; }
+.set.focus .v em { color: var(--gold2); }
+.set.info { opacity: .85; }
+
+/* المشغّل والأزرار */
+.player { background: rgba(12,20,38,.92); border-color: var(--stroke); border-radius: var(--r); }
+.btn { border-radius: .9rem; background: var(--glass-hi); border-color: var(--stroke); }
+.surah i::after { transform: rotate(-45deg); color: var(--gold2); display: block; font-size: .85rem; font-weight: 700; }
+.surah.focus i { background: var(--gold); border-color: var(--gold); }
+.surah.focus i::after { color: #1a1406; }
+.set { padding: .42rem .8rem; }
+.set .si { width: 2rem; height: 2rem; font-size: 1.15rem; }
+.set-card { padding: .55rem; }
+.set-title { padding: .2rem .8rem .35rem; }
+body.has-player .screen:not(#home):not(#sakina):not(#quiz):not(#xo):not(#memory) { padding-bottom: 8rem; }

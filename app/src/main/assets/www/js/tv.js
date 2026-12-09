@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '1.0.0';
+  var VERSION = '1.1.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -219,7 +219,7 @@
       today = key; times = computeDay(now);
       var g = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
       $('dates').textContent = g + '  •  ' + hijriParts(now).text;
-      $('cityChip').textContent = '📍 ' + city().name;
+      $('cityChip').innerHTML = icon('pin') + esc(city().name);
       renderPrayers(now);
     }
     if (window.Scene) Scene.update({ now: now, times: times, bgCity: bgCity(), weatherCity: city(), animate: S.bgAnim, photos: S.bgPhotos });
@@ -231,7 +231,7 @@
     $('nextName').textContent = np.p.name;
     $('nextCount').textContent = pad(hh) + ':' + pad(mm) + ':' + pad(ss);
     $('skNext').textContent = 'أذان ' + np.p.name + ' بعد ' + (hh ? hh + ' ساعة و ' : '') + mm + ' دقيقة';
-    if (now.getSeconds() === 0) renderPrayers(now);
+    if (now.getSeconds() === 0) { renderPrayers(now); updateTileSubs(); }
 
     // الأذان والتنبيه
     D.prayers.forEach(function (p) {
@@ -360,7 +360,8 @@
     sortedApps().slice(0, 10).forEach(function (a) { fav.appendChild(appTile(a)); });
     var all = $('allApps'); all.innerHTML = '';
     apps.slice().sort(function (a, b) { return a.label.localeCompare(b.label, 'ar'); }).forEach(function (a) { all.appendChild(appTile(a)); });
-    $('appsCount').textContent = apps.length + ' تطبيق';
+    $('appsCount').textContent = apps.length + ' تطبيق مثبّت';
+    updateTileSubs();
   }
 
   // ================================================================ القرآن
@@ -382,7 +383,8 @@
   function renderReciters() {
     var box = $('reciters'); box.innerHTML = '';
     reciters.forEach(function (r) {
-      var it = el('div', 'it f' + (r.server === S.reciterServer ? ' sel' : ''), esc(r.name));
+      var parts = r.name.replace(/^(الشيخ|محمد)\s+/, '').split(' ');
+      var it = el('div', 'it f' + (r.server === S.reciterServer ? ' sel' : ''), '<span class="av">' + esc(parts[0].charAt(0)) + '</span><span class="nm">' + esc(r.name) + '</span>');
       it._act = function () {
         S.reciter = r.id; S.reciterName = r.name; S.reciterServer = r.server; save();
         [].forEach.call(box.children, function (c) { c.classList.remove('sel'); }); it.classList.add('sel');
@@ -396,7 +398,9 @@
   function renderSurahs() {
     var box = $('surahs'); box.innerHTML = '';
     D.surahs.forEach(function (name, i) {
-      var s = el('div', 'surah f' + (playing === i + 1 ? ' playing' : ''), '<i>' + (i + 1) + '</i>' + name);
+      var med = D.medinan.indexOf(i + 1) >= 0;
+      var s = el('div', 'surah f' + (playing === i + 1 ? ' playing' : ''),
+        '<i data-n="' + (i + 1) + '"></i><span class="sn"><b>' + name + '</b><small>' + (med ? 'مدنية' : 'مكية') + ' • ' + D.ayat[i] + ' آية</small></span><span class="eq"><em></em><em></em><em></em></span>');
       s._act = function () { playSurah(i + 1); };
       box.appendChild(s);
     });
@@ -413,14 +417,16 @@
   }
   function playNext(dir) { if (!playing) return; var n = playing + dir; if (n < 1 || n > 114) return; playSurah(n); }
   function togglePlay() { if (!audio.src) return; if (audio.paused) audio.play(); else audio.pause(); updatePlayer(); }
-  function updatePlayer() { $('plToggle').textContent = audio.paused ? '▶' : '⏸'; $('skPlay').textContent = (audio.paused ? '▶' : '⏸') + ' تلاوة هادئة'; }
+  function updatePlayer() {
+    document.body.classList.toggle('has-player', $('player').classList.contains('show'));
+    if (window.SASDATA && $('subQuran')) setTimeout(updateTileSubs, 0); $('plToggle').textContent = audio.paused ? '▶' : '⏸'; $('skPlay').textContent = (audio.paused ? '▶' : '⏸') + ' تلاوة هادئة'; }
   audio.addEventListener('timeupdate', function () { if (audio.duration) $('plBar').style.width = (audio.currentTime / audio.duration * 100) + '%'; });
   audio.addEventListener('ended', function () { playNext(1); });
   audio.addEventListener('play', updatePlayer); audio.addEventListener('pause', updatePlayer);
   $('plToggle')._act = togglePlay;
   $('plNext')._act = function () { playNext(1); };
   $('plPrev')._act = function () { playNext(-1); };
-  $('plStop')._act = function () { audio.pause(); audio.removeAttribute('src'); playing = null; $('player').classList.remove('show'); setFocus(focusables()[0]); };
+  $('plStop')._act = function () { audio.pause(); audio.removeAttribute('src'); playing = null; $('player').classList.remove('show'); document.body.classList.remove('has-player'); updateTileSubs(); setFocus(focusables()[0]); };
 
   hooks.quran = {
     enter: function () { $('reciterName').textContent = 'القارئ: ' + S.reciterName; renderReciters(); renderSurahs(); loadReciters(); }
@@ -430,9 +436,12 @@
   var dk = null;
   hooks.adhkar = {
     enter: function () {
-      var box = $('cats'); if (box.children.length) return;
+      var box = $('cats'); box.innerHTML = '';
       D.adhkar.forEach(function (c) {
-        var e = el('div', 'cat f', '<span class="ic">' + c.icon + '</span>' + c.name + '<small style="color:var(--muted);font-size:1rem">' + c.items.length + ' ذكر</small>');
+        var ICON = { morning: 'sunrise', evening: 'moon', salah: 'mosque', sleep: 'bed', tasbih: 'beads' };
+        var now = adhkarNow();
+        var e = el('div', 'cat f' + (c.id === now ? ' now' : ''), (c.id === now ? '<span class="badge">مناسب الآن</span>' : '') + '<span class="ic">' + icon(ICON[c.id]) + '</span><b>' + c.name + '</b><small>' + (c.free ? 'عدّاد حر' : c.items.length + ' ذكر') + '</small>');
+        if (c.id === now) e.setAttribute('data-first', '1');
         e._act = function () { dk = { cat: c, i: 0, n: 0 }; go('dhikr'); };
         box.appendChild(e);
       });
@@ -440,7 +449,7 @@
   };
   function renderDhikr() {
     var item = dk.cat.items[dk.i];
-    $('dhikrTitle').textContent = dk.cat.icon + ' ' + dk.cat.name;
+    $('dhikrTitle').textContent = dk.cat.name;
     $('dhikrPos').textContent = (dk.i + 1) + ' / ' + dk.cat.items.length;
     var t = $('dhikrText');
     t.className = 'dhikr-text f focus' + (item.text.length > 220 ? ' long' : '');
@@ -527,7 +536,7 @@
   function renderQuiz() {
     var s = $('quiz'); s.innerHTML = '';
     if (qz.phase === 'lobby') {
-      s.appendChild(el('div', 'head', '<h1>🏆 مسابقة العائلة</h1><span class="sub">كل لاعب ينضم من جواله ويجاوب منه</span>'));
+      s.appendChild(el('div', 'head', '<span class="hic">' + icon('trophy') + '</span><div><h1>مسابقة العائلة</h1><span class="sub">كل لاعب ينضم من جواله ويجاوب منه</span></div>'));
       var j = el('div', 'join');
       j.innerHTML = '<div class="qr" id="qrQuiz"></div><div style="flex:1"><div style="font-size:1.2rem;color:var(--muted)">امسح الرمز أو افتح الرابط واكتب اسمك:</div><div class="url">' + esc(net.url || 'متاح عند التشغيل على التلفزيون') + '</div><div class="players" id="qzPlayers" style="margin-top:1rem"></div></div>';
       s.appendChild(j);
@@ -563,7 +572,7 @@
         setFocus(nb);
       }
     } else if (qz.phase === 'end') {
-      s.appendChild(el('div', 'head', '<h1>🏆 النتائج النهائية</h1>'));
+      s.appendChild(el('div', 'head', '<span class="hic">' + icon('trophy') + '</span><div><h1>النتائج النهائية</h1></div>'));
       var b = el('div', 'board');
       leaderboard().forEach(function (p, i) {
         b.appendChild(el('div', 'r' + (i === 0 ? ' first' : ''), '<span>' + (['🥇', '🥈', '🥉'][i] || (i + 1) + '.') + ' ' + esc(p.name) + '</span><b>' + p.score + '</b>'));
@@ -658,7 +667,7 @@
   function xoNew() { xo.b = ['', '', '', '', '', '', '', '', '']; xo.turn = 'X'; xo.over = false; renderXO(); }
   function renderXO() {
     var s = $('xo'); s.innerHTML = '';
-    s.appendChild(el('div', 'head', '<h1>❌⭕ إكس-أو</h1><span class="sub">' + (xo.mode === 'ai' ? 'أنت ❌ ضد التلفزيون ⭕' : 'لاعب ❌ ضد لاعب ⭕') + '</span>'));
+    s.appendChild(el('div', 'head', '<span class="hic">' + icon('xo') + '</span><div><h1>إكس-أو</h1><span class="sub">' + (xo.mode === 'ai' ? 'أنت ✕ ضد التلفزيون ◯' : 'لاعب ✕ ضد لاعب ◯') + '</span></div>'));
     var wrap = el('div', 'xo-wrap'), grid = el('div', 'xo');
     var res = xoWinner(xo.b);
     xo.b.forEach(function (v, i) {
@@ -719,7 +728,7 @@
   function renderMem() {
     var s = $('memory'); s.innerHTML = '';
     var best = localStorage.getItem('sastv_mem_best');
-    s.appendChild(el('div', 'head', '<h1>🃏 لعبة الذاكرة</h1><span class="sub">افتح بطاقتين متشابهتين</span>'));
+    s.appendChild(el('div', 'head', '<span class="hic">' + icon('cards') + '</span><div><h1>لعبة الذاكرة</h1><span class="sub">افتح بطاقتين متشابهتين</span></div>'));
     var wrap = el('div', 'xo-wrap'), grid = el('div', 'mem');
     mem.cards.forEach(function (c, i) {
       var d = el('div', 'card f' + (c.done ? ' done' : '') + (mem.open.indexOf(i) >= 0 ? ' open' : ''), '<span class="face">' + c.e + '</span>');
@@ -764,36 +773,46 @@
   function cycle(list, cur, dir) { var i = list.indexOf(cur); return list[(i + dir + list.length) % list.length]; }
   var pv = { w: '', p: '' };
   var SETTINGS = [
-    { label: '📍 المدينة', get: function () { return city().name; }, change: function (d) { S.city = cycle(D.cities.map(function (c) { return c.id; }), S.city, d); refreshTimes(); } },
-    { label: '🧮 طريقة الحساب', get: function () { return method().name; }, change: function (d) { S.method = cycle(D.methods.map(function (m) { return m.id; }), S.method, d); refreshTimes(); } },
-    { label: '🕒 مذهب العصر', get: function () { return S.asr === 2 ? 'الحنفي' : 'الجمهور'; }, change: function () { S.asr = S.asr === 2 ? 1 : 2; refreshTimes(); } },
-    { label: '🔊 صوت الأذان', get: function () { return S.adhan ? 'تشغيل' : 'إيقاف'; }, change: function () { S.adhan = !S.adhan; } },
-    { label: '🔔 تنبيه قبل الأذان بـ١٠ دقائق', get: function () { return S.remind ? 'تشغيل' : 'إيقاف'; }, change: function () { S.remind = !S.remind; } },
-    { label: '⏳ عدّاد الإقامة', get: function () { return S.iqama ? 'تشغيل' : 'إيقاف'; }, change: function () { S.iqama = !S.iqama; } },
-    { label: '🕰️ نظام الساعة', get: function () { return S.h24 ? '24 ساعة' : '12 ساعة'; }, change: function () { S.h24 = !S.h24; refreshTimes(); } },
-    { label: '🌙 السكينة التلقائية بعد', get: function () { return S.screensaver ? S.screensaver + ' دقيقة' : 'إيقاف'; }, change: function (d) { S.screensaver = cycle([0, 5, 10, 20, 30], S.screensaver, d); } },
-    { label: '🏙️ خلفية المدينة', get: function () { return { auto: 'تلقائي (' + (bgCity() === 'jeddah' ? 'جدة' : 'الرياض') + ')', riyadh: 'الرياض', jeddah: 'جدة' }[S.bgCity]; }, change: function (d) { S.bgCity = cycle(['auto', 'riyadh', 'jeddah'], S.bgCity, d); tick(); } },
-    { label: '📷 صور حقيقية للمدينة (من الإنترنت)', get: function () { return S.bgPhotos ? 'تشغيل' : 'رسم فقط'; }, change: function () { S.bgPhotos = !S.bgPhotos; tick(); } },
-    { label: '🔀 صورة عشوائية ثانية', action: function () { Scene.nextPhoto(); toast('جاري تغيير الصورة…'); } },
-    { label: '✨ حركة الخلفية (مطر، غبار، نجوم)', get: function () { return S.bgAnim ? 'تشغيل' : 'إيقاف'; }, change: function () { S.bgAnim = !S.bgAnim; tick(); } },
-    { label: '🌦️ معاينة الطقس', get: function () { return pv.w ? Scene.WEATHER[pv.w].ar : 'الطقس الحقيقي'; }, change: function (d) { pv.w = cycle(['', 'clear', 'partly', 'cloudy', 'rain', 'storm', 'dust', 'fog'], pv.w, d); Scene.preview(pv.w, pv.p); } },
-    { label: '🌗 معاينة وقت اليوم', get: function () { return pv.p ? Scene.PHASE[pv.p].label : 'حسب الساعة'; }, change: function (d) { pv.p = cycle(['', 'dawn', 'day', 'sunset', 'night'], pv.p, d); Scene.preview(pv.w, pv.p); } },
-    { label: '▶ تجربة صوت الأذان', action: function () { if ($('adhanAudio').paused) { playAdhanSound(false); toast('تشغيل تجربة الأذان — اضغط مرة ثانية للإيقاف'); } else { $('adhanAudio').pause(); } } },
-    { label: '🕌 معاينة شاشة الأذان', action: function () { var p = D.prayers[2]; triggerAdhan(p, new Date()); } },
-    { label: '📺 إعدادات التلفزيون', action: function () { launchApp({ pkg: 'settings', label: 'الإعدادات', demo: location.protocol.indexOf('http') !== 0 }); } },
-    { label: '📱 رابط التحكم من الجوال', get: function () { return net.url || '—'; }, info: true },
-    { label: 'ℹ️ الإصدار', get: function () { return 'SASTV ' + VERSION; }, info: true }
+    { group: 'الصلاة والأذان', icon: 'pin', label: 'المدينة', get: function () { return city().name; }, change: function (d) { S.city = cycle(D.cities.map(function (c) { return c.id; }), S.city, d); refreshTimes(); } },
+    { icon: 'compass', label: 'طريقة الحساب', get: function () { return method().name; }, change: function (d) { S.method = cycle(D.methods.map(function (m) { return m.id; }), S.method, d); refreshTimes(); } },
+    { icon: 'sunhalf', label: 'مذهب العصر', get: function () { return S.asr === 2 ? 'الحنفي' : 'الجمهور'; }, change: function () { S.asr = S.asr === 2 ? 1 : 2; refreshTimes(); } },
+    { icon: 'speaker', label: 'صوت الأذان', on: function () { return S.adhan; }, change: function () { S.adhan = !S.adhan; } },
+    { icon: 'bell', label: 'تنبيه قبل الأذان بـ١٠ دقائق', on: function () { return S.remind; }, change: function () { S.remind = !S.remind; } },
+    { icon: 'hourglass', label: 'عدّاد الإقامة', on: function () { return S.iqama; }, change: function () { S.iqama = !S.iqama; } },
+    { icon: 'play', label: 'تجربة صوت الأذان', action: function () { if ($('adhanAudio').paused) { playAdhanSound(false); toast('تشغيل تجربة الأذان، واضغط مرة ثانية للإيقاف'); } else { $('adhanAudio').pause(); } } },
+    { icon: 'mosque', label: 'معاينة شاشة الأذان', action: function () { var p = D.prayers[2]; triggerAdhan(p, new Date()); } },
+
+    { group: 'الخلفية', icon: 'city', label: 'مدينة الخلفية', get: function () { return { auto: 'تلقائي: ' + (bgCity() === 'jeddah' ? 'جدة' : 'الرياض'), riyadh: 'الرياض', jeddah: 'جدة' }[S.bgCity]; }, change: function (d) { S.bgCity = cycle(['auto', 'riyadh', 'jeddah'], S.bgCity, d); tick(); } },
+    { icon: 'image', label: 'صور حقيقية من الإنترنت', on: function () { return S.bgPhotos; }, change: function () { S.bgPhotos = !S.bgPhotos; tick(); } },
+    { icon: 'shuffle', label: 'صورة عشوائية ثانية', action: function () { Scene.nextPhoto(); toast('جاري تغيير الصورة…'); } },
+    { icon: 'sparkle', label: 'حركة المطر والغبار والنجوم', on: function () { return S.bgAnim; }, change: function () { S.bgAnim = !S.bgAnim; tick(); } },
+    { icon: 'cloud', label: 'معاينة الطقس', get: function () { return pv.w ? Scene.WEATHER[pv.w].ar : 'الطقس الحقيقي'; }, change: function (d) { pv.w = cycle(['', 'clear', 'partly', 'cloudy', 'rain', 'storm', 'dust', 'fog'], pv.w, d); Scene.preview(pv.w, pv.p); } },
+    { icon: 'sunrise', label: 'معاينة وقت اليوم', get: function () { return pv.p ? Scene.PHASE[pv.p].label : 'حسب الساعة'; }, change: function (d) { pv.p = cycle(['', 'dawn', 'day', 'sunset', 'night'], pv.p, d); Scene.preview(pv.w, pv.p); } },
+
+    { group: 'عام', icon: 'clock', label: 'نظام الساعة', get: function () { return S.h24 ? '24 ساعة' : '12 ساعة'; }, change: function () { S.h24 = !S.h24; refreshTimes(); } },
+    { icon: 'crescent', label: 'السكينة التلقائية بعد', get: function () { return S.screensaver ? S.screensaver + ' دقيقة' : 'إيقاف'; }, change: function (d) { S.screensaver = cycle([0, 5, 10, 20, 30], S.screensaver, d); } },
+    { icon: 'tv', label: 'إعدادات التلفزيون', action: function () { launchApp({ pkg: 'settings', label: 'الإعدادات', demo: location.protocol.indexOf('http') !== 0 }); } },
+    { icon: 'phone', label: 'التحكم من الجوال', get: function () { return net.url ? net.url.replace('http://', '') : 'غير متاح'; }, info: true },
+    { icon: 'info', label: 'الإصدار', get: function () { return 'SASTV ' + VERSION; }, info: true }
   ];
   function renderSettings() {
     var box = $('setList'), fi = focused && focused.dataset ? focused.dataset.i : null;
     box.innerHTML = '';
+    var card = null;
     SETTINGS.forEach(function (s, i) {
-      var row = el('div', 'set f' + (s.action || s.info ? ' action' : ''), '<span>' + s.label + '</span><span class="v">' + (s.get ? esc(s.get()) : '') + '</span>');
+      if (s.group) { card = el('div', 'set-card', '<div class="set-title">' + s.group + '</div>'); box.appendChild(card); }
+      var val;
+      if (s.on) val = '<span class="sw' + (s.on() ? ' on' : '') + '"><i></i></span>';
+      else if (s.action) val = '<span class="go">' + icon('back') + '</span>';
+      else if (s.info) val = '<span class="v info">' + esc(s.get()) + '</span>';
+      else val = '<span class="v"><em>‹</em>' + esc(s.get()) + '<em>›</em></span>';
+      var row = el('div', 'set f' + (s.info ? ' info' : ''), '<span class="si">' + icon(s.icon) + '</span><span class="sl">' + s.label + '</span>' + val);
       row.dataset.i = i;
       row._act = function () { if (s.action) s.action(); else if (s.change) { s.change(1); save(); renderSettings(); } };
-      box.appendChild(row);
+      card.appendChild(row);
     });
-    if (fi != null && current === 'settings') setFocus(box.children[fi]);
+    if (fi != null && current === 'settings') setFocus(box.querySelector('[data-i="' + fi + '"]'));
+    updateTileSubs();
   }
   hooks.settings = {
     enter: renderSettings,
@@ -807,8 +826,25 @@
     }
   };
 
+  // ================================================================ العناوين الفرعية في الرئيسية
+  function adhkarNow() {
+    if (!times) return 'tasbih';
+    var n = new Date();
+    if (n >= times.fajr && n < times.dhuhr) return 'morning';
+    if (n >= times.asr && n < times.isha) return 'evening';
+    if (n >= times.isha || n < times.fajr) return 'sleep';
+    return 'salah';
+  }
+  function updateTileSubs() {
+    var a = { morning: 'حان وقت أذكار الصباح', evening: 'حان وقت أذكار المساء', sleep: 'أذكار النوم والمسبحة', salah: 'أذكار بعد الصلاة' }[adhkarNow()];
+    $('subAdhkar').textContent = a;
+    $('subQuran').textContent = playing && !audio.paused ? '▶ يُتلى الآن: سورة ' + D.surahs[playing - 1] : 'القارئ: ' + S.reciterName;
+    $('subApps').textContent = apps.length ? apps.length + ' تطبيق' : 'كل تطبيقاتك';
+    $('subSettings').textContent = city().name + ' • ' + method().name;
+  }
+
   // ================================================================ الدخول للشاشات
-  hooks.home = { enter: function () { lastInput = Date.now(); } };
+  hooks.home = { enter: function () { lastInput = Date.now(); updateTileSubs(); } };
   hooks.apps = { enter: function () { } };
 
   // واجهة يستدعيها تطبيق أندرويد
@@ -820,8 +856,10 @@
 
   // ================================================================ البداية
   document.body.setAttribute('data-screen', 'home');
+  fillIcons();
   if (window.Scene) Scene.init($('wxChip'));
-  tick(); setInterval(tick, 1000);
+  tick();
+  updateTileSubs(); setInterval(tick, 1000);
   loadApps(); initNet();
   setFocus($('tiles').children[0]);
 })();
