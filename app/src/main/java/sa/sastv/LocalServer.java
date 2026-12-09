@@ -181,6 +181,20 @@ public class LocalServer {
                     send(out, 200, "image/png", png);
                     return;
                 }
+                case "/api/update":
+                    if (!local) { forbidden(out); return; }
+                    json(out, Updater.get(ctx).statusJson());
+                    return;
+                case "/api/update/check":
+                case "/api/update/install": {
+                    if (!local) { forbidden(out); return; }
+                    final boolean inst = path.endsWith("install");
+                    new Thread(new Runnable() {
+                        @Override public void run() { if (inst) Updater.get(ctx).install(); else Updater.get(ctx).check(); }
+                    }).start();
+                    json(out, "{\"ok\":true}");
+                    return;
+                }
                 case "/api/launch":
                     if (!local) { forbidden(out); return; }
                     json(out, "{\"ok\":" + launch(q.get("pkg")) + "}");

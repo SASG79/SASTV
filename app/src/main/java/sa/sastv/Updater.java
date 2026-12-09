@@ -1,0 +1,188 @@
+package sa.sastv;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+
+import androidx.core.content.FileProvider;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+
+/**
+ * التحديث من GitHub Releases:
+ * يفحص آخر إصدار منشور، وإذا كان أحدث من المثبّت ينزّل SASTV.apk ويفتح نافذة التثبيت.
+ * أندرويد يطلب ضغطة موافقة واحدة من صاحب الجهاز، ولا يسمح بتثبيت صامت.
+ */
+public class Updater {
+
+    public static final String REPO = "SASG79/SASTV";
+    private static final String API = "https://api.github.com/repos/" + REPO + "/releases/latest";
+    private static final long CHECK_EVERY = 6L * 3600 * 1000;
+
+    private static Updater instance;
+    private final Context ctx;
+
+    private volatile String state = "idle";   // idle | checking | latest | available | downloading | ready | needs_permission | error
+    private volatile String latest = "";
+    private volatile String notes = "";
+    private volatile String apkUrl = "";
+    private volatile int progress = 0;
+    private volatile String error = "";
+    private volatile long lastCheck = 0;
+
+    public static synchronized Updater get(Context c) {
+        if (instance == null) instance = new Updater(c.getApplicationContext());
+        return instance;
+    }
+
+    private Updater(Context c) {
+        ctx = c;
+        Thread t = new Thread(new Runnable() {
+            @Override public void run() {
+                try { Thread.sleep(20000); } catch (InterruptedException ignored) { }
+                while (true) {
+                    if (System.currentTimeMillis() - lastCheck > CHECK_EVERY) check();
+                    try { Thread.sleep(10 * 60 * 1000); } catch (InterruptedException ignored) { }
+                }
+            }
+        }, "sastv-updater");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    public String current() {
+        try {
+            PackageInfo pi = ctx.getPackageManager().getPackageInfo(ctx.getPackageName(), 0);
+            return pi.versionName;
+        } catch (Exception e) { return "0"; }
+    }
+
+    public synchronized String statusJson() {
+        try {
+            JSONObject o = new JSONObject();
+            o.put("state", state);
+            o.put("current", current());
+            o.put("latest", latest);
+            o.put("notes", notes);
+            o.put("progress", progress);
+            o.put("error", error);
+            return o.toString();
+        } catch (Exception e) { return "{\"state\":\"error\"}"; }
+    }
+
+    /** يفحص GitHub (يُستدعى من خيط خلفي) */
+    public void check() {
+        if ("downloading".equals(state)) return;
+        state = "checking";
+        lastCheck = System.currentTimeMillis();
+        try {
+            HttpURLConnection c = (HttpURLConnection) new URL(API).openConnection();
+            c.setRequestProperty("Accept", "application/vnd.github+json");
+            c.setRequestProperty("User-Agent", "SASTV-Updater");
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(15000);
+            if (c.getResponseCode() != 200) { state = "latest"; error = "no release (" + c.getResponseCode() + ")"; return; }
+            JSONObject rel = new JSONObject(readAll(c.getInputStream()));
+            String tag = rel.optString("tag_name", "").replaceFirst("^[vV]", "");
+            String url = "";
+            JSONArray assets = rel.optJSONArray("assets");
+            if (assets != null) {
+                for (int i = 0; i < assets.length(); i++) {
+                    JSONObject a = assets.getJSONObject(i);
+                    if (a.optString("name", "").toLowerCase().endsWith(".apk")) { url = a.optString("browser_download_url", ""); break; }
+                }
+            }
+            latest = tag;
+            notes = rel.optString("body", "");
+            apkUrl = url;
+            error = "";
+            state = (!url.isEmpty() && newer(tag, current())) ? "available" : "latest";
+        } catch (Exception e) {
+            state = "error";
+            error = String.valueOf(e.getMessage());
+        }
+    }
+
+    /** ينزّل التحديث ثم يفتح نافذة التثبيت */
+    public void install() {
+        if (apkUrl.isEmpty() || "downloading".equals(state)) return;
+        if (Build.VERSION.SDK_INT >= 26 && !ctx.getPackageManager().canRequestPackageInstalls()) {
+            state = "needs_permission";
+            try {
+                Intent p = new Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + ctx.getPackageName()));
+                p.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                ctx.startActivity(p);
+            } catch (Exception ignored) { }
+            return;
+        }
+        state = "downloading";
+        progress = 0;
+        try {
+            File dir = new File(ctx.getCacheDir(), "updates");
+            if (!dir.exists()) dir.mkdirs();
+            File apk = new File(dir, "SASTV.apk");
+            HttpURLConnection c = (HttpURLConnection) new URL(apkUrl).openConnection();
+            c.setInstanceFollowRedirects(true);
+            c.setRequestProperty("User-Agent", "SASTV-Updater");
+            c.setConnectTimeout(20000);
+            c.setReadTimeout(30000);
+            int total = c.getContentLength();
+            InputStream in = c.getInputStream();
+            OutputStream out = new FileOutputStream(apk);
+            byte[] buf = new byte[32768];
+            long done = 0;
+            int n;
+            while ((n = in.read(buf)) > 0) {
+                out.write(buf, 0, n);
+                done += n;
+                if (total > 0) progress = (int) (done * 100 / total);
+            }
+            out.close();
+            in.close();
+            state = "ready";
+            progress = 100;
+            Uri uri = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".files", apk);
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(uri, "application/vnd.android.package-archive");
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(i);
+        } catch (Exception e) {
+            state = "error";
+            error = String.valueOf(e.getMessage());
+        }
+    }
+
+    static boolean newer(String a, String b) {
+        String[] x = a.split("\\."), y = b.split("\\.");
+        for (int i = 0; i < Math.max(x.length, y.length); i++) {
+            int p = i < x.length ? num(x[i]) : 0, q = i < y.length ? num(y[i]) : 0;
+            if (p != q) return p > q;
+        }
+        return false;
+    }
+
+    private static int num(String s) {
+        try { return Integer.parseInt(s.replaceAll("[^0-9]", "")); } catch (Exception e) { return 0; }
+    }
+
+    private static String readAll(InputStream in) throws Exception {
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        byte[] b = new byte[8192];
+        int n;
+        while ((n = in.read(b)) > 0) bos.write(b, 0, n);
+        in.close();
+        return bos.toString("UTF-8");
+    }
+}

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '1.1.0';
+  var VERSION = '1.2.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -11,7 +11,7 @@
 
   // ================================================================ الإعدادات
   var DEF = { city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
-              screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
+              screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, autoUpdate: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
               reciterServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' };
   var S = (function () { try { var s = JSON.parse(localStorage.getItem('sastv') || '{}'); for (var k in DEF) if (!(k in s)) s[k] = DEF[k]; return s; } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
   function save() { try { localStorage.setItem('sastv', JSON.stringify(S)); } catch (e) { } }
@@ -791,6 +791,8 @@
 
     { group: 'عام', icon: 'clock', label: 'نظام الساعة', get: function () { return S.h24 ? '24 ساعة' : '12 ساعة'; }, change: function () { S.h24 = !S.h24; refreshTimes(); } },
     { icon: 'crescent', label: 'السكينة التلقائية بعد', get: function () { return S.screensaver ? S.screensaver + ' دقيقة' : 'إيقاف'; }, change: function (d) { S.screensaver = cycle([0, 5, 10, 20, 30], S.screensaver, d); } },
+    { icon: 'download', label: 'تحديث التطبيق', get: updText, action: updAction },
+    { icon: 'sparkle', label: 'تثبيت التحديثات تلقائياً', on: function () { return S.autoUpdate; }, change: function () { S.autoUpdate = !S.autoUpdate; } },
     { icon: 'tv', label: 'إعدادات التلفزيون', action: function () { launchApp({ pkg: 'settings', label: 'الإعدادات', demo: location.protocol.indexOf('http') !== 0 }); } },
     { icon: 'phone', label: 'التحكم من الجوال', get: function () { return net.url ? net.url.replace('http://', '') : 'غير متاح'; }, info: true },
     { icon: 'info', label: 'الإصدار', get: function () { return 'SASTV ' + VERSION; }, info: true }
@@ -803,6 +805,7 @@
       if (s.group) { card = el('div', 'set-card', '<div class="set-title">' + s.group + '</div>'); box.appendChild(card); }
       var val;
       if (s.on) val = '<span class="sw' + (s.on() ? ' on' : '') + '"><i></i></span>';
+      else if (s.action && s.get) val = '<span class="v info">' + esc(s.get()) + '</span>';
       else if (s.action) val = '<span class="go">' + icon('back') + '</span>';
       else if (s.info) val = '<span class="v info">' + esc(s.get()) + '</span>';
       else val = '<span class="v"><em>‹</em>' + esc(s.get()) + '<em>›</em></span>';
@@ -825,6 +828,52 @@
       return false;
     }
   };
+
+  // ================================================================ التحديثات من GitHub
+  var upd = { state: 'idle' }, updNotified = '', updAutoStarted = '';
+  function updText() {
+    var v = VERSION;
+    switch (upd.state) {
+      case 'checking': return 'جاري الفحص…';
+      case 'available': return 'متوفر ' + upd.latest + ' — اضغط للتثبيت';
+      case 'downloading': return 'جاري التنزيل ' + (upd.progress || 0) + '%';
+      case 'ready': return 'جاهز، وافق على نافذة التثبيت';
+      case 'needs_permission': return 'اسمح لـ SASTV بتثبيت التطبيقات، ثم اضغط مرة ثانية';
+      case 'error': return 'تعذر الفحص — اضغط للمحاولة';
+      case 'latest': return 'عندك أحدث إصدار (' + v + ')';
+      default: return net.ok ? 'اضغط للفحص' : 'يعمل داخل التلفزيون';
+    }
+  }
+  function updAction() {
+    if (!net.ok) { toast('التحديث يعمل داخل التلفزيون فقط'); return; }
+    if (upd.state === 'available' || upd.state === 'needs_permission' || upd.state === 'ready') { api('/api/update/install').catch(function () { }); toast('جاري تنزيل التحديث ' + (upd.latest || '') + '…'); }
+    else { api('/api/update/check').catch(function () { }); toast('جاري البحث عن تحديث…'); }
+    upd.state = upd.state === 'available' ? 'downloading' : 'checking';
+    if (current === 'settings') renderSettings();
+  }
+  function pollUpdate() {
+    if (!net.ok) return;
+    api('/api/update').then(function (u) {
+      var changed = u.state !== upd.state || u.progress !== upd.progress;
+      upd = u;
+      if (u.state === 'available' && u.latest) {
+        if (S.autoUpdate && updAutoStarted !== u.latest) {
+          updAutoStarted = u.latest;
+          toast('⬇ يتوفر تحديث ' + u.latest + '، جاري التنزيل…', 6000);
+          api('/api/update/install').catch(function () { });
+        } else if (!S.autoUpdate && updNotified !== u.latest) {
+          updNotified = u.latest;
+          toast('✨ يتوفر تحديث ' + u.latest + ' — من الإعدادات ← تحديث التطبيق', 9000);
+        }
+      }
+      if (changed && current === 'settings') renderSettings();
+    }).catch(function () { });
+  }
+  setInterval(function () {
+    if (upd.state === 'downloading' || upd.state === 'checking' || current === 'settings') pollUpdate();
+  }, 2000);
+  setInterval(pollUpdate, 60000);
+  setTimeout(pollUpdate, 25000);
 
   // ================================================================ العناوين الفرعية في الرئيسية
   function adhkarNow() {

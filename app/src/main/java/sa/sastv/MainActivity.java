@@ -33,6 +33,7 @@ public class MainActivity extends Activity {
             server = new LocalServer(getApplicationContext(), LocalServer.PORT);
             server.start();
         }
+        Updater.get(getApplicationContext()); // يبدأ فحص التحديثات في الخلفية
 
         web = new WebView(this);
         web.setBackgroundColor(Color.parseColor("#0b1220"));
