@@ -146,26 +146,78 @@ nav .links a:hover{color:var(--ink)}
 .code pre{margin:0;padding:14px 16px;overflow-x:auto;font:14px/1.7 ui-monospace,Consolas,monospace;color:#d7e3ff}
 .code button{position:absolute;top:8px;right:8px;min-height:32px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:13px Tajawal,sans-serif;cursor:pointer}
 .warn{border-inline-start:4px solid var(--gold);background:rgba(232,190,94,.08);padding:10px 14px;border-radius:8px;font-size:16px;margin-top:12px}
+.need{color:var(--mute);margin:0 0 18px;font-size:16px}
+.tvsteps{list-style:none;margin:0;padding:0;display:grid;gap:14px}
+.tvsteps li{display:flex;gap:16px;align-items:flex-start;background:#0f1a2e;border:1px solid var(--line);border-radius:16px;padding:16px 18px}
+.tsn{flex:none;width:44px;height:44px;border-radius:50%;background:var(--gold);color:#1a1406;font:800 20px 'Noto Kufi Arabic',sans-serif;display:grid;place-items:center}
+.tsb{flex:1;min-width:0}
+.tsb h3{font-size:19px;margin:6px 0 6px}
+.tsb p{margin:6px 0;font-size:16px}
+.path{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.path span{background:#070c16;border:1px solid var(--line);border-radius:8px;padding:2px 10px;font-size:15px;white-space:nowrap}
+.path span+span::before{content:'←';color:var(--gold);margin-inline-end:8px}
+.tip{color:var(--mute);font-size:15px!important}
+.bigurl{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#070c16;border:2px dashed var(--gold);border-radius:14px;padding:14px 18px;margin:10px 0;direction:ltr}
+.bigurl code{font:700 clamp(22px,4vw,34px)/1.2 ui-monospace,Consolas,monospace;color:var(--gold2);letter-spacing:.5px;overflow-wrap:anywhere}
+.bigurl button{flex:none;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);font:15px Tajawal,sans-serif;cursor:pointer}
+.trouble{margin-top:16px;border-top:1px solid var(--line);padding-top:12px}
+.trouble summary{cursor:pointer;font-weight:700}
+.trouble li{margin:8px 0;font-size:16px}
+.trouble code{direction:ltr;display:inline-block}
+@media(max-width:560px){.tvsteps li{padding:14px}.tsn{width:36px;height:36px;font-size:17px}}
 kbd{background:#070c16;border:1px solid var(--line);border-radius:6px;padding:0 6px;font-family:ui-monospace,monospace;direction:ltr;display:inline-block;white-space:nowrap}
 </style>
 <section class="band inst" id="install"><div class="wrap">
-  <h2>التثبيت في خمس دقائق</h2>
-  <p class="lead">اختر الطريقة اللي تناسبك. الأولى ما تحتاج كمبيوتر.</p>
+  <h2>التثبيت على التلفزيون في ٥ دقائق</h2>
+  <p class="lead">الطريقة الأولى تسويها كلها بالريموت، وما تحتاج كمبيوتر ولا جوال.</p>
   <div class="tabs" role="tablist">
-    <button class="tab" role="tab" aria-selected="true" data-p="p1">بدون كمبيوتر (Downloader)</button>
+    <button class="tab" role="tab" aria-selected="true" data-p="p1">على التلفزيون مباشرة (الأسهل)</button>
     <button class="tab" role="tab" aria-selected="false" data-p="p2">من الكمبيوتر (ADB)</button>
     <button class="tab" role="tab" aria-selected="false" data-p="p3">خله الواجهة الرئيسية</button>
     <button class="tab" role="tab" aria-selected="false" data-p="p4">إرجاع الواجهة الأصلية</button>
   </div>
   <div class="panel" id="p1">
-    <ol>
-      <li>من Google Play في التلفزيون ثبّت تطبيق <b>Downloader</b>.</li>
-      <li>روح للإعدادات ← النظام ← حول، واضغط على <b>إصدار نظام التشغيل</b> سبع مرات لين تطلع رسالة «أصبحت مطوّراً».</li>
-      <li>الإعدادات ← التطبيقات ← الأمان ← <b>تطبيقات غير معروفة</b>، واسمح لـ Downloader.</li>
-      <li>افتح Downloader واكتب رابط التحميل:</li>
+    <p class="need">تحتاج بس: التلفزيون متصل بالإنترنت، والريموت. الخطوات من ٢ إلى ٣ تسويها مرة وحدة في العمر.</p>
+    <ol class="tvsteps">
+      <li><div class="tsn">1</div><div class="tsb">
+        <h3>ثبّت تطبيق Downloader</h3>
+        <p>افتح <b>Google Play</b> في التلفزيون، وابحث عن <b>Downloader</b>. أيقونته برتقالية وفيها سهم، ومن شركة AFTVnews. اضغط <b>تثبيت</b>.</p>
+      </div></li>
+      <li><div class="tsn">2</div><div class="tsb">
+        <h3>فعّل وضع المطوّر</h3>
+        <p class="path"><span>الإعدادات</span><span>النظام</span><span>حول</span><span>إصدار نظام التشغيل Android TV</span></p>
+        <p>وقف على آخر خانة، واضغط <b>OK</b> في الريموت <b>٧ مرات</b> ورا بعض، لين تطلع رسالة «أصبحت مطوّراً الآن».</p>
+        <p class="tip">في بعض الأجهزة تلقاها في: الإعدادات ← تفضيلات الجهاز ← حول ← الإصدار.</p>
+      </div></li>
+      <li><div class="tsn">3</div><div class="tsb">
+        <h3>اسمح لـ Downloader يثبّت التطبيقات</h3>
+        <p class="path"><span>الإعدادات</span><span>التطبيقات</span><span>الأمان والقيود</span><span>مصادر غير معروفة</span><span>Downloader ✓</span></p>
+        <p class="tip">ما لقيتها؟ تجاوز هالخطوة، والتلفزيون بيفتح لك هالإعداد بنفسه في الخطوة ٥.</p>
+      </div></li>
+      <li><div class="tsn">4</div><div class="tsb">
+        <h3>حمّل SASTV</h3>
+        <p>افتح <b>Downloader</b>. أول مرة يطلب الوصول للملفات، فاضغط <b>Allow</b>. بعدها في خانة الرابط في الصفحة الرئيسية، اكتب بالريموت:</p>
+        <div class="bigurl"><code id="dlUrl">tv.i-qr.in/download</code><button data-copy="dlUrl">نسخ</button></div>
+        <p>واضغط <b>Go</b>، ويبدأ التنزيل.</p>
+      </div></li>
+      <li><div class="tsn">5</div><div class="tsb">
+        <h3>ثبّته</h3>
+        <p>بعد التنزيل تطلع نافذة التثبيت. اضغط <b>تثبيت</b>، وبعدها <b>فتح</b>. وإذا سألك Downloader تحذف ملف التثبيت، اختر <b>حذف</b> عشان توفّر المساحة.</p>
+        <p class="tip">إذا طلع تحذير Play Protect، اضغط «مزيد من التفاصيل» وبعدها «التثبيت على أي حال».</p>
+      </div></li>
+      <li><div class="tsn">6</div><div class="tsb">
+        <h3>شغّله واضبط مدينتك</h3>
+        <p>تلقى SASTV في قائمة <b>التطبيقات</b> (انزل لآخرها). أول شي تسويه: افتح <b>الإعدادات</b> فيه واختر مدينتك، عشان أوقات الصلاة تضبط.</p>
+        <p class="tip">تبيه يفتح لحاله مع زر Home؟ شوف تبويب «خله الواجهة الرئيسية».</p>
+      </div></li>
     </ol>
-    <div class="code"><pre id="dlUrl"></pre><button data-copy="dlUrl">نسخ</button></div>
-    <ol start="5"><li>اضغط Install، وبعدها Open. تلقى SASTV في قائمة التطبيقات.</li></ol>
+    <details class="trouble"><summary>واجهتك مشكلة؟</summary>
+      <ul>
+        <li><b>«لم يتم تثبيت التطبيق»:</b> عندك نسخة قديمة. احذفها من الإعدادات ← التطبيقات ← SASTV ← إلغاء التثبيت، وبعدها ثبّت من جديد.</li>
+        <li><b>Downloader ما فتح الرابط:</b> اكتبه كامل: <code>https://tv.i-qr.in/download</code></li>
+        <li><b>ما يظهر زر التثبيت:</b> رجّع للخطوة ٣، وتأكد إن Downloader مسموح له.</li>
+      </ul>
+    </details>
   </div>
   <div class="panel" id="p2" hidden>
     <ol>
@@ -217,11 +269,9 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;
 
 <script>
 {
-  // رابط ملف التطبيق: إذا رفعته في GitHub Releases ضع الرابط هنا
-  const APK = 'download/SASTV.apk';
-  const abs = new URL(APK, location.href).href;
+  // رابط التحميل: الـ Worker على Cloudflare يحوّله لآخر إصدار في GitHub Releases
+  const APK = 'https://tv.i-qr.in/download';
   document.getElementById('dl1').href = APK;
-  document.getElementById('dlUrl').textContent = abs.startsWith('http') ? abs : APK;
 
   const feats = [
     ['🌦️','خلفية تعيش مع مدينتك','أفق الرياض أو جدة يتبدّل مع الفجر والنهار والغروب والليل، وتظهر عليه حالة الطقس الحقيقية: مطر، غبار، ضباب، أو سماء صافية بنجومها. وفيه صور حقيقية عشوائية للمدينة، تتبدّل كل ٢٠ دقيقة حسب وقت اليوم.'],
