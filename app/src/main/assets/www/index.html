@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SASTV</title>
+<link rel="stylesheet" href="css/tv.css">
+</head>
+<body>
+
+<!-- الرئيسية -->
+<section class="screen active" id="home">
+  <div class="topbar">
+    <div class="brand"><img src="logo.svg" alt=""><b>SASTV</b><span class="city-chip" id="cityChip"></span><span class="wx-chip" id="wxChip"></span></div>
+    <div class="clockbox"><div class="clock" id="clock"></div><div class="dates" id="dates"></div></div>
+  </div>
+  <div class="prayer-hero">
+    <div class="next-card"><div class="lbl">الصلاة القادمة</div><div class="name" id="nextName">—</div><div class="count" id="nextCount">--:--:--</div></div>
+    <div class="ptimes" id="ptimes"></div>
+  </div>
+  <div class="tiles" id="tiles">
+    <div class="tile f t-quran" data-go="quran"><span class="ic">📖</span>القرآن الكريم</div>
+    <div class="tile f t-adhkar" data-go="adhkar"><span class="ic">📿</span>الأذكار</div>
+    <div class="tile f t-sakina" data-go="sakina"><span class="ic">🌙</span>السكينة</div>
+    <div class="tile f t-games" data-go="games"><span class="ic">🎮</span>ألعاب العائلة</div>
+    <div class="tile f t-apps" data-go="apps"><span class="ic">▦</span>كل التطبيقات</div>
+    <div class="tile f t-settings" data-go="settings"><span class="ic">⚙️</span>الإعدادات</div>
+  </div>
+  <div class="row-title">تطبيقاتك</div>
+  <div class="apps-row" id="favApps"></div>
+  <div class="hint"><span>📱 تحكّم من جوالك (نفس شبكة الواي فاي): <b id="phoneUrl">—</b></span><span></span></div>
+</section>
+
+<!-- القرآن -->
+<section class="screen" id="quran">
+  <div class="head"><h1>📖 القرآن الكريم</h1><span class="sub" id="reciterName"></span></div>
+  <div class="quran-wrap">
+    <div class="list" id="reciters"></div>
+    <div class="surah-grid" id="surahs"></div>
+  </div>
+</section>
+
+<!-- الأذكار -->
+<section class="screen" id="adhkar">
+  <div class="head"><h1>📿 الأذكار</h1><span class="sub">اختر القسم ثم اضغط OK للعدّ</span></div>
+  <div class="cats" id="cats"></div>
+</section>
+<section class="screen" id="dhikr">
+  <div class="head"><h1 id="dhikrTitle"></h1><span class="spacer"></span><span class="sub" id="dhikrPos"></span></div>
+  <div class="dhikr-box">
+    <div class="dhikr-text f" id="dhikrText"></div>
+    <div class="counter" id="counter">
+      <svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="47" fill="none" stroke="#e8be5e" stroke-width="3" stroke-linecap="round" stroke-dasharray="295.3" stroke-dashoffset="295.3" id="ring"/></svg>
+      <div class="num" id="cnum">0</div><div class="of" id="cof"></div>
+    </div>
+  </div>
+  <div class="dhikr-nav"><span>◀ ▶ للتنقل بين الأذكار</span><span>OK = تسبيحة</span></div>
+</section>
+
+<!-- السكينة -->
+<section class="screen" id="sakina">
+  <canvas id="stars"></canvas>
+  <div class="sk-center">
+    <div class="sk-clock" id="skClock"></div>
+    <div class="sk-phrase" id="skPhrase"></div>
+    <div class="sk-next" id="skNext"></div>
+  </div>
+  <div class="sk-bottom">
+    <div class="btn f" id="skPlay">▶ تلاوة هادئة</div>
+    <div class="btn f" data-back="1">رجوع</div>
+  </div>
+</section>
+
+<!-- الألعاب -->
+<section class="screen" id="games">
+  <div class="head"><h1>🎮 ألعاب العائلة</h1></div>
+  <div class="games">
+    <div class="game g-quiz f" data-go="quiz"><span class="ic">🏆</span><b>مسابقة العائلة</b><small>كل واحد يجاوب من جواله — أسئلة إسلامية وثقافية</small></div>
+    <div class="game g-xo f" data-go="xo"><span class="ic">❌⭕</span><b>إكس-أو</b><small>لاعبين أو ضد التلفزيون</small></div>
+    <div class="game g-mem f" data-go="memory"><span class="ic">🃏</span><b>لعبة الذاكرة</b><small>طابق الأزواج بأقل عدد محاولات</small></div>
+  </div>
+  <div class="join">
+    <div class="qr" id="qrGames"></div>
+    <div><div style="font-size:1.2rem;color:var(--muted)">امسح الرمز أو افتح الرابط من جوالك للعب والتحكم:</div><div class="url" id="urlGames"></div></div>
+  </div>
+</section>
+
+<section class="screen" id="quiz"></section>
+<section class="screen" id="xo"></section>
+<section class="screen" id="memory"></section>
+
+<!-- التطبيقات -->
+<section class="screen" id="apps">
+  <div class="head"><h1>▦ كل التطبيقات</h1><span class="sub" id="appsCount"></span></div>
+  <div class="apps-grid" id="allApps"></div>
+</section>
+
+<!-- الإعدادات -->
+<section class="screen" id="settings">
+  <div class="head"><h1>⚙️ الإعدادات</h1><span class="sub">◀ ▶ لتغيير القيمة</span></div>
+  <div class="settings" id="setList"></div>
+</section>
+
+<!-- مشغل القرآن -->
+<div class="player" id="player">
+  <div class="btn f" id="plPrev">⏮</div>
+  <div class="btn f gold" id="plToggle">⏸</div>
+  <div class="btn f" id="plNext">⏭</div>
+  <div class="info"><b id="plTitle"></b><small id="plSub"></small><div class="bar"><div id="plBar"></div></div></div>
+  <div class="btn f" id="plStop">✕</div>
+</div>
+
+<!-- الأذان -->
+<div class="overlay" id="adhan">
+  <div class="mosque">🕌</div>
+  <h2 id="adhanTitle"></h2>
+  <p id="adhanSub"></p>
+  <div class="iq" id="iqama"></div>
+  <div class="btn f" id="adhanClose">إغلاق</div>
+</div>
+
+<div class="toast" id="toast"></div>
+<audio id="audio" preload="none"></audio>
+<audio id="adhanAudio" preload="none"></audio>
+
+<script src="js/qrcode.js"></script>
+<script src="js/data.js"></script>
+<script src="js/praytimes.js"></script>
+<script src="js/scene.js"></script>
+<script src="js/tv.js"></script>
+</body>
+</html>

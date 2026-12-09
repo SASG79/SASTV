@@ -1,0 +1,368 @@
+package sa.sastv;
+
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.BitmapDrawable;
+import android.graphics.drawable.Drawable;
+import android.provider.Settings;
+
+import java.io.BufferedInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.net.Inet4Address;
+import java.net.InetAddress;
+import java.net.NetworkInterface;
+import java.net.ServerSocket;
+import java.net.Socket;
+import java.net.URLDecoder;
+import java.nio.charset.Charset;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Enumeration;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * خادم HTTP صغير بدون مكتبات خارجية.
+ *  - يقدّم ملفات الواجهة من assets/www
+ *  - /api/state و /api/input : تواصل التلفزيون مع الجوالات (الألعاب والريموت)
+ *  - /api/apps و /api/icon و /api/launch : قائمة التطبيقات وتشغيلها (للتلفزيون نفسه فقط)
+ */
+public class LocalServer {
+
+    public static final int PORT = 8080;
+    private static final Charset UTF8 = Charset.forName("UTF-8");
+
+    private final Context ctx;
+    private final int port;
+    private ServerSocket socket;
+    private final ExecutorService pool = Executors.newFixedThreadPool(8);
+
+    private volatile String state = "{\"screen\":\"home\"}";
+    private final LinkedList<String> events = new LinkedList<>();
+    private final Map<String, byte[]> iconCache = Collections.synchronizedMap(new HashMap<String, byte[]>());
+
+    public LocalServer(Context ctx, int port) {
+        this.ctx = ctx;
+        this.port = port;
+    }
+
+    public void start() {
+        Thread t = new Thread(new Runnable() {
+            @Override public void run() {
+                try {
+                    socket = new ServerSocket(port);
+                    socket.setReuseAddress(true);
+                    while (!socket.isClosed()) {
+                        final Socket client = socket.accept();
+                        pool.execute(new Runnable() {
+                            @Override public void run() { handle(client); }
+                        });
+                    }
+                } catch (IOException ignored) { }
+            }
+        }, "sastv-server");
+        t.setDaemon(true);
+        t.start();
+    }
+
+    // ------------------------------------------------------------------ HTTP
+
+    private void handle(Socket client) {
+        try {
+            client.setSoTimeout(10000);
+            InputStream in = new BufferedInputStream(client.getInputStream());
+            String requestLine = readLine(in);
+            if (requestLine == null || requestLine.isEmpty()) { client.close(); return; }
+            String[] parts = requestLine.split(" ");
+            if (parts.length < 2) { client.close(); return; }
+            String method = parts[0];
+            String target = parts[1];
+
+            int contentLength = 0;
+            String line;
+            while ((line = readLine(in)) != null && !line.isEmpty()) {
+                int c = line.indexOf(':');
+                if (c > 0 && line.substring(0, c).trim().equalsIgnoreCase("Content-Length")) {
+                    try { contentLength = Integer.parseInt(line.substring(c + 1).trim()); } catch (Exception ignored) { }
+                }
+            }
+            byte[] body = new byte[Math.max(0, Math.min(contentLength, 64 * 1024))];
+            int read = 0;
+            while (read < body.length) {
+                int r = in.read(body, read, body.length - read);
+                if (r < 0) break;
+                read += r;
+            }
+
+            String path = target;
+            Map<String, String> query = new HashMap<>();
+            int q = target.indexOf('?');
+            if (q >= 0) {
+                path = target.substring(0, q);
+                for (String kv : target.substring(q + 1).split("&")) {
+                    int e = kv.indexOf('=');
+                    if (e > 0) query.put(dec(kv.substring(0, e)), dec(kv.substring(e + 1)));
+                }
+            }
+
+            boolean local = client.getInetAddress().isLoopbackAddress();
+            OutputStream out = client.getOutputStream();
+            route(method, path, query, new String(body, 0, read, UTF8), local, out);
+            out.flush();
+            client.close();
+        } catch (Exception e) {
+            try { client.close(); } catch (IOException ignored) { }
+        }
+    }
+
+    private void route(String method, String path, Map<String, String> q, String body,
+                       boolean local, OutputStream out) throws IOException {
+
+        if (method.equals("OPTIONS")) { send(out, 204, "text/plain", new byte[0]); return; }
+
+        if (path.startsWith("/api/")) {
+            switch (path) {
+                case "/api/info":
+                    json(out, "{\"ip\":\"" + localIp() + "\",\"port\":" + port + "}");
+                    return;
+                case "/api/state":
+                    if (method.equals("POST")) {
+                        if (!local) { forbidden(out); return; }
+                        state = body;
+                        json(out, "{\"ok\":true}");
+                    } else {
+                        json(out, state);
+                    }
+                    return;
+                case "/api/input":
+                    synchronized (events) {
+                        events.add(body);
+                        while (events.size() > 500) events.removeFirst();
+                    }
+                    json(out, "{\"ok\":true}");
+                    return;
+                case "/api/events": {
+                    if (!local) { forbidden(out); return; }
+                    StringBuilder sb = new StringBuilder("[");
+                    synchronized (events) {
+                        boolean first = true;
+                        for (String ev : events) {
+                            if (!first) sb.append(',');
+                            // كل حدث يُرسل كنص، والواجهة تفكّه بأمان
+                            sb.append('"').append(esc(ev)).append('"');
+                            first = false;
+                        }
+                        events.clear();
+                    }
+                    json(out, sb.append(']').toString());
+                    return;
+                }
+                case "/api/apps":
+                    if (!local) { forbidden(out); return; }
+                    json(out, appsJson());
+                    return;
+                case "/api/icon": {
+                    byte[] png = icon(q.get("pkg"));
+                    if (png == null) { send(out, 404, "text/plain", "no icon".getBytes(UTF8)); return; }
+                    send(out, 200, "image/png", png);
+                    return;
+                }
+                case "/api/launch":
+                    if (!local) { forbidden(out); return; }
+                    json(out, "{\"ok\":" + launch(q.get("pkg")) + "}");
+                    return;
+                default:
+                    send(out, 404, "text/plain", "not found".getBytes(UTF8));
+                    return;
+            }
+        }
+
+        // ملفات الواجهة
+        if (path.equals("/") ) path = "/index.html";
+        if (path.equals("/phone") || path.equals("/p")) path = "/phone.html";
+        if (path.contains("..")) { forbidden(out); return; }
+        try {
+            InputStream a = ctx.getAssets().open("www" + path);
+            byte[] data = readAll(a);
+            send(out, 200, mime(path), data);
+        } catch (IOException e) {
+            send(out, 404, "text/plain", "not found".getBytes(UTF8));
+        }
+    }
+
+    // ------------------------------------------------------------------ التطبيقات
+
+    private String appsJson() {
+        PackageManager pm = ctx.getPackageManager();
+        List<ResolveInfo> all = new ArrayList<>();
+        Intent tv = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LEANBACK_LAUNCHER);
+        Intent phone = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+        all.addAll(pm.queryIntentActivities(tv, 0));
+        all.addAll(pm.queryIntentActivities(phone, 0));
+        Set<String> seen = new HashSet<>();
+        StringBuilder sb = new StringBuilder("[");
+        boolean first = true;
+        for (ResolveInfo ri : all) {
+            String pkg = ri.activityInfo.packageName;
+            if (pkg.equals(ctx.getPackageName()) || !seen.add(pkg)) continue;
+            String label = String.valueOf(ri.loadLabel(pm));
+            if (!first) sb.append(',');
+            sb.append("{\"pkg\":\"").append(esc(pkg)).append("\",\"label\":\"").append(esc(label)).append("\"}");
+            first = false;
+        }
+        return sb.append(']').toString();
+    }
+
+    private byte[] icon(String pkg) {
+        if (pkg == null) return null;
+        byte[] cached = iconCache.get(pkg);
+        if (cached != null) return cached;
+        try {
+            PackageManager pm = ctx.getPackageManager();
+            Drawable d = null;
+            try { d = pm.getApplicationBanner(pkg); } catch (Exception ignored) { }
+            if (d == null) d = pm.getApplicationIcon(pkg);
+            Bitmap bmp;
+            if (d instanceof BitmapDrawable && ((BitmapDrawable) d).getBitmap() != null) {
+                bmp = ((BitmapDrawable) d).getBitmap();
+            } else {
+                int w = d.getIntrinsicWidth() > 0 ? d.getIntrinsicWidth() : 192;
+                int h = d.getIntrinsicHeight() > 0 ? d.getIntrinsicHeight() : 192;
+                bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                Canvas c = new Canvas(bmp);
+                d.setBounds(0, 0, w, h);
+                d.draw(c);
+            }
+            ByteArrayOutputStream bos = new ByteArrayOutputStream();
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, bos);
+            byte[] png = bos.toByteArray();
+            iconCache.put(pkg, png);
+            return png;
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private boolean launch(String pkg) {
+        if (pkg == null) return false;
+        try {
+            Intent i;
+            if (pkg.equals("settings")) {
+                i = new Intent(Settings.ACTION_SETTINGS);
+            } else {
+                PackageManager pm = ctx.getPackageManager();
+                i = pm.getLeanbackLaunchIntentForPackage(pkg);
+                if (i == null) i = pm.getLaunchIntentForPackage(pkg);
+            }
+            if (i == null) return false;
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            ctx.startActivity(i);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    // ------------------------------------------------------------------ أدوات
+
+    private static String localIp() {
+        try {
+            Enumeration<NetworkInterface> ifs = NetworkInterface.getNetworkInterfaces();
+            while (ifs.hasMoreElements()) {
+                NetworkInterface ni = ifs.nextElement();
+                if (!ni.isUp() || ni.isLoopback()) continue;
+                Enumeration<InetAddress> addrs = ni.getInetAddresses();
+                while (addrs.hasMoreElements()) {
+                    InetAddress a = addrs.nextElement();
+                    if (a instanceof Inet4Address && !a.isLoopbackAddress()) return a.getHostAddress();
+                }
+            }
+        } catch (Exception ignored) { }
+        return "";
+    }
+
+    private static String readLine(InputStream in) throws IOException {
+        StringBuilder sb = new StringBuilder();
+        int c;
+        while ((c = in.read()) != -1) {
+            if (c == '\n') break;
+            if (c != '\r') sb.append((char) c);
+            if (sb.length() > 8192) break;
+        }
+        if (c == -1 && sb.length() == 0) return null;
+        return sb.toString();
+    }
+
+    private static byte[] readAll(InputStream in) throws IOException {
+        ByteArrayOutputStream bos = new ByteArrayOutputStream();
+        byte[] buf = new byte[16384];
+        int n;
+        while ((n = in.read(buf)) > 0) bos.write(buf, 0, n);
+        in.close();
+        return bos.toByteArray();
+    }
+
+    private static String dec(String s) {
+        try { return URLDecoder.decode(s, "UTF-8"); } catch (Exception e) { return s; }
+    }
+
+    private static String esc(String s) {
+        StringBuilder sb = new StringBuilder();
+        for (char ch : s.toCharArray()) {
+            if (ch == '"' || ch == '\\') sb.append('\\').append(ch);
+            else if (ch < 0x20) sb.append(' ');
+            else sb.append(ch);
+        }
+        return sb.toString();
+    }
+
+    private static String mime(String path) {
+        String p = path.toLowerCase(Locale.ROOT);
+        if (p.endsWith(".html")) return "text/html; charset=utf-8";
+        if (p.endsWith(".js")) return "application/javascript; charset=utf-8";
+        if (p.endsWith(".css")) return "text/css; charset=utf-8";
+        if (p.endsWith(".json")) return "application/json; charset=utf-8";
+        if (p.endsWith(".svg")) return "image/svg+xml";
+        if (p.endsWith(".png")) return "image/png";
+        if (p.endsWith(".jpg") || p.endsWith(".jpeg")) return "image/jpeg";
+        if (p.endsWith(".mp3")) return "audio/mpeg";
+        if (p.endsWith(".ogg")) return "audio/ogg";
+        if (p.endsWith(".woff2")) return "font/woff2";
+        return "application/octet-stream";
+    }
+
+    private void json(OutputStream out, String s) throws IOException {
+        send(out, 200, "application/json; charset=utf-8", s.getBytes(UTF8));
+    }
+
+    private void forbidden(OutputStream out) throws IOException {
+        send(out, 403, "text/plain", "forbidden".getBytes(UTF8));
+    }
+
+    private static void send(OutputStream out, int code, String type, byte[] data) throws IOException {
+        String status = code == 200 ? "OK" : code == 204 ? "No Content" : code == 403 ? "Forbidden" : "Not Found";
+        String head = "HTTP/1.1 " + code + " " + status + "\r\n"
+                + "Content-Type: " + type + "\r\n"
+                + "Content-Length: " + data.length + "\r\n"
+                + "Access-Control-Allow-Origin: *\r\n"
+                + "Access-Control-Allow-Headers: Content-Type\r\n"
+                + "Cache-Control: no-cache\r\n"
+                + "Connection: close\r\n\r\n";
+        out.write(head.getBytes(UTF8));
+        out.write(data);
+    }
+}

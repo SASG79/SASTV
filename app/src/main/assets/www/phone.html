@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#0b1220">
+<title>SASTV — التحكم</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body { background: #0b1220; color: #f3f1ea; font-family: system-ui, 'Noto Kufi Arabic', Tahoma, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+  header { display: flex; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 1px solid rgba(255,255,255,.08); }
+  header img { width: 34px; height: 34px; }
+  header b { color: #e8be5e; letter-spacing: 2px; font-size: 18px; }
+  header .me { margin-inline-start: auto; font-size: 14px; color: #9aa6bd; }
+  header .me u { color: #f6d98f; text-decoration: none; cursor: pointer; }
+  main { flex: 1; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+  .card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 18px; padding: 18px; }
+  h2 { font-size: 20px; margin-bottom: 10px; }
+  input { width: 100%; font-size: 20px; padding: 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; font-family: inherit; }
+  button { font-family: inherit; border: 0; cursor: pointer; }
+  .gold { background: #e8be5e; color: #1a1406; font-weight: 800; font-size: 20px; border-radius: 14px; padding: 14px; width: 100%; margin-top: 12px; }
+  .muted { color: #9aa6bd; font-size: 15px; line-height: 1.7; }
+  .status { font-size: 13px; color: #9aa6bd; text-align: center; }
+  .status.off { color: #e5534b; }
+  /* الريموت */
+  .pad { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 10px; width: min(78vw, 330px); aspect-ratio: 1; margin: 6px auto 0; }
+  .pad button { background: rgba(255,255,255,.08); color: #f3f1ea; font-size: 30px; border-radius: 22px; }
+  .pad button:active, .row button:active { background: #e8be5e; color: #1a1406; transform: scale(.96); }
+  .pad .ok { background: #e8be5e; color: #1a1406; font-weight: 800; font-size: 24px; border-radius: 50%; }
+  .row { display: flex; gap: 10px; }
+  .row button { flex: 1; background: rgba(255,255,255,.08); color: #f3f1ea; font-size: 17px; padding: 16px 6px; border-radius: 16px; }
+  /* المسابقة */
+  .q { font-size: 19px; font-weight: 700; line-height: 1.6; text-align: center; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; }
+  .opts button { border-radius: 18px; color: #fff; font-size: 18px; font-weight: 700; padding: 16px 10px; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; }
+  .opts button span { font-size: 34px; }
+  .o0 { background: #dc2626; } .o1 { background: #2563eb; } .o2 { background: #16a34a; } .o3 { background: #ca8a04; }
+  .opts button:disabled { opacity: .35; }
+  .opts button.picked { opacity: 1; box-shadow: 0 0 0 4px #fff; }
+  .big { font-size: 46px; text-align: center; margin: 10px 0; }
+  .center { text-align: center; }
+  .score { font-size: 26px; color: #e8be5e; font-weight: 800; }
+  .timer { text-align: center; font-size: 15px; color: #9aa6bd; }
+  .hidden { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <img src="logo.svg" alt=""><b>SASTV</b>
+  <span class="me" id="me"></span>
+</header>
+<main id="main"></main>
+<div class="status" id="status" style="padding:10px">جارٍ الاتصال بالتلفزيون…</div>
+
+<script>
+(function () {
+  var SHAPES = ['▲', '◆', '●', '■'];
+  var main = document.getElementById('main');
+  var pid = localStorage.getItem('sastv_pid');
+  if (!pid) { pid = 'p' + Math.random().toString(36).slice(2, 10); localStorage.setItem('sastv_pid', pid); }
+  var name = localStorage.getItem('sastv_name') || '';
+  var state = null, view = '', answeredQi = -1, myChoice = -1, failures = 0;
+
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function send(obj) {
+    obj.pid = pid;
+    return fetch('/api/input', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) }).catch(function () {});
+  }
+  function buzz() { if (navigator.vibrate) navigator.vibrate(12); }
+  function key(k) { buzz(); send({ type: 'key', key: k }); }
+
+  function renderMe() {
+    var me = document.getElementById('me');
+    me.innerHTML = name ? esc(name) + ' • <u id="rename">تغيير</u>' : '';
+    var r = document.getElementById('rename');
+    if (r) r.onclick = function () { name = ''; localStorage.removeItem('sastv_name'); view = ''; render(); };
+  }
+
+  function showJoin() {
+    view = 'join';
+    main.innerHTML = '<div class="card"><h2>👋 أهلاً بك في SASTV</h2><p class="muted">اكتب اسمك عشان يظهر على التلفزيون في الألعاب، وبعدها تقدر تستخدم جوالك كريموت.</p>' +
+      '<input id="nm" maxlength="16" placeholder="اسمك" autocomplete="off"><button class="gold" id="go">دخول</button></div>';
+    var nm = document.getElementById('nm');
+    nm.focus();
+    function go() { var v = nm.value.trim(); if (!v) { nm.focus(); return; } name = v; localStorage.setItem('sastv_name', v); send({ type: 'join', name: v }); renderMe(); view = ''; render(); }
+    document.getElementById('go').onclick = go;
+    nm.onkeydown = function (e) { if (e.key === 'Enter') go(); };
+  }
+
+  function showRemote() {
+    if (view === 'remote') return;
+    view = 'remote';
+    main.innerHTML =
+      '<div class="pad">' +
+      '<span></span><button data-k="up">▲</button><span></span>' +
+      '<button data-k="right">▶</button><button class="ok" data-k="ok">OK</button><button data-k="left">◀</button>' +
+      '<span></span><button data-k="down">▼</button><span></span></div>' +
+      '<div class="row"><button data-k="back">↩ رجوع</button><button data-k="home">🏠 الرئيسية</button><button data-k="playpause">⏯ تشغيل</button></div>' +
+      '<p class="muted center">لما يفتح المضيف <b>مسابقة العائلة</b> تظهر الإجابات هنا تلقائياً.</p>';
+    [].forEach.call(main.querySelectorAll('[data-k]'), function (b) { b.onclick = function () { key(b.getAttribute('data-k')); }; });
+  }
+
+  function showQuiz(q) {
+    var sig = 'quiz:' + q.phase + ':' + q.qi + ':' + (q.phase === 'question' ? (answeredQi === q.qi ? 'a' : 'n') : '') + ':' + (q.phase === 'lobby' || q.phase === 'end' ? JSON.stringify(state.players || []) : '');
+    if (view === sig) {
+      if (q.phase === 'question') { var t = document.getElementById('tm'); if (t) t.textContent = Math.ceil(q.left / 1000) + ' ثانية'; }
+      return;
+    }
+    view = sig;
+    var mine = (state.players || []).filter(function (p) { return p.pid === pid; })[0];
+    var myScore = mine ? mine.score : 0;
+    if (q.phase === 'lobby') {
+      main.innerHTML = '<div class="card center"><div class="big">🏆</div><h2>مسابقة العائلة</h2><p class="muted">انضممت باسم <b>' + esc(name) + '</b><br>بانتظار المضيف يبدأ المسابقة من التلفزيون…</p></div>' +
+        '<div class="card"><h2>اللاعبون (' + (state.players || []).length + ')</h2><p class="muted">' + (state.players || []).map(function (p) { return esc(p.name); }).join(' • ') + '</p></div>';
+    } else if (q.phase === 'question') {
+      var done = answeredQi === q.qi;
+      var html = '<div class="card"><div class="timer">سؤال ' + (q.qi + 1) + ' من ' + q.total + ' • <span id="tm">' + Math.ceil(q.left / 1000) + ' ثانية</span></div><div class="q" style="margin-top:8px">' + esc(q.q) + '</div></div><div class="opts">';
+      q.o.forEach(function (o, i) {
+        html += '<button class="o' + i + (done && myChoice === i ? ' picked' : '') + '" data-c="' + i + '"' + (done ? ' disabled' : '') + '><span>' + SHAPES[i] + '</span>' + esc(o) + '</button>';
+      });
+      html += '</div>' + (done ? '<p class="muted center">✓ تم إرسال إجابتك — انتظر البقية</p>' : '');
+      main.innerHTML = html;
+      [].forEach.call(main.querySelectorAll('[data-c]'), function (b) {
+        b.onclick = function () {
+          if (answeredQi === q.qi) return;
+          buzz(); answeredQi = q.qi; myChoice = parseInt(b.getAttribute('data-c'), 10);
+          send({ type: 'answer', qi: q.qi, choice: myChoice });
+          view = ''; showQuiz(q);
+        };
+      });
+    } else if (q.phase === 'reveal') {
+      var r = (q.results || {})[pid];
+      var ok = r && r.correct;
+      main.innerHTML = '<div class="card center"><div class="big">' + (ok ? '✅' : '❌') + '</div><h2>' + (ok ? 'إجابة صحيحة! +' + r.points : (answeredQi === q.qi ? 'إجابة خاطئة' : 'انتهى الوقت')) + '</h2>' +
+        '<p class="muted">الإجابة الصحيحة: <b>' + SHAPES[q.a] + ' ' + esc(q.o[q.a]) + '</b></p></div>' +
+        '<div class="card center"><p class="muted">مجموعك</p><div class="score">' + myScore + '</div></div>';
+    } else if (q.phase === 'end') {
+      var sorted = (state.players || []).slice().sort(function (a, b) { return b.score - a.score; });
+      var rank = sorted.map(function (p) { return p.pid; }).indexOf(pid) + 1;
+      main.innerHTML = '<div class="card center"><div class="big">' + (['🥇', '🥈', '🥉'][rank - 1] || '🎉') + '</div><h2>ترتيبك: ' + (rank || '-') + ' من ' + sorted.length + '</h2><div class="score">' + myScore + ' نقطة</div></div>';
+    }
+  }
+
+  function render() {
+    renderMe();
+    if (!name) { if (view !== 'join') showJoin(); return; }
+    if (state && state.screen === 'quiz' && state.quiz) showQuiz(state.quiz);
+    else showRemote();
+  }
+
+  var joined = false;
+  function poll() {
+    fetch('/api/state', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (s) {
+      failures = 0;
+      var st = document.getElementById('status'); st.textContent = '● متصل بالتلفزيون'; st.className = 'status';
+      state = s;
+      if (name && (!joined || !(s.players || []).some(function (p) { return p.pid === pid; }))) { joined = true; send({ type: 'join', name: name }); }
+      if (view !== 'join') render();
+    }).catch(function () {
+      failures++;
+      if (failures > 2) { var st = document.getElementById('status'); st.textContent = '● غير متصل — تأكد أنك على نفس شبكة الواي فاي والتلفزيون على SASTV'; st.className = 'status off'; }
+    }).then(function () { setTimeout(poll, 700); });
+  }
+  render();
+  poll();
+})();
+</script>
+</body>
+</html>

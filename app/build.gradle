@@ -1,0 +1,44 @@
+plugins {
+    id 'com.android.application'
+}
+
+def ksPath = System.getenv('SASTV_KEYSTORE')
+def hasKeystore = ksPath != null && new File(ksPath).exists()
+
+android {
+    namespace 'sa.sastv'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'sa.sastv'
+        minSdk 24          // Android 7.0 وأحدث
+        targetSdk 34
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    // التوقيع: إذا وُجد مفتاحك (من أسرار GitHub) يُوقَّع الإصدار به
+    // حتى تنزل التحديثات فوق النسخة القديمة. بدونه يُوقَّع بمفتاح التطوير.
+    signingConfigs {
+        if (hasKeystore) {
+            sastv {
+                storeFile file(ksPath)
+                storePassword System.getenv('SASTV_KEYSTORE_PASSWORD')
+                keyAlias System.getenv('SASTV_KEY_ALIAS')
+                keyPassword System.getenv('SASTV_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig hasKeystore ? signingConfigs.sastv : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_1_8
+        targetCompatibility JavaVersion.VERSION_1_8
+    }
+}
