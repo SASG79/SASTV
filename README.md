@@ -1,6 +1,27 @@
 # SASTV — واجهة عربية لتلفزيونات Android TV و Google TV
 
-واجهة رئيسية مجانية فيها أوقات الصلاة والأذان، والقرآن الكريم، والأذكار، وشاشة السكينة، وألعاب عائلية تتحكم فيها من الجوال.
+<p align="center"><img src="website/img/home.jpg" alt="الشاشة الرئيسية في SASTV" width="900"></p>
+
+واجهة رئيسية مجانية فيها أوقات الصلاة والأذان، والقرآن الكريم، والأذكار، وشاشة السكينة، وألعاب عائلية تتحكم فيها من الجوال، وخلفية حيّة للمدينة تتغير مع وقت اليوم والطقس.
+
+**⬇ تحميل:** [آخر إصدار](https://github.com/SASG79/SASTV/releases/latest)، ورابط مباشر لتطبيق Downloader:
+`https://github.com/SASG79/SASTV/releases/latest/download/SASTV.apk`
+
+## لقطات من الواجهة
+
+| | |
+|:-:|:-:|
+| <img src="website/img/sakina.jpg" width="440"><br>**السكينة: المركز المالي في الرياض ليلاً** | <img src="website/img/kafd-sunset.jpg" width="440"><br>**الخلفية وقت الغروب** |
+| <img src="website/img/riyadh-dust.jpg" width="440"><br>**يوم غبار، والخلفية تتبع الطقس الحقيقي** | <img src="website/img/kafd-rain.jpg" width="440"><br>**يوم ممطر مع حركة المطر** |
+| <img src="website/img/quran.jpg" width="440"><br>**القرآن الكريم: أكثر من ١٠٠ قارئ** | <img src="website/img/adhkar.jpg" width="440"><br>**الأذكار مع العدّاد** |
+| <img src="website/img/quiz.jpg" width="440"><br>**مسابقة العائلة** | <img src="website/img/adhan.jpg" width="440"><br>**شاشة الأذان** |
+| <img src="website/img/xo.jpg" width="440"><br>**إكس-أو ضد التلفزيون** | <img src="website/img/settings.jpg" width="440"><br>**الإعدادات** |
+
+<p align="center">
+<img src="website/img/phone-remote.jpg" width="200" alt="الجوال كريموت">&nbsp;&nbsp;&nbsp;
+<img src="website/img/phone-quiz.jpg" width="200" alt="الإجابة من الجوال"><br>
+<b>الجوال يصير ريموت ولوحة إجابات، بدون ما تثبّت أي تطبيق عليه</b>
+</p>
 
 ## المميزات
 - **أوقات الصلاة بدون إنترنت** — تُحسب داخل الجهاز (أم القرى وطرق أخرى)، مع عدّاد للصلاة القادمة وتنبيه قبل الأذان بـ١٠ دقائق وعدّاد للإقامة.
