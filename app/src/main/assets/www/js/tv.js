@@ -10,7 +10,7 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   // ================================================================ الإعدادات
-  var DEF = { city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
+  var DEF = { team: '', prices: true, city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
               screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, autoUpdate: true, bgAdhan: true, bgSound: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
               reciterServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' };
   var S = (function () { try { var s = JSON.parse(localStorage.getItem('sastv') || '{}'); for (var k in DEF) if (!(k in s)) s[k] = DEF[k]; return s; } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
@@ -547,6 +547,75 @@
     enter: function () { $('reciterName').textContent = 'القارئ: ' + S.reciterName; renderReciters(); renderSurahs(); loadReciters(); setQuranTab(quranTab); }
   };
 
+  // ================================================================ شريط المعلومات: الدولار والذهب ومباريات فريقك
+  var TEAMS = {
+    'Al Hilal': 'الهلال', 'Al Nassr': 'النصر', 'Al Ittihad': 'الاتحاد', 'Al Ahli': 'الأهلي', 'Al Shabab': 'الشباب', 'Al Ettifaq': 'الاتفاق',
+    'Al Taawoun': 'التعاون', 'Al Fateh': 'الفتح', 'Al Qadsiah': 'القادسية', 'Al Khaleej': 'الخليج', 'Al Fayha': 'الفيحاء', 'Al Riyadh': 'الرياض',
+    'Al Kholood': 'الخلود', 'Al Okhdood': 'الأخدود', 'Damac': 'ضمك', 'Al Hazem': 'الحزم', 'Al Najma': 'النجمة', 'Neom SC': 'نيوم',
+    'Al Diriyah': 'الدرعية', 'Al Wehda': 'الوحدة', 'Al Raed': 'الرائد', 'Abha': 'أبها', 'Al Faisaly': 'الفيصلي', 'Al Akhdoud': 'الأخدود'
+  };
+  var FAV_TEAMS = ['', 'Al Hilal', 'Al Nassr', 'Al Ittihad', 'Al Ahli', 'Al Shabab', 'Al Ettifaq', 'Al Taawoun', 'Al Fateh', 'Al Qadsiah', 'Al Khaleej',
+    'Al Fayha', 'Al Riyadh', 'Al Kholood', 'Al Okhdood', 'Damac', 'Al Hazem', 'Al Najma', 'Neom SC'];
+  function teamAr(n) { return TEAMS[n] || n; }
+  var info = { usd: null, eur: null, gold: null, match: null, at: 0, mAt: 0 };
+  try { var ic = JSON.parse(localStorage.getItem('sastv_info') || 'null'); if (ic) info = ic; } catch (e) { }
+  function saveInfo() { try { localStorage.setItem('sastv_info', JSON.stringify(info)); } catch (e) { } }
+  function ymd(d) { return d.getFullYear() + pad(d.getMonth() + 1) + pad(d.getDate()); }
+  function loadPrices() {
+    var fx = fetch('https://open.er-api.com/v6/latest/USD').then(function (r) { return r.json(); });
+    var au = fetch('https://api.coinbase.com/v2/prices/PAXG-USD/spot').then(function (r) { return r.json(); });
+    fx.then(function (j) {
+      var sar = j.rates && j.rates.SAR; if (!sar) return;
+      info.usd = sar; info.eur = j.rates.EUR ? sar / j.rates.EUR : null; info.at = Date.now();
+      return au.then(function (g) { var oz = +(g.data && g.data.amount); if (oz > 0) info.gold = oz * sar / 31.1035; }).catch(function () { });
+    }).then(function () { saveInfo(); renderTicker(); }).catch(function () { });
+  }
+  function loadMatches() {
+    if (!S.team) { info.match = null; renderTicker(); return; }
+    var now = new Date(), to = new Date(now.getTime() + 21 * 864e5), from = new Date(now.getTime() - 864e5);
+    fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/scoreboard?limit=200&dates=' + ymd(from) + '-' + ymd(to))
+      .then(function (r) { return r.json(); }).then(function (j) {
+        var best = null;
+        (j.events || []).forEach(function (ev) {
+          var c = ev.competitions && ev.competitions[0]; if (!c) return;
+          var tms = (c.competitors || []).map(function (x) { return { name: x.team && x.team.displayName, home: x.homeAway === 'home', score: x.score }; });
+          if (!tms.some(function (t) { return t.name === S.team; })) return;
+          var st = (c.status || ev.status || {}).type || {};
+          var m = { at: new Date(ev.date).getTime(), state: st.state, detail: st.shortDetail || '', teams: tms };
+          if (m.state === 'post' && Date.now() - m.at > 5 * 3600000) return; // نعرض النتيجة لساعات بعد المباراة فقط
+          if (!best || (m.state === 'in') || (best.state !== 'in' && m.at < best.at)) best = m;
+        });
+        info.match = best; info.team = S.team; info.mAt = Date.now(); saveInfo(); renderTicker();
+      }).catch(function () { });
+  }
+  function matchText(m) {
+    var h = m.teams.filter(function (t) { return t.home; })[0] || m.teams[0], a = m.teams.filter(function (t) { return !t.home; })[0] || m.teams[1];
+    if (!h || !a) return '';
+    var vs = teamAr(h.name) + (m.state === 'pre' ? ' × ' : ' ' + (h.score || 0) + ' - ' + (a.score || 0) + ' ') + teamAr(a.name);
+    if (m.state === 'in') return '🔴 مباشر: ' + vs;
+    if (m.state === 'post') return 'انتهت: ' + vs;
+    var d = new Date(m.at), today = new Date(), days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 864e5);
+    var day = days === 0 ? 'اليوم' : days === 1 ? 'بكرة' : ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1);
+    var f = fmt(d); return vs + ' • ' + day + ' ' + f.t + (f.suf ? ' ' + f.suf : '');
+  }
+  function renderTicker() {
+    var parts = [];
+    if (S.team && info.match && info.team === S.team) parts.push('<span>⚽ ' + esc(matchText(info.match)) + '</span>');
+    if (S.prices && info.usd) {
+      parts.push('<span>💵 الدولار ' + info.usd.toFixed(2) + (info.eur ? ' • اليورو ' + info.eur.toFixed(2) : '') + ' ر.س</span>');
+      if (info.gold) parts.push('<span>🥇 ذهب ٢٤: ' + Math.round(info.gold) + ' • ٢١: ' + Math.round(info.gold * 21 / 24) + ' ر.س/جم</span>');
+    }
+    $('ticker').innerHTML = parts.join('');
+  }
+  var infoT = 0;
+  function infoTick() {
+    var now = Date.now();
+    if (S.prices && now - (info.at || 0) > 3 * 3600000 && now - infoT > 600000) { infoT = now; loadPrices(); }
+    var live = info.match && (info.match.state === 'in' || (info.match.state === 'pre' && info.match.at - now < 15 * 60000));
+    if (S.team && (info.team !== S.team || now - (info.mAt || 0) > (live ? 60000 : 3 * 3600000))) { info.mAt = now; info.team = S.team; loadMatches(); }
+  }
+  setInterval(infoTick, 30000); setTimeout(function () { renderTicker(); infoTick(); }, 3000);
+
   // ================================================================ الرفع من الجوال
   function renderUploadStatus() {
     var names = { adhan: 'الأذان', adhan_fajr: 'أذان الفجر', iqama: 'الإقامة' };
@@ -960,6 +1029,9 @@
     { icon: 'sparkle', label: 'حركة المطر والغبار والنجوم', on: function () { return S.bgAnim; }, change: function () { S.bgAnim = !S.bgAnim; tick(); } },
     { icon: 'cloud', label: 'معاينة الطقس', get: function () { return pv.w ? Scene.WEATHER[pv.w].ar : 'الطقس الحقيقي'; }, change: function (d) { pv.w = cycle(['', 'clear', 'partly', 'cloudy', 'rain', 'storm', 'dust', 'fog'], pv.w, d); Scene.preview(pv.w, pv.p); } },
     { icon: 'sunrise', label: 'معاينة وقت اليوم', get: function () { return pv.p ? Scene.PHASE[pv.p].label : 'حسب الساعة'; }, change: function (d) { pv.p = cycle(['', 'dawn', 'day', 'sunset', 'night'], pv.p, d); Scene.preview(pv.w, pv.p); } },
+
+    { group: 'شريط المعلومات', icon: 'star', label: 'فريقك المفضل', get: function () { return S.team ? teamAr(S.team) : 'بدون'; }, change: function (d) { S.team = cycle(FAV_TEAMS, S.team, d); info.match = null; info.mAt = 0; renderTicker(); infoTick(); } },
+    { icon: 'coin', label: 'أسعار الدولار والذهب', on: function () { return S.prices; }, change: function () { S.prices = !S.prices; renderTicker(); infoTick(); } },
 
     { group: 'عام', icon: 'clock', label: 'نظام الساعة', get: function () { return S.h24 ? '24 ساعة' : '12 ساعة'; }, change: function () { S.h24 = !S.h24; refreshTimes(); } },
     { icon: 'crescent', label: 'السكينة التلقائية بعد', get: function () { return S.screensaver ? S.screensaver + ' دقيقة' : 'إيقاف'; }, change: function (d) { S.screensaver = cycle([0, 5, 10, 20, 30], S.screensaver, d); } },
