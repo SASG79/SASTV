@@ -53,6 +53,7 @@ public class LocalServer {
 
     private volatile String state = "{\"screen\":\"home\"}";
     private final LinkedList<String> events = new LinkedList<>();
+    private volatile String backup = "null";
     private final Map<String, byte[]> iconCache = Collections.synchronizedMap(new HashMap<String, byte[]>());
 
     public LocalServer(Context ctx, int port) {
@@ -173,6 +174,15 @@ public class LocalServer {
                 case "/api/input":
                     pushEvent(body);
                     json(out, "{\"ok\":true}");
+                    return;
+                case "/api/backup":
+                    if (method.equals("POST")) {
+                        if (!local) { forbidden(out); return; }
+                        backup = body;
+                        json(out, "{\"ok\":true}");
+                    } else {
+                        json(out, backup);
+                    }
                     return;
                 case "/api/media/list":
                     json(out, Media.listJson(ctx));

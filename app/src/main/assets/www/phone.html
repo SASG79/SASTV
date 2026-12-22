@@ -44,7 +44,7 @@
   .hidden { display: none !important; }
   /* التبويبات */
   .tabs { display: flex; gap: 6px; padding: 10px 14px 0; overflow-x: auto; }
-  .tabs button { flex: 1; white-space: nowrap; background: rgba(255,255,255,.06); color: #9aa6bd; font-size: 15px; padding: 10px 8px; border-radius: 12px; border: 1px solid transparent; }
+  .tabs button { flex: 1; white-space: nowrap; background: rgba(255,255,255,.06); color: #9aa6bd; font-size: 14px; padding: 10px 6px; border-radius: 12px; border: 1px solid transparent; }
   .tabs button.on { background: rgba(232,190,94,.14); color: #f6d98f; border-color: rgba(232,190,94,.4); font-weight: 700; }
   .item { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.07); }
   .item:first-of-type { border-top: 0; }
@@ -72,7 +72,8 @@
 <nav class="tabs hidden" id="tabs">
   <button data-tab="remote" class="on">🎮 الريموت</button>
   <button data-tab="city">📍 مدينتي</button>
-  <button data-tab="media">🔊 الأصوات والصور</button>
+  <button data-tab="media">🔊 أصوات وصور</button>
+  <button data-tab="backup">💾 نسخة</button>
 </nav>
 <main id="main"></main>
 <div class="status" id="status" style="padding:10px">جارٍ الاتصال بالتلفزيون…</div>
@@ -126,7 +127,8 @@
   }
 
   function showQuiz(q) {
-    var sig = 'quiz:' + q.phase + ':' + q.qi + ':' + (q.phase === 'question' ? (answeredQi === q.qi ? 'a' : 'n') : '') + ':' + (q.phase === 'lobby' || q.phase === 'end' ? JSON.stringify(state.players || []) : '');
+    var qk = (q.gid || 0) + ':' + q.qi;
+    var sig = 'quiz:' + q.phase + ':' + qk + ':' + (q.phase === 'question' ? (answeredQi === qk ? 'a' : 'n') : '') + ':' + (q.phase === 'lobby' || q.phase === 'end' ? JSON.stringify(state.players || []) : '');
     if (view === sig) {
       if (q.phase === 'question') { var t = document.getElementById('tm'); if (t) t.textContent = Math.ceil(q.left / 1000) + ' ثانية'; }
       return;
@@ -135,11 +137,11 @@
     var mine = (state.players || []).filter(function (p) { return p.pid === pid; })[0];
     var myScore = mine ? mine.score : 0;
     if (q.phase === 'lobby') {
-      main.innerHTML = '<div class="card center"><div class="big">🏆</div><h2>مسابقة العائلة</h2><p class="muted">انضممت باسم <b>' + esc(name) + '</b><br>بانتظار المضيف يبدأ المسابقة من التلفزيون…</p></div>' +
+      main.innerHTML = '<div class="card center"><div class="big">🏆</div><h2>' + esc(q.title || 'مسابقة العائلة') + '</h2><p class="muted">انضممت باسم <b>' + esc(name) + '</b><br>بانتظار المضيف يبدأ اللعب من التلفزيون…</p></div>' +
         '<div class="card"><h2>اللاعبون (' + (state.players || []).length + ')</h2><p class="muted">' + (state.players || []).map(function (p) { return esc(p.name); }).join(' • ') + '</p></div>';
     } else if (q.phase === 'question') {
-      var done = answeredQi === q.qi;
-      var html = '<div class="card"><div class="timer">سؤال ' + (q.qi + 1) + ' من ' + q.total + ' • <span id="tm">' + Math.ceil(q.left / 1000) + ' ثانية</span></div><div class="q" style="margin-top:8px">' + esc(q.q) + '</div></div><div class="opts">';
+      var done = answeredQi === qk;
+      var html = '<div class="card"><div class="timer">سؤال ' + (q.qi + 1) + ' من ' + q.total + ' • <span id="tm">' + Math.ceil(q.left / 1000) + ' ثانية</span></div><div class="q" style="margin-top:8px">' + esc(q.q).replace(/\n/g, '<br>') + '</div></div><div class="opts">';
       q.o.forEach(function (o, i) {
         html += '<button class="o' + i + (done && myChoice === i ? ' picked' : '') + '" data-c="' + i + '"' + (done ? ' disabled' : '') + '><span>' + SHAPES[i] + '</span>' + esc(o) + '</button>';
       });
@@ -147,8 +149,8 @@
       main.innerHTML = html;
       [].forEach.call(main.querySelectorAll('[data-c]'), function (b) {
         b.onclick = function () {
-          if (answeredQi === q.qi) return;
-          buzz(); answeredQi = q.qi; myChoice = parseInt(b.getAttribute('data-c'), 10);
+          if (answeredQi === qk) return;
+          buzz(); answeredQi = qk; myChoice = parseInt(b.getAttribute('data-c'), 10);
           send({ type: 'answer', qi: q.qi, choice: myChoice });
           view = ''; showQuiz(q);
         };
@@ -156,7 +158,7 @@
     } else if (q.phase === 'reveal') {
       var r = (q.results || {})[pid];
       var ok = r && r.correct;
-      main.innerHTML = '<div class="card center"><div class="big">' + (ok ? '✅' : '❌') + '</div><h2>' + (ok ? 'إجابة صحيحة! +' + r.points : (answeredQi === q.qi ? 'إجابة خاطئة' : 'انتهى الوقت')) + '</h2>' +
+      main.innerHTML = '<div class="card center"><div class="big">' + (ok ? '✅' : '❌') + '</div><h2>' + (ok ? 'إجابة صحيحة! +' + r.points : (answeredQi === qk ? 'إجابة خاطئة' : 'انتهى الوقت')) + '</h2>' +
         '<p class="muted">الإجابة الصحيحة: <b>' + SHAPES[q.a] + ' ' + esc(q.o[q.a]) + '</b></p></div>' +
         '<div class="card center"><p class="muted">مجموعك</p><div class="score">' + myScore + '</div></div>';
     } else if (q.phase === 'end') {
@@ -168,7 +170,7 @@
 
   // ------------------------------------------------ التبويبات
   var tab = (location.hash || '').slice(1) || 'remote';
-  if (['remote', 'city', 'media'].indexOf(tab) < 0) tab = 'remote';
+  if (['remote', 'city', 'media', 'backup'].indexOf(tab) < 0) tab = 'remote';
   var tabsEl = document.getElementById('tabs');
   [].forEach.call(tabsEl.querySelectorAll('button'), function (b) {
     b.onclick = function () { tab = b.getAttribute('data-tab'); view = ''; render(); };
@@ -280,6 +282,45 @@
     }).catch(function () { if (view === 'media') main.innerHTML = '<div class="card"><p class="muted">تعذر الاتصال بالتلفزيون.</p></div>'; });
   }
 
+  // ------------------------------------------------ النسخة الاحتياطية
+  function showBackup() {
+    if (view === 'backup') return;
+    view = 'backup';
+    main.innerHTML = '<div class="card"><h2>💾 حفظ إعداداتك</h2><p class="muted">ينزل ملف فيه إعدادات التلفزيون كلها: المدينة، الأذان، الخلفية، فريقك، القارئ وغيرها. احتفظ فيه لو غيّرت التلفزيون أو أعدت تثبيت SASTV.</p>' +
+      '<button class="gold" id="bkSave">⬇ تنزيل النسخة الاحتياطية</button><p class="note" id="bkInfo"></p></div>' +
+      '<div class="card"><h2>♻️ استرجاع</h2><p class="muted">اختر ملف النسخة اللي حفظته قبل، وترجع الإعدادات للتلفزيون مباشرة.</p>' +
+      '<button class="gold" id="bkLoad" style="background:rgba(255,255,255,.12);color:#f3f1ea">⬆ اختيار ملف النسخة</button><p class="note" id="bkMsg"></p></div>' +
+      '<p class="note center">الأصوات والصور المرفوعة ما تدخل في الملف، ترفعها من تبويب «أصوات وصور».</p>';
+    var info = document.getElementById('bkInfo'), msg = document.getElementById('bkMsg'), data = null;
+    fetch('/api/backup', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (b) {
+      data = b;
+      info.textContent = b ? 'آخر تحديث للإعدادات: ' + new Date(b.at).toLocaleString('ar-SA') + ' • الإصدار ' + b.version : 'افتح SASTV على التلفزيون أول';
+    }).catch(function () { info.textContent = 'تعذر الاتصال بالتلفزيون'; });
+    document.getElementById('bkSave').onclick = function () {
+      if (!data) { alert('ما وصلت الإعدادات من التلفزيون بعد'); return; }
+      var blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      var a = document.createElement('a'), d = new Date();
+      a.href = URL.createObjectURL(blob);
+      a.download = 'SASTV-backup-' + d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate() + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+    };
+    document.getElementById('bkLoad').onclick = function () {
+      pick('application/json,.json', false, function (files) {
+        var r = new FileReader();
+        r.onload = function () {
+          try {
+            var b = JSON.parse(r.result);
+            if (!b || b.app !== 'SASTV' || typeof b.settings !== 'object') throw 0;
+            if (!confirm('استرجاع إعدادات النسخة على التلفزيون؟')) return;
+            send({ type: 'restore', data: b });
+            msg.style.color = '#7ee2a8'; msg.textContent = '✓ تم إرسال النسخة للتلفزيون';
+          } catch (e) { msg.style.color = '#ff9b94'; msg.textContent = 'الملف مو نسخة SASTV صحيحة'; }
+        };
+        r.readAsText(files[0]);
+      });
+    };
+  }
+
   function render() {
     renderMe();
     if (!name) { setTabs(false); if (view !== 'join') showJoin(); return; }
@@ -287,6 +328,7 @@
     setTabs(true);
     if (tab === 'city') showCity();
     else if (tab === 'media') showMedia();
+    else if (tab === 'backup') showBackup();
     else showRemote();
   }
 

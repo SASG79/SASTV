@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '1.3.0';
+  var VERSION = '1.4.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -10,11 +10,13 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   // ================================================================ الإعدادات
-  var DEF = { team: '', prices: true, city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
+  var DEF = { theme: 'live', team: '', prices: true, city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
               screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, autoUpdate: true, bgAdhan: true, bgSound: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
               reciterServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' };
   var S = (function () { try { var s = JSON.parse(localStorage.getItem('sastv') || '{}'); for (var k in DEF) if (!(k in s)) s[k] = DEF[k]; return s; } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
-  function save() { try { localStorage.setItem('sastv', JSON.stringify(S)); } catch (e) { } if (window.pushScheduleSoon) pushScheduleSoon(); }
+  function save() { try { localStorage.setItem('sastv', JSON.stringify(S)); } catch (e) { } if (window.pushScheduleSoon) pushScheduleSoon(); if (window.pushBackupSoon) pushBackupSoon(); applyTheme(); }
+  function applyTheme() { document.body.classList.toggle('theme-black', S.theme === 'black'); }
+  applyTheme();
   var usage = (function () { try { return JSON.parse(localStorage.getItem('sastv_usage') || '{}'); } catch (e) { return {}; } })();
   function city() {
     if (S.city === 'custom' && S.customCity && isFinite(S.customCity.lat)) return S.customCity;
@@ -178,6 +180,7 @@
       setInterval(pollEvents, 250);
       publish();
       loadMedia();
+      pushBackupSoon();
       pushSchedule();
       checkOverlay();
       setInterval(pushSchedule, 6 * 3600000);
@@ -205,6 +208,8 @@
       if (isNew) toast('📱 انضم ' + name);
       if (hooks[current] && hooks[current].players) hooks[current].players();
       publish();
+    } else if (ev.type === 'restore' && ev.data && typeof ev.data === 'object') {
+      restoreSettings(ev.data);
     } else if (ev.type === 'media') {
       loadMedia(true);
     } else if (ev.type === 'setCity' && ev.city) {
@@ -564,6 +569,7 @@
   function loadPrices() {
     var fx = fetch('https://open.er-api.com/v6/latest/USD').then(function (r) { return r.json(); });
     var au = fetch('https://api.coinbase.com/v2/prices/PAXG-USD/spot').then(function (r) { return r.json(); });
+    au.catch(function () { });
     fx.then(function (j) {
       var sar = j.rates && j.rates.SAR; if (!sar) return;
       info.usd = sar; info.eur = j.rates.EUR ? sar / j.rates.EUR : null; info.at = Date.now();
@@ -615,6 +621,29 @@
     if (S.team && (info.team !== S.team || now - (info.mAt || 0) > (live ? 60000 : 3 * 3600000))) { info.mAt = now; info.team = S.team; loadMatches(); }
   }
   setInterval(infoTick, 30000); setTimeout(function () { renderTicker(); infoTick(); }, 3000);
+
+  // ================================================================ النسخة الاحتياطية
+  var backupT = null;
+  window.pushBackupSoon = function () {
+    if (!net.ok) return;
+    clearTimeout(backupT);
+    backupT = setTimeout(function () { api('/api/backup', { app: 'SASTV', version: VERSION, at: Date.now(), settings: S, usage: usage }).catch(function () { }); }, 1200);
+  };
+  function restoreSettings(b) {
+    var src = b.settings || b, n = 0;
+    if (b.app && b.app !== 'SASTV') { toast('الملف مو نسخة SASTV'); return; }
+    Object.keys(DEF).forEach(function (k) {
+      if (!(k in src)) return;
+      var v = src[k], t = typeof DEF[k];
+      if (k === 'customCity') return;
+      if (t === typeof v || (DEF[k] === '' && typeof v === 'string')) { S[k] = v; n++; }
+    });
+    if (src.customCity && isFinite(+src.customCity.lat) && isFinite(+src.customCity.lng)) { setCustomCity(src.customCity); n++; if (src.city !== 'custom') S.city = src.city; }
+    if (b.usage && typeof b.usage === 'object') { for (var p in b.usage) if (typeof b.usage[p] === 'number') usage[p] = b.usage[p]; try { localStorage.setItem('sastv_usage', JSON.stringify(usage)); } catch (e) { } }
+    save(); refreshTimes(); renderTicker(); tick();
+    if (current === 'settings') renderSettings();
+    toast('✓ تم استرجاع ' + n + ' إعداد من النسخة الاحتياطية', 6000);
+  }
 
   // ================================================================ الرفع من الجوال
   function renderUploadStatus() {
@@ -765,13 +794,69 @@
 
   // ================================================================ الألعاب: المسابقة
   var QTIME = 20000, SHAPES = ['▲', '◆', '●', '■'];
-  var qz = { phase: 'lobby', total: 10, cat: 'الكل', order: [], qi: 0, start: 0, answers: {}, results: {} };
+  var qz = { mode: 'quiz', phase: 'lobby', total: 10, cat: 'الكل', order: [], qi: 0, start: 0, answers: {}, results: {} };
   var qzTimer = null;
-  function quizQuestion() { return D.quiz[qz.order[qz.qi]]; }
+  function quizQuestion() { return qz.order[qz.qi]; }
+  // أنواع الألعاب اللي تشتغل بنظام المسابقة (كل لاعب يجاوب من جواله)
+  var MODES = {
+    quiz: { title: 'مسابقة العائلة', icon: 'trophy', time: 20000 },
+    tf: { title: 'صح أم خطأ', icon: 'check', time: 12000 },
+    flags: { title: 'أعلام وعواصم', icon: 'globe', time: 15000 },
+    math: { title: 'تحدي الرياضيات', icon: 'calc', time: 15000 },
+    proverb: { title: 'أكمل المثل', icon: 'quote', time: 15000 }
+  };
+  function rnd(n) { return Math.floor(Math.random() * n); }
+  function withOptions(q, right, wrong, cat) {
+    var o = shuffle([right].concat(wrong.slice(0, 3)));
+    return { q: q, o: o, a: o.indexOf(right), cat: cat };
+  }
+  function buildQuestions(mode, n) {
+    var out = [], i;
+    if (mode === 'quiz') {
+      return shuffle(D.quiz.filter(function (q) { return qz.cat === 'الكل' || q.cat === qz.cat; })).slice(0, n);
+    }
+    if (mode === 'tf') {
+      shuffle(D.quiz.slice()).slice(0, n).forEach(function (q) {
+        var truth = Math.random() < .5, shown = truth ? q.o[q.a] : q.o.filter(function (x, k) { return k !== q.a; })[rnd(q.o.length - 1)];
+        out.push({ q: q.q + '\nالجواب: ' + shown, o: ['صح ✓', 'خطأ ✗'], a: truth ? 0 : 1, cat: q.cat });
+      });
+      return out;
+    }
+    if (mode === 'flags') {
+      var F = D.flags;
+      shuffle(F.slice()).slice(0, n).forEach(function (f, k) {
+        var others = shuffle(F.filter(function (x) { return x !== f; }));
+        var type = k % 3;
+        if (type === 0) out.push(withOptions('لمن هذا العلم؟  ' + f[0], f[1], others.map(function (x) { return x[1]; }), 'أعلام'));
+        else if (type === 1) out.push(withOptions('ما عاصمة ' + f[1] + '؟', f[2], others.filter(function (x) { return x[2] !== f[2]; }).map(function (x) { return x[2]; }), 'عواصم'));
+        else out.push(withOptions(f[2] + ' عاصمة أي دولة؟', f[1], others.map(function (x) { return x[1]; }), 'عواصم'));
+      });
+      return out;
+    }
+    if (mode === 'math') {
+      for (i = 0; i < n; i++) {
+        var lvl = Math.min(2, Math.floor(i / Math.max(1, n / 3))), op = rnd(3), a, b, r, txt;
+        if (op === 0) { a = 10 + rnd(lvl ? 90 : 40); b = 5 + rnd(lvl ? 90 : 40); r = a + b; txt = a + ' + ' + b; }
+        else if (op === 1) { a = 20 + rnd(lvl ? 80 : 40); b = 2 + rnd(a - 2); r = a - b; txt = a + ' − ' + b; }
+        else { a = 2 + rnd(lvl > 1 ? 18 : 9); b = 2 + rnd(lvl ? 11 : 8); r = a * b; txt = a + ' × ' + b; }
+        var wrong = [], d = [1, 2, 10, -1, -2, -10, 3, 5];
+        shuffle(d).forEach(function (x) { var w = r + x; if (w >= 0 && w !== r && wrong.indexOf(w) < 0 && wrong.length < 3) wrong.push(w); });
+        var q = withOptions('كم يساوي  \u2066' + txt + '\u2069  ؟', String(r), wrong.map(String), 'رياضيات');
+        out.push(q);
+      }
+      return out;
+    }
+    if (mode === 'proverb') {
+      shuffle(D.proverbs.slice()).slice(0, n).forEach(function (p) { out.push(withOptions(p[0], p[1], p[2], 'أمثال')); });
+      return out;
+    }
+    return out;
+  }
   function renderQuiz() {
     var s = $('quiz'); s.innerHTML = '';
     if (qz.phase === 'lobby') {
-      s.appendChild(el('div', 'head', '<span class="hic">' + icon('trophy') + '</span><div><h1>مسابقة العائلة</h1><span class="sub">كل لاعب ينضم من جواله ويجاوب منه</span></div>'));
+      var M = MODES[qz.mode];
+      s.appendChild(el('div', 'head', '<span class="hic">' + icon(M.icon) + '</span><div><h1>' + M.title + '</h1><span class="sub">كل لاعب ينضم من جواله ويجاوب منه</span></div>'));
       var j = el('div', 'join');
       j.innerHTML = '<div class="qr" id="qrQuiz"></div><div style="flex:1"><div style="font-size:1.2rem;color:var(--muted)">امسح الرمز أو افتح الرابط واكتب اسمك:</div><div class="url">' + esc(net.url || 'متاح عند التشغيل على التلفزيون') + '</div><div class="players" id="qzPlayers" style="margin-top:1rem"></div></div>';
       s.appendChild(j);
@@ -782,16 +867,16 @@
       bCat._act = function () { qz.cat = cats[(cats.indexOf(qz.cat) + 1) % cats.length]; bCat.textContent = 'الفئة: ' + qz.cat; };
       var bNum = el('div', 'btn f', 'عدد الأسئلة: ' + qz.total);
       bNum._act = function () { qz.total = qz.total === 5 ? 10 : qz.total === 10 ? 15 : 5; bNum.textContent = 'عدد الأسئلة: ' + qz.total; };
-      var bStart = el('div', 'btn f gold', '▶ ابدأ المسابقة'); bStart.setAttribute('data-first', '1');
+      var bStart = el('div', 'btn f gold', '▶ ابدأ اللعب'); bStart.setAttribute('data-first', '1');
       bStart._act = startQuiz;
-      opts.appendChild(bStart); opts.appendChild(bCat); opts.appendChild(bNum);
+      opts.appendChild(bStart); if (qz.mode === 'quiz') opts.appendChild(bCat); opts.appendChild(bNum);
       s.appendChild(opts);
       renderQuizPlayers();
     } else if (qz.phase === 'question' || qz.phase === 'reveal') {
       var q = quizQuestion();
       s.appendChild(el('div', 'quiz-meta', '<span>سؤال ' + (qz.qi + 1) + ' من ' + qz.order.length + ' • ' + q.cat + '</span><div class="timer" id="qzTime">' + Math.ceil(QTIME / 1000) + '</div><span id="qzAnswered"></span>'));
-      s.appendChild(el('div', 'quiz-q', esc(q.q)));
-      var o = el('div', 'opts');
+      s.appendChild(el('div', 'quiz-q' + (qz.mode === 'math' || qz.mode === 'flags' ? ' big' : ''), esc(q.q).replace(/\n/g, '<br>')));
+      var o = el('div', 'opts' + (q.o.length === 2 ? ' two' : ''));
       q.o.forEach(function (txt, i) {
         var cnt = 0; for (var p in qz.answers) if (qz.answers[p].choice === i) cnt++;
         var cls = 'opt o' + i + (qz.phase === 'reveal' ? (i === q.a ? ' right' : ' dim') : '');
@@ -835,8 +920,8 @@
   }
   function startQuiz() {
     if (!Object.keys(players).length) { toast('انضم لاعب واحد على الأقل من جواله'); return; }
-    var pool = D.quiz.map(function (q, i) { return i; }).filter(function (i) { return qz.cat === 'الكل' || D.quiz[i].cat === qz.cat; });
-    qz.order = shuffle(pool).slice(0, qz.total);
+    QTIME = MODES[qz.mode].time; qz.gid = (qz.gid || 0) + 1;
+    qz.order = buildQuestions(qz.mode, qz.total);
     for (var k in players) players[k].score = 0;
     qz.qi = 0; askQuestion();
   }
@@ -867,6 +952,10 @@
     if (qz.qi + 1 < qz.order.length) { qz.qi++; askQuestion(); }
     else { qz.phase = 'end'; renderQuiz(); publish(); }
   }
+  [].forEach.call(document.querySelectorAll('[data-mode]'), function (t) {
+    t._act = function () { qz.mode = t.getAttribute('data-mode'); go('quiz'); };
+  });
+  $('games').querySelector('[data-go="quiz"]')._act = function () { qz.mode = 'quiz'; go('quiz'); };
   hooks.quiz = {
     enter: function () { qz.phase = 'lobby'; renderQuiz(); extraState = quizState; },
     leave: function () { clearInterval(qzTimer); extraState = null; },
@@ -874,7 +963,7 @@
     players: function () { renderQuizPlayers(); },
     answer: function (pid, ev) {
       if (current !== 'quiz' || qz.phase !== 'question' || ev.qi !== qz.qi || qz.answers[pid]) return;
-      var c = parseInt(ev.choice, 10); if (!(c >= 0 && c < 4)) return;
+      var c = parseInt(ev.choice, 10); if (!(c >= 0 && c < quizQuestion().o.length)) return;
       if (!players[pid]) players[pid] = { name: 'لاعب', score: 0 };
       qz.answers[pid] = { choice: c, t: Date.now() - qz.start };
       renderQuizPlayers(); publish();
@@ -882,7 +971,7 @@
     }
   };
   function quizState() {
-    var st = { phase: qz.phase, qi: qz.qi, total: qz.order.length };
+    var st = { phase: qz.phase, qi: qz.qi, gid: qz.gid || 0, title: MODES[qz.mode].title, total: qz.order.length };
     if (qz.phase === 'question' || qz.phase === 'reveal') {
       var q = quizQuestion();
       st.q = q.q; st.o = q.o; st.left = Math.max(0, QTIME - (Date.now() - qz.start));
@@ -1023,7 +1112,8 @@
     { icon: 'phone', label: 'أصوات الأذان والإقامة من جوالك', get: function () { var n = ['adhan', 'adhan_fajr', 'iqama'].filter(function (k) { return media[k]; }).length; return n ? n + ' مرفوع ✓' : 'الأصوات الافتراضية'; }, action: function () { go('upload'); } },
     { icon: 'mosque', label: 'معاينة شاشة الأذان', action: function () { var p = D.prayers[2]; triggerAdhan(p, new Date()); } },
 
-    { group: 'الخلفية', icon: 'city', label: 'مدينة الخلفية', get: function () { return { auto: 'تلقائي: ' + (bgCity() === 'jeddah' ? 'جدة' : 'الرياض'), riyadh: 'الرياض', jeddah: 'جدة' }[S.bgCity]; }, change: function (d) { S.bgCity = cycle(['auto', 'riyadh', 'jeddah'], S.bgCity, d); tick(); } },
+    { group: 'الخلفية', icon: 'moon2', label: 'المظهر', get: function () { return S.theme === 'black' ? 'أسود (OLED)' : 'خلفية حية'; }, change: function () { S.theme = S.theme === 'black' ? 'live' : 'black'; applyTheme(); } },
+    { icon: 'city', label: 'مدينة الخلفية', get: function () { return { auto: 'تلقائي: ' + (bgCity() === 'jeddah' ? 'جدة' : 'الرياض'), riyadh: 'الرياض', jeddah: 'جدة' }[S.bgCity]; }, change: function (d) { S.bgCity = cycle(['auto', 'riyadh', 'jeddah'], S.bgCity, d); tick(); } },
     { icon: 'image', label: 'صور حقيقية من الإنترنت', on: function () { return S.bgPhotos; }, change: function () { S.bgPhotos = !S.bgPhotos; tick(); } },
     { icon: 'shuffle', label: 'صورة عشوائية ثانية', action: function () { Scene.nextPhoto(); toast('جاري تغيير الصورة…'); } },
     { icon: 'sparkle', label: 'حركة المطر والغبار والنجوم', on: function () { return S.bgAnim; }, change: function () { S.bgAnim = !S.bgAnim; tick(); } },
@@ -1033,7 +1123,8 @@
     { group: 'شريط المعلومات', icon: 'star', label: 'فريقك المفضل', get: function () { return S.team ? teamAr(S.team) : 'بدون'; }, change: function (d) { S.team = cycle(FAV_TEAMS, S.team, d); info.match = null; info.mAt = 0; renderTicker(); infoTick(); } },
     { icon: 'coin', label: 'أسعار الدولار والذهب', on: function () { return S.prices; }, change: function () { S.prices = !S.prices; renderTicker(); infoTick(); } },
 
-    { group: 'عام', icon: 'clock', label: 'نظام الساعة', get: function () { return S.h24 ? '24 ساعة' : '12 ساعة'; }, change: function () { S.h24 = !S.h24; refreshTimes(); } },
+    { group: 'عام', icon: 'save', label: 'نسخة احتياطية للإعدادات', get: function () { return 'من الجوال ← تبويب «نسخة»'; }, action: function () { go('upload'); toast('افتح صفحة الجوال ← تبويب «نسخة» لحفظ إعداداتك أو استرجاعها', 8000); } },
+    { icon: 'clock', label: 'نظام الساعة', get: function () { return S.h24 ? '24 ساعة' : '12 ساعة'; }, change: function () { S.h24 = !S.h24; refreshTimes(); } },
     { icon: 'crescent', label: 'السكينة التلقائية بعد', get: function () { return S.screensaver ? S.screensaver + ' دقيقة' : 'إيقاف'; }, change: function (d) { S.screensaver = cycle([0, 5, 10, 20, 30], S.screensaver, d); } },
     { icon: 'download', label: 'تحديث التطبيق', get: updText, action: updAction },
     { icon: 'sparkle', label: 'تثبيت التحديثات تلقائياً', on: function () { return S.autoUpdate; }, change: function () { S.autoUpdate = !S.autoUpdate; } },

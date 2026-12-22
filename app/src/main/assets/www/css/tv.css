@@ -415,3 +415,21 @@ body.has-player .screen:not(#home):not(#sakina):not(#quiz):not(#xo):not(#memory)
 .upload-info .btn { align-self: flex-start; min-width: 8rem; text-align: center; }
 .ticker { display: flex; gap: 1.2rem; font-size: .95rem; color: var(--text); }
 .ticker span { background: var(--glass); border: 1px solid var(--stroke); border-radius: 2rem; padding: .3rem .9rem; white-space: nowrap; }
+/* ألعاب ١.٤ */
+.games { grid-template-columns: repeat(4, 1fr); gap: 1rem; }
+.game { height: 10.2rem; padding: 1.1rem 1.2rem; }
+.game .ic { width: 3rem; height: 3rem; font-size: 1.8rem; border-radius: .9rem; }
+.game b { font-size: 1.3rem; }
+.game small { font-size: .85rem; }
+.g-tf { background: linear-gradient(150deg, #8a3a1c, #2a1208); }
+.g-flags { background: linear-gradient(150deg, #1d4f91, #0b1d38); }
+.g-math { background: linear-gradient(150deg, #7a5a12, #2a1f06); }
+.g-prov { background: linear-gradient(150deg, #6b2150, #24081a); }
+.quiz-q.big { font-size: 3.4rem; }
+.opts.two { grid-template-columns: 1fr 1fr; }
+.opts.two .opt { font-size: 2rem; justify-content: center; }
+/* الوضع الأسود (مناسب لشاشات OLED وللسهر) */
+body.theme-black { background: #000 !important; }
+body.theme-black #scene { display: none !important; }
+body.theme-black { --glass: rgba(255,255,255,.045); --glass-hi: rgba(255,255,255,.11); --stroke: rgba(255,255,255,.08); --card: rgba(255,255,255,.04); }
+body.theme-black .game, body.theme-black .tile { box-shadow: none; }
