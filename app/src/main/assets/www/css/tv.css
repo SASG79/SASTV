@@ -377,3 +377,30 @@ body[data-screen=home] .sc-credit, body[data-screen=sakina] .sc-credit { display
 .set-card { padding: .55rem; }
 .set-title { padding: .2rem .8rem .35rem; }
 body.has-player .screen:not(#home):not(#sakina):not(#quiz):not(#xo):not(#memory) { padding-bottom: 8rem; }
+
+/* ===================== الإذاعات والبحث عن مدينة (1.4) ===================== */
+.tabs-tv { display: flex; gap: .5rem; background: var(--glass); border: 1px solid var(--stroke); border-radius: 2rem; padding: .3rem; }
+.tab-tv { padding: .5rem 1.3rem; border-radius: 2rem; font-size: 1.05rem; display: flex; align-items: center; gap: .5rem; color: var(--muted); }
+.tab-tv.on { background: var(--gold); color: #1a1406; font-weight: 700; }
+.tab-tv.focus { transform: scale(1.05); }
+.live-dot { width: .6rem; height: .6rem; border-radius: 50%; background: #ef4444; box-shadow: 0 0 0 .2rem rgba(239,68,68,.25); animation: livep 1.6s infinite; }
+@keyframes livep { 50% { opacity: .35; } }
+.radio-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: .8rem; overflow: hidden; align-content: start; flex: 1; min-height: 0; padding: .5rem; }
+.radio-grid[hidden], .quran-wrap[hidden] { display: none !important; }
+.radio { background: var(--glass); border: 1px solid var(--stroke); border-radius: 1rem; padding: .9rem 1rem; display: flex; align-items: center; gap: .9rem; }
+.radio .rv { width: 2.8rem; height: 2.8rem; border-radius: .8rem; display: grid; place-items: center; background: rgba(232,190,94,.12); color: var(--gold2); font-size: 1.5rem; flex: none; }
+.radio .rn { display: flex; flex-direction: column; min-width: 0; }
+.radio .rn b { font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.radio .rn small { color: var(--muted); font-size: .8rem; }
+.radio.playing { border-color: rgba(239,68,68,.6); background: rgba(239,68,68,.12); }
+.radio.focus { background: var(--glass-hi); }
+.radio.focus .rv { background: var(--gold); color: #1a1406; }
+.city-input { display: flex; gap: 1rem; max-width: 60rem; }
+.city-input input { flex: 1; font: inherit; font-size: 1.4rem; padding: .9rem 1.3rem; border-radius: 1rem; border: 1px solid var(--stroke-hi); background: var(--glass-hi); color: var(--text); direction: rtl; }
+.city-input input.focus { transform: none; }
+.city-results { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem; max-width: 60rem; overflow: hidden; align-content: start; flex: 1; min-height: 0; padding: .4rem; }
+.city-res { background: var(--glass); border: 1px solid var(--stroke); border-radius: 1rem; padding: .8rem 1.1rem; display: flex; flex-direction: column; }
+.city-res b { font-size: 1.2rem; }
+.city-res small { color: var(--muted); font-size: .9rem; }
+.city-res.focus { background: var(--glass-hi); }
+.city-msg { color: var(--muted); font-size: 1.1rem; padding: .5rem; grid-column: 1 / -1; }

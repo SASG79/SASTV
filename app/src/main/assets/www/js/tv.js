@@ -16,9 +16,39 @@
   var S = (function () { try { var s = JSON.parse(localStorage.getItem('sastv') || '{}'); for (var k in DEF) if (!(k in s)) s[k] = DEF[k]; return s; } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
   function save() { try { localStorage.setItem('sastv', JSON.stringify(S)); } catch (e) { } if (window.pushScheduleSoon) pushScheduleSoon(); }
   var usage = (function () { try { return JSON.parse(localStorage.getItem('sastv_usage') || '{}'); } catch (e) { return {}; } })();
-  function city() { return D.cities.filter(function (c) { return c.id === S.city; })[0] || D.cities[0]; }
+  function city() {
+    if (S.city === 'custom' && S.customCity && isFinite(S.customCity.lat)) return S.customCity;
+    return D.cities.filter(function (c) { return c.id === S.city; })[0] || D.cities[0];
+  }
+  // فرق التوقيت لأي مدينة في العالم من اسم منطقتها الزمنية (يحسب التوقيت الصيفي أيضاً)
+  function tzOffset(tzName, d) {
+    try {
+      var p = {};
+      new Intl.DateTimeFormat('en-US', { timeZone: tzName, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })
+        .formatToParts(d).forEach(function (x) { p[x.type] = x.value; });
+      var asUTC = Date.UTC(+p.year, +p.month - 1, +p.day, (+p.hour) % 24, +p.minute);
+      return Math.round((asUTC - Math.floor(d.getTime() / 60000) * 60000) / 900000) / 4;
+    } catch (e) { return null; }
+  }
+  function cityTz(c, d) {
+    if (c.tzName) { var t = tzOffset(c.tzName, new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12)); if (t !== null) return t; }
+    return isFinite(c.tz) ? c.tz : 3;
+  }
   var WEST = ['jeddah', 'makkah', 'madinah', 'yanbu', 'taif', 'jazan', 'baha', 'abha', 'tabuk'];
-  function bgCity() { return S.bgCity !== 'auto' ? S.bgCity : (WEST.indexOf(S.city) >= 0 ? 'jeddah' : 'riyadh'); }
+  function bgCity() {
+    if (S.bgCity !== 'auto') return S.bgCity;
+    if (S.city === 'custom' && S.customCity) return S.customCity.lng < 42 ? 'jeddah' : 'riyadh';
+    return WEST.indexOf(S.city) >= 0 ? 'jeddah' : 'riyadh';
+  }
+  function setCustomCity(c) {
+    var lat = +c.lat, lng = +c.lng;
+    if (!isFinite(lat) || !isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) return false;
+    S.customCity = { id: 'custom:' + lat.toFixed(3) + ',' + lng.toFixed(3), name: String(c.name || 'مدينتي').slice(0, 40), country: String(c.country || '').slice(0, 40),
+                     lat: lat, lng: lng, tzName: String(c.tzName || ''), tz: isFinite(+c.tz) ? +c.tz : 3 };
+    S.city = 'custom'; save(); refreshTimes();
+    toast('📍 المدينة: ' + S.customCity.name + (S.customCity.country ? '، ' + S.customCity.country : ''));
+    return true;
+  }
   function method() { return D.methods.filter(function (m) { return m.id === S.method; })[0] || D.methods[0]; }
 
   // ================================================================ التنقل والتركيز
@@ -108,6 +138,12 @@
     if (k === 'ok') activate(focused); else move(k);
   }
   document.addEventListener('keydown', function (ev) {
+    var ae = document.activeElement;
+    if (ae && ae.tagName === 'INPUT') {
+      if (ev.key === 'Enter' || ev.keyCode === 13) { ev.preventDefault(); ae.blur(); if (ae.id === 'cityQ') runCitySearch(); return; }
+      if (ev.key === 'ArrowDown' || ev.keyCode === 40 || ev.key === 'Escape' || ev.keyCode === 27) { ev.preventDefault(); ae.blur(); if (ev.keyCode === 40 || ev.key === 'ArrowDown') move('down'); return; }
+      return;
+    }
     var k = KEYMAP[ev.key] || CODEMAP[ev.keyCode];
     if (!k) return;
     ev.preventDefault();
@@ -168,6 +204,8 @@
       if (isNew) toast('📱 انضم ' + name);
       if (hooks[current] && hooks[current].players) hooks[current].players();
       publish();
+    } else if (ev.type === 'setCity' && ev.city) {
+      setCustomCity(ev.city);
     } else if (ev.type === 'key') {
       handleKey(String(ev.key));
     } else if (ev.type === 'answer' && hooks.quiz.answer) {
@@ -202,9 +240,10 @@
   function computeDay(d) {
     var c = city();
     var hj = hijriParts(d);
-    var raw = PrayTimes.compute(d, { lat: c.lat, lng: c.lng, tz: c.tz, method: method(), asrFactor: S.asr, ramadan: hj.month === 9 && method().ishaMin });
+    var tz = cityTz(c, d);
+    var raw = PrayTimes.compute(d, { lat: c.lat, lng: c.lng, tz: tz, method: method(), asrFactor: S.asr, ramadan: hj.month === 9 && method().ishaMin });
     var out = {};
-    D.prayers.forEach(function (p) { out[p.key] = PrayTimes.toDate(d, raw[p.key], c.tz); });
+    D.prayers.forEach(function (p) { out[p.key] = PrayTimes.toDate(d, raw[p.key], tz); });
     return out;
   }
   function refreshTimes() { today = null; tick(); if (window.pushScheduleSoon) pushScheduleSoon(); }
@@ -409,7 +448,7 @@
     });
   }
   function playSurah(n) {
-    playing = n;
+    playing = n; playingRadio = null;
     audio.src = S.reciterServer + pad(n, 3) + '.mp3';
     var p = audio.play(); if (p && p.catch) p.catch(function () { toast('تعذر التشغيل — تأكد من الاتصال بالإنترنت'); });
     $('player').classList.add('show');
@@ -423,17 +462,102 @@
   function updatePlayer() {
     document.body.classList.toggle('has-player', $('player').classList.contains('show'));
     if (window.SASDATA && $('subQuran')) setTimeout(updateTileSubs, 0); $('plToggle').textContent = audio.paused ? '▶' : '⏸'; $('skPlay').textContent = (audio.paused ? '▶' : '⏸') + ' تلاوة هادئة'; }
-  audio.addEventListener('timeupdate', function () { if (audio.duration) $('plBar').style.width = (audio.currentTime / audio.duration * 100) + '%'; });
+  audio.addEventListener('timeupdate', function () { if (audio.duration && isFinite(audio.duration)) $('plBar').style.width = (audio.currentTime / audio.duration * 100) + '%'; });
   audio.addEventListener('ended', function () { playNext(1); });
   audio.addEventListener('play', updatePlayer); audio.addEventListener('pause', updatePlayer);
   $('plToggle')._act = togglePlay;
   $('plNext')._act = function () { playNext(1); };
   $('plPrev')._act = function () { playNext(-1); };
-  $('plStop')._act = function () { audio.pause(); audio.removeAttribute('src'); playing = null; $('player').classList.remove('show'); document.body.classList.remove('has-player'); updateTileSubs(); setFocus(focusables()[0]); };
+  $('plStop')._act = function () { audio.pause(); audio.removeAttribute('src'); playing = null; playingRadio = null; if (current === 'quran' && quranTab === 'radios') renderRadios(); $('player').classList.remove('show'); document.body.classList.remove('has-player'); updateTileSubs(); setFocus(focusables()[0]); };
 
+  // الإذاعات المباشرة: القائمة الكاملة من mp3quran.net، وقائمة احتياطية بدون إنترنت للقائمة
+  var radios = [
+    { name: 'إذاعة ماهر المعيقلي', url: 'https://qurango.net/radio/maher' },
+    { name: 'إذاعة عبدالرحمن السديس', url: 'https://qurango.net/radio/abdulrahman_alsudaes' },
+    { name: 'إذاعة سعود الشريم', url: 'https://backup.qurango.net/radio/saud_alshuraim' },
+    { name: 'إذاعة مشاري العفاسي', url: 'https://backup.qurango.net/radio/mishary_alafasi' },
+    { name: 'إذاعة ياسر الدوسري', url: 'https://backup.qurango.net/radio/yasser_aldosari' },
+    { name: 'إذاعة أحمد العجمي', url: 'https://backup.qurango.net/radio/ahmad_alajmy' }
+  ], radiosLoaded = false, playingRadio = null, quranTab = 'surahs';
+  function loadRadios() {
+    if (radiosLoaded) return; radiosLoaded = true;
+    fetch('https://mp3quran.net/api/v3/radios?language=ar').then(function (r) { return r.json(); }).then(function (j) {
+      var seen = {}; radios.forEach(function (r) { seen[r.url.replace(/^https?:\/\/(backup\.)?/, '')] = 1; });
+      (j.radios || []).forEach(function (r) {
+        var key = String(r.url || '').replace(/^https?:\/\/(backup\.)?/, '');
+        if (r.url && !seen[key]) { seen[key] = 1; radios.push({ name: String(r.name), url: String(r.url) }); }
+      });
+      if (current === 'quran' && quranTab === 'radios') renderRadios();
+    }).catch(function () { radiosLoaded = false; });
+  }
+  function renderRadios() {
+    var box = $('radios'), fi = focused && focused.classList.contains('radio') ? [].indexOf.call(box.children, focused) : -1;
+    box.innerHTML = '';
+    radios.forEach(function (r) {
+      var on = playingRadio && playingRadio.url === r.url;
+      var e = el('div', 'radio f' + (on ? ' playing' : ''), '<span class="rv">' + icon(on ? 'speaker' : 'quran') + '</span><span class="rn"><b>' + esc(r.name) + '</b><small>' + (on ? '● على الهواء الحين' : 'بث مباشر على مدار الساعة') + '</small></span>');
+      e._act = function () { playRadio(r); };
+      box.appendChild(e);
+    });
+    if (fi >= 0 && box.children[fi]) setFocus(box.children[fi]);
+  }
+  function playRadio(r) {
+    playing = null; playingRadio = r;
+    audio.src = r.url;
+    var p = audio.play(); if (p && p.catch) p.catch(function () { toast('تعذر تشغيل الإذاعة، تأكد من الاتصال بالإنترنت'); });
+    $('player').classList.add('show');
+    $('plTitle').textContent = r.name;
+    $('plSub').textContent = '● بث مباشر';
+    $('plBar').style.width = '100%';
+    [].forEach.call($('surahs').children, function (c) { c.classList.remove('playing'); });
+    if (current === 'quran') renderRadios();
+    updatePlayer();
+  }
+  function setQuranTab(t) {
+    quranTab = t;
+    $('tabSurahs').classList.toggle('on', t === 'surahs'); $('tabRadios').classList.toggle('on', t === 'radios');
+    $('quranSurahs').hidden = t !== 'surahs'; $('radios').hidden = t !== 'radios';
+    if (t === 'radios') { renderRadios(); loadRadios(); }
+  }
+  $('tabSurahs')._act = function () { setQuranTab('surahs'); };
+  $('tabRadios')._act = function () { setQuranTab('radios'); setFocus($('radios').querySelector('.radio')); };
   hooks.quran = {
-    enter: function () { $('reciterName').textContent = 'القارئ: ' + S.reciterName; renderReciters(); renderSurahs(); loadReciters(); }
+    enter: function () { $('reciterName').textContent = 'القارئ: ' + S.reciterName; renderReciters(); renderSurahs(); loadReciters(); setQuranTab(quranTab); }
   };
+
+  // ================================================================ البحث عن مدينة (Open-Meteo)
+  var cityResults = [];
+  function searchCity(q, cb) {
+    q = String(q || '').trim();
+    if (q.length < 2) { cb(null, 'اكتب حرفين على الأقل'); return; }
+    fetch('https://geocoding-api.open-meteo.com/v1/search?count=10&language=ar&format=json&name=' + encodeURIComponent(q))
+      .then(function (r) { return r.json(); })
+      .then(function (j) {
+        var list = (j.results || []).map(function (x) {
+          return { name: x.name, country: x.country || '', admin: x.admin1 || '', lat: x.latitude, lng: x.longitude, tzName: x.timezone || '' };
+        });
+        cb(list, list.length ? '' : 'ما لقينا مدينة بهالاسم، جرّب تكتبها بالإنجليزي');
+      })
+      .catch(function () { cb(null, 'تعذر البحث، تأكد من الاتصال بالإنترنت'); });
+  }
+  function runCitySearch() {
+    var box = $('cityResults');
+    box.innerHTML = '<div class="city-msg">جاري البحث…</div>';
+    searchCity($('cityQ').value, function (list, msg) {
+      box.innerHTML = '';
+      if (msg) box.appendChild(el('div', 'city-msg', esc(msg)));
+      cityResults = list || [];
+      cityResults.forEach(function (c) {
+        var r = el('div', 'city-res f', '<b>' + esc(c.name) + '</b><small>' + esc([c.admin, c.country].filter(Boolean).join('، ')) + '</small>');
+        r._act = function () { if (setCustomCity(c)) back(); };
+        box.appendChild(r);
+      });
+      if (cityResults.length) setFocus(box.querySelector('.city-res'));
+    });
+  }
+  $('cityGo')._act = runCitySearch;
+  $('cityQ')._act = function (e) { e.focus(); };
+  hooks.citysearch = { enter: function () { $('cityResults').innerHTML = '<div class="city-msg">أوقات الصلاة تنضبط تلقائياً حسب موقع المدينة وتوقيتها</div>'; } };
 
   // ================================================================ الأذكار
   var dk = null;
@@ -776,8 +900,9 @@
   function cycle(list, cur, dir) { var i = list.indexOf(cur); return list[(i + dir + list.length) % list.length]; }
   var pv = { w: '', p: '' };
   var SETTINGS = [
-    { group: 'الصلاة والأذان', icon: 'pin', label: 'المدينة', get: function () { return city().name; }, change: function (d) { S.city = cycle(D.cities.map(function (c) { return c.id; }), S.city, d); refreshTimes(); } },
-    { icon: 'compass', label: 'طريقة الحساب', get: function () { return method().name; }, change: function (d) { S.method = cycle(D.methods.map(function (m) { return m.id; }), S.method, d); refreshTimes(); } },
+    { group: 'الصلاة والأذان', icon: 'pin', label: 'المدينة', get: function () { return city().name; }, change: function (d) { var ids = D.cities.map(function (c) { return c.id; }); if (S.customCity) ids.unshift('custom'); S.city = cycle(ids, S.city, d); refreshTimes(); } },
+    { icon: 'compass', label: 'البحث عن أي مدينة في العالم', action: function () { go('citysearch'); } },
+    { icon: 'sliders', label: 'طريقة الحساب', get: function () { return method().name; }, change: function (d) { S.method = cycle(D.methods.map(function (m) { return m.id; }), S.method, d); refreshTimes(); } },
     { icon: 'sunhalf', label: 'مذهب العصر', get: function () { return S.asr === 2 ? 'الحنفي' : 'الجمهور'; }, change: function () { S.asr = S.asr === 2 ? 1 : 2; refreshTimes(); } },
     { icon: 'speaker', label: 'صوت الأذان', on: function () { return S.adhan; }, change: function () { S.adhan = !S.adhan; } },
     { icon: 'bell', label: 'تنبيه قبل الأذان بـ١٠ دقائق', on: function () { return S.remind; }, change: function () { S.remind = !S.remind; } },
@@ -929,7 +1054,7 @@
   function updateTileSubs() {
     var a = { morning: 'حان وقت أذكار الصباح', evening: 'حان وقت أذكار المساء', sleep: 'أذكار النوم والمسبحة', salah: 'أذكار بعد الصلاة' }[adhkarNow()];
     $('subAdhkar').textContent = a;
-    $('subQuran').textContent = playing && !audio.paused ? '▶ يُتلى الآن: سورة ' + D.surahs[playing - 1] : 'القارئ: ' + S.reciterName;
+    $('subQuran').textContent = playingRadio && !audio.paused ? '● ' + playingRadio.name : playing && !audio.paused ? '▶ يُتلى الآن: سورة ' + D.surahs[playing - 1] : 'القارئ: ' + S.reciterName;
     $('subApps').textContent = apps.length ? apps.length + ' تطبيق' : 'كل تطبيقاتك';
     $('subSettings').textContent = city().name + ' • ' + method().name;
   }

@@ -33,11 +33,22 @@
 
 <!-- القرآن -->
 <section class="screen" id="quran">
-  <div class="head"><span class="hic" data-icon="quran"></span><div><h1>القرآن الكريم</h1><span class="sub" id="reciterName"></span></div></div>
-  <div class="quran-wrap">
+  <div class="head"><span class="hic" data-icon="quran"></span><div><h1>القرآن الكريم</h1><span class="sub" id="reciterName"></span></div>
+    <span class="spacer"></span>
+    <div class="tabs-tv"><div class="tab-tv f" id="tabSurahs" data-first="1">السور</div><div class="tab-tv f" id="tabRadios"><span class="live-dot"></span>الإذاعات المباشرة</div></div>
+  </div>
+  <div class="quran-wrap" id="quranSurahs">
     <div class="list" id="reciters"></div>
     <div class="surah-grid" id="surahs"></div>
   </div>
+  <div class="radio-grid" id="radios" hidden></div>
+</section>
+
+<!-- البحث عن مدينة -->
+<section class="screen" id="citysearch">
+  <div class="head"><span class="hic" data-icon="pin"></span><div><h1>البحث عن مدينة</h1><span class="sub">اكتب اسم مدينتك بالعربي أو الإنجليزي، أو ابحث من جوالك</span></div></div>
+  <div class="city-input"><input class="f" id="cityQ" type="text" placeholder="مثال: الخرج، إسطنبول، London" autocomplete="off" data-first="1"><div class="btn f gold" id="cityGo">بحث</div></div>
+  <div class="city-results" id="cityResults"></div>
 </section>
 
 <!-- الأذكار -->
