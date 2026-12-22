@@ -60,10 +60,11 @@ public class AdhanService extends Service {
         try { item = new JSONObject(intent.getStringExtra(AdhanScheduler.EXTRA_JSON)); }
         catch (Exception e) { finish(); return START_NOT_STICKY; }
 
-        boolean adhan = "adhan".equals(item.optString("kind"));
+        String kind = item.optString("kind");
+        boolean adhan = "adhan".equals(kind), iqama = "iqama".equals(kind);
         String name = item.optString("name"), city = item.optString("city");
-        String title = adhan ? "حان الآن موعد أذان " + name : "باقي ١٠ دقائق على أذان " + name;
-        String sub = adhan ? "حسب توقيت " + city : "تنبيه من SASTV";
+        String title = adhan ? "حان الآن موعد أذان " + name : iqama ? "حان الآن موعد إقامة صلاة " + name : "باقي ١٠ دقائق على أذان " + name;
+        String sub = adhan ? "حسب توقيت " + city : iqama ? "أقم الصلاة" : "تنبيه من SASTV";
 
         Notification n = buildNotification(this, title, sub, true);
         try {
@@ -73,6 +74,19 @@ public class AdhanService extends Service {
             postPlainNotification(this, item.toString());
         }
 
+        // الإقامة وواجهة SASTV على الشاشة: عدّاد الإقامة داخل الواجهة يكفي
+        if (iqama && MainActivity.isInFront()) {
+            MainActivity.runJs("window.SAS && SAS.onNativeIqama && SAS.onNativeIqama(" + JSONObject.quote(item.optString("key")) + ")");
+            finish();
+            return START_NOT_STICKY;
+        }
+        if (iqama) {
+            showBanner(title, sub, true);
+            ui.removeCallbacks(autoStop);
+            if (AdhanScheduler.soundOn(this)) { playFile("iqama", null); ui.postDelayed(autoStop, 3 * 60 * 1000); }
+            else ui.postDelayed(autoStop, 30000);
+            return START_NOT_STICKY;
+        }
         // إذا كانت واجهة SASTV نفسها على الشاشة، هي تعرض شاشة الأذان الكاملة
         if (MainActivity.isInFront()) {
             MainActivity.runJs("window.SAS && SAS.onNativeAdhan && SAS.onNativeAdhan(" + JSONObject.quote(item.optString("key")) + "," + adhan + ")");
@@ -168,6 +182,13 @@ public class AdhanService extends Service {
     // ------------------------------------------------------------ الصوت
 
     private void playAdhan(boolean fajr) {
+        playFile(fajr ? "adhan_fajr" : "adhan", fajr
+                ? new String[]{"www/audio/adhan_fajr.mp3", "www/audio/adhan.mp3", "www/audio/chime.wav"}
+                : new String[]{"www/audio/adhan.mp3", "www/audio/chime.wav"});
+    }
+
+    /** يشغّل صوت المستخدم المرفوع أولاً (للفجر: أذان الفجر ثم الأذان العادي)، وإلا ملفات التطبيق */
+    private void playFile(String kind, String[] assets) {
         try {
             audio = (AudioManager) getSystemService(AUDIO_SERVICE);
             AudioAttributes attrs = new AudioAttributes.Builder()
@@ -180,14 +201,18 @@ public class AdhanService extends Service {
             } else {
                 audio.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
             }
-            AssetFileDescriptor fd = openFirst(fajr
-                    ? new String[]{"www/audio/adhan_fajr.mp3", "www/audio/adhan.mp3", "www/audio/chime.wav"}
-                    : new String[]{"www/audio/adhan.mp3", "www/audio/chime.wav"});
-            if (fd == null) return;
+            java.io.File user = Media.sound(this, kind);
+            if (user == null && "adhan_fajr".equals(kind)) user = Media.sound(this, "adhan");
             player = new MediaPlayer();
             player.setAudioAttributes(attrs);
-            player.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
-            fd.close();
+            if (user != null) {
+                player.setDataSource(user.getAbsolutePath());
+            } else {
+                AssetFileDescriptor fd = openFirst(assets != null ? assets : new String[]{"www/audio/chime.wav"});
+                if (fd == null) { player.release(); player = null; return; }
+                player.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
+                fd.close();
+            }
             player.setOnCompletionListener(new MediaPlayer.OnCompletionListener() {
                 @Override public void onCompletion(MediaPlayer mp) { ui.removeCallbacks(autoStop); ui.postDelayed(autoStop, 8000); }
             });

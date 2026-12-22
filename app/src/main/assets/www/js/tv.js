@@ -177,6 +177,7 @@
       renderQR($('qrGames'), net.url);
       setInterval(pollEvents, 250);
       publish();
+      loadMedia();
       pushSchedule();
       checkOverlay();
       setInterval(pushSchedule, 6 * 3600000);
@@ -204,6 +205,8 @@
       if (isNew) toast('📱 انضم ' + name);
       if (hooks[current] && hooks[current].players) hooks[current].players();
       publish();
+    } else if (ev.type === 'media') {
+      loadMedia(true);
     } else if (ev.type === 'setCity' && ev.city) {
       setCustomCity(ev.city);
     } else if (ev.type === 'key') {
@@ -317,11 +320,30 @@
   function updateIqama(now) {
     var d = iqamaAt - now;
     if (d > 0) $('iqama').textContent = 'الإقامة بعد ' + Math.floor(d / 60000) + ':' + pad(Math.floor(d / 1000) % 60);
-    else { $('iqama').textContent = 'حان وقت الإقامة'; iqamaAt = null; }
+    else { $('iqama').textContent = 'حان وقت الإقامة'; iqamaAt = null; playIqamaSound(); clearTimeout(adhanCloseT); adhanCloseT = setTimeout(closeAdhan, 3 * 60000); }
+  }
+  // ملفات المستخدم المرفوعة من الجوال
+  var media = { bg: [] };
+  function loadMedia(announce) {
+    if (!net.ok) return;
+    api('/api/media/list').then(function (m) {
+      media = m || { bg: [] };
+      if (window.Scene && Scene.setUserPhotos) Scene.setUserPhotos((media.bg || []).map(function (b) { return b.url; }));
+      if (announce) toast('✓ وصلت ملفاتك من الجوال');
+      if (current === 'settings') renderSettings();
+      if (current === 'upload') renderUploadStatus();
+    }).catch(function () { });
+  }
+  function playIqamaSound() {
+    if (!S.adhan || !media.iqama) return;
+    var a = $('adhanAudio'); a.onerror = null; a.src = media.iqama.url;
+    var pr = a.play(); if (pr && pr.catch) pr.catch(function () { });
   }
   function playAdhanSound(fajr) {
     var a = $('adhanAudio'), tried = [];
     var srcs = fajr ? ['audio/adhan_fajr.mp3', 'audio/adhan.mp3', 'audio/chime.wav'] : ['audio/adhan.mp3', 'audio/chime.wav'];
+    if (media.adhan) srcs.unshift(media.adhan.url);
+    if (fajr && media.adhan_fajr) srcs.unshift(media.adhan_fajr.url);
     function next() {
       var s = srcs.shift();
       if (!s) { chime(); return; }
@@ -523,6 +545,23 @@
   $('tabRadios')._act = function () { setQuranTab('radios'); setFocus($('radios').querySelector('.radio')); };
   hooks.quran = {
     enter: function () { $('reciterName').textContent = 'القارئ: ' + S.reciterName; renderReciters(); renderSurahs(); loadReciters(); setQuranTab(quranTab); }
+  };
+
+  // ================================================================ الرفع من الجوال
+  function renderUploadStatus() {
+    var names = { adhan: 'الأذان', adhan_fajr: 'أذان الفجر', iqama: 'الإقامة' };
+    var parts = Object.keys(names).map(function (k) { return (media[k] ? '✓ ' : '○ ') + names[k]; });
+    parts.push(((media.bg || []).length ? '✓ ' : '○ ') + 'صور الخلفية: ' + (media.bg || []).length);
+    $('upStatus').innerHTML = parts.map(function (t) { return '<span>' + esc(t) + '</span>'; }).join('');
+  }
+  $('upDone')._act = function () { back(); };
+  hooks.upload = {
+    enter: function () {
+      if (!net.ok) { $('urlUpload').textContent = 'هذي الميزة تشتغل داخل التلفزيون'; return; }
+      $('urlUpload').textContent = net.url + '#media';
+      renderQR($('qrUpload'), net.url + '#media');
+      renderUploadStatus(); loadMedia();
+    }
   };
 
   // ================================================================ البحث عن مدينة (Open-Meteo)
@@ -912,6 +951,7 @@
     { icon: 'bell', label: 'الشريط فوق التطبيقات (صلاحية)', get: function () { return overlayOk === null ? '—' : overlayOk ? 'مسموح ✓' : 'غير مسموح، اضغط للسماح'; }, action: overlayAction },
     { icon: 'play', label: 'تجربة الأذان فوق تطبيق ثاني', action: function () { if (!S.bgAdhan) { toast('شغّل «الأذان وأنا في تطبيق ثاني» أول'); return; } testBackgroundAdhan(); } },
     { icon: 'play', label: 'تجربة صوت الأذان', action: function () { if ($('adhanAudio').paused) { playAdhanSound(false); toast('تشغيل تجربة الأذان، واضغط مرة ثانية للإيقاف'); } else { $('adhanAudio').pause(); } } },
+    { icon: 'phone', label: 'أصوات الأذان والإقامة من جوالك', get: function () { var n = ['adhan', 'adhan_fajr', 'iqama'].filter(function (k) { return media[k]; }).length; return n ? n + ' مرفوع ✓' : 'الأصوات الافتراضية'; }, action: function () { go('upload'); } },
     { icon: 'mosque', label: 'معاينة شاشة الأذان', action: function () { var p = D.prayers[2]; triggerAdhan(p, new Date()); } },
 
     { group: 'الخلفية', icon: 'city', label: 'مدينة الخلفية', get: function () { return { auto: 'تلقائي: ' + (bgCity() === 'jeddah' ? 'جدة' : 'الرياض'), riyadh: 'الرياض', jeddah: 'جدة' }[S.bgCity]; }, change: function (d) { S.bgCity = cycle(['auto', 'riyadh', 'jeddah'], S.bgCity, d); tick(); } },
@@ -974,6 +1014,7 @@
         var at = t[p.key].getTime();
         if (at > now.getTime()) items.push({ at: at, kind: 'adhan', key: p.key, name: p.name, city: c.name });
         if (S.remind && at - 600000 > now.getTime()) items.push({ at: at - 600000, kind: 'remind', key: p.key, name: p.name, city: c.name });
+        if (S.iqama && p.iqama && at + p.iqama * 60000 > now.getTime()) items.push({ at: at + p.iqama * 60000, kind: 'iqama', key: p.key, name: p.name, city: c.name });
       });
     }
     api('/api/schedule', { items: items, sound: !!S.bgSound }).catch(function () { });
@@ -1068,6 +1109,7 @@
     back: function () { handleKey('back'); },
     onResume: function () { loadApps(); lastInput = Date.now(); checkOverlay(); },
     setBackground: function (b) { inBackground = !!b; },
+    onNativeIqama: function () { },
     onNativeAdhan: function (key, isAdhan, background) {
       var id = today + key + (isAdhan ? '' : 'r');
       if (fired[id]) return;

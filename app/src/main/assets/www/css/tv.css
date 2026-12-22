@@ -404,3 +404,12 @@ body.has-player .screen:not(#home):not(#sakina):not(#quiz):not(#xo):not(#memory)
 .city-res small { color: var(--muted); font-size: .9rem; }
 .city-res.focus { background: var(--glass-hi); }
 .city-msg { color: var(--muted); font-size: 1.1rem; padding: .5rem; grid-column: 1 / -1; }
+.upload-wrap { display: flex; gap: 3rem; align-items: center; justify-content: center; flex: 1; }
+.qr-box { display: flex; flex-direction: column; align-items: center; gap: 1rem; }
+.qr.big img, .qr.big canvas { width: 15rem; height: 15rem; }
+.qr-box .url { font-size: 1.3rem; color: var(--gold); direction: ltr; font-weight: 700; }
+.upload-info { max-width: 30rem; display: flex; flex-direction: column; gap: 1.2rem; }
+.upload-info ol { padding-inline-start: 1.6rem; font-size: 1.3rem; line-height: 2.1; }
+.up-status { display: grid; grid-template-columns: 1fr 1fr; gap: .5rem; }
+.up-status span { background: var(--glass); border: 1px solid var(--stroke); border-radius: .7rem; padding: .5rem .8rem; font-size: 1rem; color: var(--muted); }
+.upload-info .btn { align-self: flex-start; min-width: 8rem; text-align: center; }

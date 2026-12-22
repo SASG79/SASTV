@@ -100,6 +100,28 @@ public class LocalServer {
                     try { contentLength = Integer.parseInt(line.substring(c + 1).trim()); } catch (Exception ignored) { }
                 }
             }
+            // الرفع من الجوال: يُكتب على القرص مباشرة بدل الذاكرة
+            if (method.equals("POST") && target.startsWith("/api/upload?")) {
+                client.setSoTimeout(60000);
+                Map<String, String> uq = new HashMap<>();
+                for (String kv : target.substring(target.indexOf('?') + 1).split("&")) {
+                    int e = kv.indexOf('=');
+                    if (e > 0) uq.put(dec(kv.substring(0, e)), dec(kv.substring(e + 1)));
+                }
+                OutputStream out = client.getOutputStream();
+                String r;
+                try { r = Media.save(ctx, uq.get("kind"), uq.get("name"), contentLength, in); }
+                catch (IOException ex) { r = "!انقطع الرفع، جرّب مرة ثانية"; }
+                if (r.startsWith("!")) {
+                    json(out, "{\"ok\":false,\"error\":\"" + esc(r.substring(1)) + "\"}");
+                } else {
+                    pushEvent("{\"type\":\"media\",\"kind\":\"" + esc(uq.get("kind")) + "\"}");
+                    json(out, "{\"ok\":true,\"name\":\"" + esc(r) + "\"}");
+                }
+                out.flush();
+                client.close();
+                return;
+            }
             byte[] body = new byte[Math.max(0, Math.min(contentLength, 64 * 1024))];
             int read = 0;
             while (read < body.length) {
@@ -149,11 +171,17 @@ public class LocalServer {
                     }
                     return;
                 case "/api/input":
-                    synchronized (events) {
-                        events.add(body);
-                        while (events.size() > 500) events.removeFirst();
-                    }
+                    pushEvent(body);
                     json(out, "{\"ok\":true}");
+                    return;
+                case "/api/media/list":
+                    json(out, Media.listJson(ctx));
+                    return;
+                case "/api/media/delete":
+                    if (!method.equals("POST")) { forbidden(out); return; }
+                    boolean del = Media.delete(ctx, q.get("kind"), q.get("name"));
+                    if (del) pushEvent("{\"type\":\"media\",\"kind\":\"" + esc(q.get("kind")) + "\"}");
+                    json(out, "{\"ok\":" + del + "}");
                     return;
                 case "/api/events": {
                     if (!local) { forbidden(out); return; }
@@ -243,6 +271,14 @@ public class LocalServer {
                     send(out, 404, "text/plain", "not found".getBytes(UTF8));
                     return;
             }
+        }
+
+        // الملفات المرفوعة من الجوال
+        if (path.startsWith("/media/")) {
+            java.io.File f = Media.resolve(ctx, path.substring(7));
+            if (f == null) { send(out, 404, "text/plain", "not found".getBytes(UTF8)); return; }
+            sendFile(out, f, mime(f.getName()));
+            return;
         }
 
         // ملفات الواجهة
@@ -395,8 +431,33 @@ public class LocalServer {
         if (p.endsWith(".jpg") || p.endsWith(".jpeg")) return "image/jpeg";
         if (p.endsWith(".mp3")) return "audio/mpeg";
         if (p.endsWith(".ogg")) return "audio/ogg";
+        if (p.endsWith(".m4a") || p.endsWith(".aac")) return "audio/mp4";
+        if (p.endsWith(".wav")) return "audio/wav";
+        if (p.endsWith(".webp")) return "image/webp";
         if (p.endsWith(".woff2")) return "font/woff2";
         return "application/octet-stream";
+    }
+
+    private void pushEvent(String ev) {
+        synchronized (events) {
+            events.add(ev);
+            while (events.size() > 500) events.removeFirst();
+        }
+    }
+
+    private static void sendFile(OutputStream out, java.io.File f, String type) throws IOException {
+        String head = "HTTP/1.1 200 OK\r\n"
+                + "Content-Type: " + type + "\r\n"
+                + "Content-Length: " + f.length() + "\r\n"
+                + "Access-Control-Allow-Origin: *\r\n"
+                + "Cache-Control: no-cache\r\n"
+                + "Connection: close\r\n\r\n";
+        out.write(head.getBytes(UTF8));
+        byte[] buf = new byte[64 * 1024];
+        try (java.io.FileInputStream in = new java.io.FileInputStream(f)) {
+            int r;
+            while ((r = in.read(buf)) > 0) out.write(buf, 0, r);
+        }
     }
 
     private void json(OutputStream out, String s) throws IOException {

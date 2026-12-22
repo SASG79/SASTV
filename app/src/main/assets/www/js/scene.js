@@ -161,7 +161,7 @@
   };
   var FREE = /^(cc0|public domain|pd|cc[ -]by(-sa)?[ -]?\d|cc by(-sa)? \d|attribution)/i;
   var BAD = /(map|logo|flag|diagram|chart|plan|coat of arms|seal|svg|stamp|banknote|poster)/i;
-  var onlinePhotos = true, photoTimer = 0, PHOTO_EVERY = 20 * 60000;
+  var onlinePhotos = true, photoTimer = 0, PHOTO_EVERY = 20 * 60000, userPhotos = [], userIdx = -1;
 
   function strip(html) { var d = document.createElement('div'); d.innerHTML = html || ''; return (d.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60); }
   function cacheGet(k) { try { var c = JSON.parse(localStorage.getItem('sastv_ph_' + k) || 'null'); return c && Date.now() - c.at < 7 * 864e5 ? c.list : null; } catch (e) { return null; } }
@@ -211,6 +211,13 @@
     var due = force || st.photoKey !== key || (onlinePhotos && Date.now() - photoTimer > PHOTO_EVERY);
     if (!due) return;
     st.photoKey = key; photoTimer = Date.now();
+    // صور المستخدم المرفوعة من الجوال لها الأولوية، تتبدل كل ٢٠ دقيقة ويُطبق عليها لون الطقس
+    if (userPhotos.length) {
+      userIdx = (userIdx + 1) % userPhotos.length;
+      photo.classList.remove('baked');
+      showPhoto(userPhotos[userIdx], '');
+      return;
+    }
     // صور الطقس (غبار، مطر) تُستخدم في الفجر والنهار والغروب، والعاصفة تستخدم صورة المطر
     var ws = st.weather === 'storm' ? ['storm', 'rain'] : [st.weather], list = [];
     ws.forEach(function (w) {
@@ -342,6 +349,13 @@
 
   window.Scene = {
     WEATHER: WEATHER, PHASE: PHASE,
+    setUserPhotos: function (list) {
+      var changed = JSON.stringify(list || []) !== JSON.stringify(userPhotos);
+      userPhotos = (list || []).slice(); if (!changed) return;
+      userIdx = userPhotos.length - 2; st.photoKey = '';
+      if (st.phase) loadPhoto(true);
+      else if (!userPhotos.length) useDrawing();
+    },
     init: function (chipEl) {
       build(); chip = chipEl;
       try { st.real = JSON.parse(localStorage.getItem('sastv_weather') || 'null'); } catch (e) { }

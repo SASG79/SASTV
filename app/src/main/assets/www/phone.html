@@ -42,6 +42,26 @@
   .score { font-size: 26px; color: #e8be5e; font-weight: 800; }
   .timer { text-align: center; font-size: 15px; color: #9aa6bd; }
   .hidden { display: none !important; }
+  /* التبويبات */
+  .tabs { display: flex; gap: 6px; padding: 10px 14px 0; overflow-x: auto; }
+  .tabs button { flex: 1; white-space: nowrap; background: rgba(255,255,255,.06); color: #9aa6bd; font-size: 15px; padding: 10px 8px; border-radius: 12px; border: 1px solid transparent; }
+  .tabs button.on { background: rgba(232,190,94,.14); color: #f6d98f; border-color: rgba(232,190,94,.4); font-weight: 700; }
+  .item { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.07); }
+  .item:first-of-type { border-top: 0; }
+  .item .t { flex: 1; min-width: 0; }
+  .item .t b { display: block; font-size: 16px; }
+  .item .t small { color: #9aa6bd; font-size: 13px; }
+  .mini { background: rgba(255,255,255,.1); color: #f3f1ea; font-size: 14px; padding: 9px 12px; border-radius: 10px; white-space: nowrap; }
+  .mini.up { background: #e8be5e; color: #1a1406; font-weight: 700; }
+  .mini.del { background: rgba(229,83,75,.18); color: #ff9b94; }
+  .bar { height: 4px; border-radius: 2px; background: rgba(255,255,255,.1); margin-top: 6px; overflow: hidden; }
+  .bar i { display: block; height: 100%; width: 0; background: #e8be5e; transition: width .2s; }
+  .thumbs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+  .thumbs div { position: relative; aspect-ratio: 16/9; border-radius: 10px; background: #1b2436 center/cover; }
+  .thumbs button { position: absolute; top: 4px; left: 4px; background: rgba(0,0,0,.65); color: #fff; width: 28px; height: 28px; border-radius: 50%; font-size: 14px; }
+  .res { width: 100%; text-align: right; background: rgba(255,255,255,.06); color: #f3f1ea; padding: 12px 14px; border-radius: 12px; margin-top: 8px; font-size: 16px; }
+  .res small { display: block; color: #9aa6bd; font-size: 13px; }
+  .note { font-size: 13px; color: #9aa6bd; line-height: 1.7; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -49,6 +69,11 @@
   <img src="logo.svg" alt=""><b>SASTV</b>
   <span class="me" id="me"></span>
 </header>
+<nav class="tabs hidden" id="tabs">
+  <button data-tab="remote" class="on">🎮 الريموت</button>
+  <button data-tab="city">📍 مدينتي</button>
+  <button data-tab="media">🔊 الأصوات والصور</button>
+</nav>
 <main id="main"></main>
 <div class="status" id="status" style="padding:10px">جارٍ الاتصال بالتلفزيون…</div>
 
@@ -141,10 +166,127 @@
     }
   }
 
+  // ------------------------------------------------ التبويبات
+  var tab = (location.hash || '').slice(1) || 'remote';
+  if (['remote', 'city', 'media'].indexOf(tab) < 0) tab = 'remote';
+  var tabsEl = document.getElementById('tabs');
+  [].forEach.call(tabsEl.querySelectorAll('button'), function (b) {
+    b.onclick = function () { tab = b.getAttribute('data-tab'); view = ''; render(); };
+  });
+  function setTabs(show) {
+    tabsEl.classList.toggle('hidden', !show);
+    [].forEach.call(tabsEl.querySelectorAll('button'), function (b) { b.classList.toggle('on', b.getAttribute('data-tab') === tab); });
+  }
+
+  // ------------------------------------------------ البحث عن مدينة
+  function showCity() {
+    if (view === 'city') return;
+    view = 'city';
+    main.innerHTML = '<div class="card"><h2>📍 اختر مدينتك</h2>' +
+      '<p class="muted">اكتب اسم أي مدينة في العالم، وتنضبط أوقات الصلاة في التلفزيون عليها مباشرة.</p>' +
+      '<input id="cq" placeholder="مثال: الخرج، دبي، Istanbul" autocomplete="off" style="margin-top:10px"><button class="gold" id="cgo">بحث</button>' +
+      '<div id="cres"></div></div>';
+    var cq = document.getElementById('cq'), cres = document.getElementById('cres');
+    function go() {
+      var v = cq.value.trim(); if (v.length < 2) { cq.focus(); return; }
+      cres.innerHTML = '<p class="note">جاري البحث…</p>';
+      fetch('https://geocoding-api.open-meteo.com/v1/search?count=10&language=ar&format=json&name=' + encodeURIComponent(v))
+        .then(function (r) { return r.json(); }).then(function (j) {
+          var list = j.results || [];
+          if (!list.length) { cres.innerHTML = '<p class="note">ما لقينا مدينة بهالاسم، جرّب تكتبها بالإنجليزي.</p>'; return; }
+          cres.innerHTML = '';
+          list.forEach(function (x) {
+            var b = document.createElement('button'); b.className = 'res';
+            b.innerHTML = esc(x.name) + '<small>' + esc([x.admin1, x.country].filter(Boolean).join('، ')) + '</small>';
+            b.onclick = function () {
+              buzz();
+              send({ type: 'setCity', city: { name: x.name, country: x.country || '', lat: x.latitude, lng: x.longitude, tzName: x.timezone || '' } });
+              cres.innerHTML = '<p class="note" style="color:#7ee2a8">✓ تم ضبط التلفزيون على ' + esc(x.name) + '</p>';
+            };
+            cres.appendChild(b);
+          });
+        }).catch(function () { cres.innerHTML = '<p class="note">تعذر البحث، تأكد من اتصال جوالك بالإنترنت.</p>'; });
+    }
+    document.getElementById('cgo').onclick = go;
+    cq.onkeydown = function (e) { if (e.key === 'Enter') go(); };
+  }
+
+  // ------------------------------------------------ الأصوات والصور
+  var SOUNDS = [
+    { k: 'adhan', t: 'صوت الأذان', d: 'لكل الصلوات' },
+    { k: 'adhan_fajr', t: 'أذان الفجر', d: 'اختياري، وإذا ما رفعته يُستخدم الأذان العادي' },
+    { k: 'iqama', t: 'صوت الإقامة', d: 'يشتغل لما يخلص عدّاد الإقامة' }
+  ];
+  function fmtSize(b) { return b > 1048576 ? (b / 1048576).toFixed(1) + ' ميقا' : Math.round(b / 1024) + ' كيلو'; }
+  function upload(kind, file, row) {
+    return new Promise(function (resolve) {
+      var x = new XMLHttpRequest(), bar = row && row.querySelector('.bar i');
+      x.open('POST', '/api/upload?kind=' + kind + '&name=' + encodeURIComponent(file.name));
+      x.upload.onprogress = function (e) { if (bar && e.lengthComputable) bar.style.width = (e.loaded / e.total * 100) + '%'; };
+      x.onload = function () { var r = {}; try { r = JSON.parse(x.responseText); } catch (e) { } resolve(r); };
+      x.onerror = function () { resolve({ ok: false, error: 'انقطع الاتصال بالتلفزيون' }); };
+      x.send(file);
+    });
+  }
+  function pick(accept, multiple, cb) {
+    var i = document.createElement('input'); i.type = 'file'; i.accept = accept; i.multiple = !!multiple;
+    i.onchange = function () { if (i.files.length) cb([].slice.call(i.files)); };
+    i.click();
+  }
+  function showMedia(force) {
+    if (view === 'media' && !force) return;
+    view = 'media';
+    fetch('/api/media/list', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (m) {
+      if (view !== 'media') return;
+      var h = '<div class="card"><h2>🔊 الأصوات</h2><p class="muted">ارفع صوت الأذان والإقامة اللي تحبه من جوالك (mp3 أو m4a، حتى ٢٥ ميقا).</p>';
+      SOUNDS.forEach(function (s) {
+        var f = m[s.k];
+        h += '<div class="item" data-row="' + s.k + '"><div class="t"><b>' + s.t + '</b><small>' + (f ? '✓ مرفوع • ' + fmtSize(f.size) : s.d) + '</small><div class="bar"><i></i></div></div>' +
+          (f ? '<button class="mini" data-play="' + esc(f.url) + '">▶</button><button class="mini del" data-del="' + s.k + '">حذف</button>' : '') +
+          '<button class="mini up" data-up="' + s.k + '">' + (f ? 'تغيير' : 'رفع') + '</button></div>';
+      });
+      h += '<p class="note">الأصوات اللي ترفعها تبقى في تلفزيونك فقط. ارفع تسجيلات تملكها أو مسموح لك باستخدامها.</p></div>';
+      h += '<div class="card"><h2>🖼 صور الخلفية</h2><p class="muted">صورك تصير خلفية التلفزيون بدل الصور الجاهزة، وتتبدل كل ٢٠ دقيقة مع لمسة الطقس. (حتى ' + m.maxBg + ' صور)</p>' +
+        '<div class="item" data-row="bg"><div class="t"><b>' + m.bg.length + ' من ' + m.maxBg + '</b><small>الأفضل صور عرضية</small><div class="bar"><i></i></div></div><button class="mini up" data-up="bg">إضافة صور</button></div>' +
+        '<div class="thumbs">' + m.bg.map(function (b) { return '<div style="background-image:url(\'' + esc(b.url) + '\')"><button data-delbg="' + esc(b.name) + '">✕</button></div>'; }).join('') + '</div></div>';
+      main.innerHTML = h;
+      var audio = null;
+      [].forEach.call(main.querySelectorAll('[data-play]'), function (b) {
+        b.onclick = function () {
+          if (audio && !audio.paused) { audio.pause(); b.textContent = '▶'; return; }
+          audio = new Audio(b.getAttribute('data-play')); audio.play(); b.textContent = '⏸';
+          audio.onended = function () { b.textContent = '▶'; };
+        };
+      });
+      [].forEach.call(main.querySelectorAll('[data-up]'), function (b) {
+        b.onclick = function () {
+          var k = b.getAttribute('data-up'), row = main.querySelector('[data-row="' + k + '"]');
+          pick(k === 'bg' ? 'image/*' : 'audio/*', k === 'bg', function (files) {
+            b.disabled = true; b.textContent = '…';
+            files.reduce(function (p, f) {
+              return p.then(function (errs) { return upload(k, f, row).then(function (r) { if (!r.ok) errs.push(r.error || 'تعذر الرفع'); return errs; }); });
+            }, Promise.resolve([])).then(function (errs) {
+              if (errs.length) alert(errs.filter(function (e, i) { return errs.indexOf(e) === i; }).join('\n'));
+              showMedia(true);
+            });
+          });
+        };
+      });
+      function del(kind, nm) {
+        fetch('/api/media/delete?kind=' + kind + (nm ? '&name=' + encodeURIComponent(nm) : ''), { method: 'POST' }).then(function () { showMedia(true); });
+      }
+      [].forEach.call(main.querySelectorAll('[data-del]'), function (b) { b.onclick = function () { if (confirm('حذف هذا الصوت؟')) del(b.getAttribute('data-del')); }; });
+      [].forEach.call(main.querySelectorAll('[data-delbg]'), function (b) { b.onclick = function () { if (confirm('حذف الصورة؟')) del('bg', b.getAttribute('data-delbg')); }; });
+    }).catch(function () { if (view === 'media') main.innerHTML = '<div class="card"><p class="muted">تعذر الاتصال بالتلفزيون.</p></div>'; });
+  }
+
   function render() {
     renderMe();
-    if (!name) { if (view !== 'join') showJoin(); return; }
-    if (state && state.screen === 'quiz' && state.quiz) showQuiz(state.quiz);
+    if (!name) { setTabs(false); if (view !== 'join') showJoin(); return; }
+    if (state && state.screen === 'quiz' && state.quiz) { setTabs(false); showQuiz(state.quiz); return; }
+    setTabs(true);
+    if (tab === 'city') showCity();
+    else if (tab === 'media') showMedia();
     else showRemote();
   }
 
