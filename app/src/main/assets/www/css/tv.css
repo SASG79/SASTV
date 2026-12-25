@@ -433,3 +433,10 @@ body.theme-black { background: #000 !important; }
 body.theme-black #scene { display: none !important; }
 body.theme-black { --glass: rgba(255,255,255,.045); --glass-hi: rgba(255,255,255,.11); --stroke: rgba(255,255,255,.08); --card: rgba(255,255,255,.04); }
 body.theme-black .game, body.theme-black .tile { box-shadow: none; }
+/* رسالة ورسم من الجوال */
+.phone-msg { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -46%) scale(.96); opacity: 0; pointer-events: none; z-index: 60; max-width: 60vw; text-align: center; background: rgba(10,18,32,.93); border: 2px solid var(--gold); border-radius: 1.6rem; padding: 1.6rem 2.6rem 1.9rem; transition: opacity .35s, transform .35s; box-shadow: 0 30px 80px rgba(0,0,0,.55); }
+.phone-msg.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+.phone-msg small { display: block; color: var(--gold2); font-size: 1rem; font-weight: 700; margin-bottom: .6rem; }
+.phone-msg b { font-size: 2.4rem; line-height: 1.5; word-break: break-word; }
+.phone-draw { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 59; pointer-events: none; opacity: 0; transition: opacity .4s; }
+.phone-draw.show { opacity: 1; }

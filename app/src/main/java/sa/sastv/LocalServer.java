@@ -103,6 +103,9 @@ public class LocalServer {
             }
             // الرفع من الجوال: يُكتب على القرص مباشرة بدل الذاكرة
             if (method.equals("POST") && target.startsWith("/api/upload?")) {
+                if (!client.getInetAddress().isLoopbackAddress() && !Prefs.phone(ctx)) {
+                    OutputStream o = client.getOutputStream(); phoneOff(o); o.flush(); client.close(); return;
+                }
                 client.setSoTimeout(60000);
                 Map<String, String> uq = new HashMap<>();
                 for (String kv : target.substring(target.indexOf('?') + 1).split("&")) {
@@ -157,6 +160,9 @@ public class LocalServer {
 
         if (method.equals("OPTIONS")) { send(out, 204, "text/plain", new byte[0]); return; }
 
+        // التحكم من الجوال مقفل من الإعدادات: الجوالات ما توصل لشي
+        if (!local && !Prefs.phone(ctx)) { phoneOff(out); return; }
+
         if (path.startsWith("/api/")) {
             switch (path) {
                 case "/api/info":
@@ -183,6 +189,40 @@ public class LocalServer {
                     } else {
                         json(out, backup);
                     }
+                    return;
+                case "/api/prefs":
+                    if (!local || !method.equals("POST")) { forbidden(out); return; }
+                    Prefs.save(ctx, body);
+                    json(out, "{\"ok\":true}");
+                    return;
+                case "/api/message": {
+                    // رسالة من الجوال تطلع على التلفزيون ٢٠ ثانية، حتى فوق التطبيقات الثانية
+                    if (!method.equals("POST")) { forbidden(out); return; }
+                    String from = "", text = "";
+                    try { org.json.JSONObject m = new org.json.JSONObject(body); from = m.optString("from", ""); text = m.optString("text", ""); }
+                    catch (Exception ignored) { }
+                    text = text.trim(); from = from.trim();
+                    if (text.length() > 200) text = text.substring(0, 200);
+                    if (from.length() > 24) from = from.substring(0, 24);
+                    if (text.isEmpty()) { json(out, "{\"ok\":false}"); return; }
+                    if (Overlay.available(ctx)) Overlay.showMessage(ctx, from, text);
+                    else pushEvent("{\"type\":\"msg\",\"from\":\"" + esc(from) + "\",\"text\":\"" + esc(text) + "\"}");
+                    json(out, "{\"ok\":true}");
+                    return;
+                }
+                case "/api/draw":
+                    if (!method.equals("POST")) { forbidden(out); return; }
+                    if (body.length() > 0) {
+                        if (Overlay.available(ctx)) Overlay.draw(ctx, body);
+                        else pushEvent("{\"type\":\"draw\",\"d\":\"" + esc(body.replace('\n', '|')) + "\"}");
+                    }
+                    json(out, "{\"ok\":true}");
+                    return;
+                case "/api/draw/clear":
+                    if (!method.equals("POST")) { forbidden(out); return; }
+                    Overlay.clearDrawing();
+                    pushEvent("{\"type\":\"drawClear\"}");
+                    json(out, "{\"ok\":true}");
                     return;
                 case "/api/media/list":
                     json(out, Media.listJson(ctx));
@@ -446,6 +486,13 @@ public class LocalServer {
         if (p.endsWith(".webp")) return "image/webp";
         if (p.endsWith(".woff2")) return "font/woff2";
         return "application/octet-stream";
+    }
+
+    private static void phoneOff(OutputStream out) throws IOException {
+        String html = "<!doctype html><html dir=rtl lang=ar><meta charset=utf-8><meta name=viewport content='width=device-width,initial-scale=1'>"
+                + "<body style='font-family:sans-serif;background:#0b1220;color:#f3f1ea;display:grid;place-items:center;height:100vh;margin:0;text-align:center'>"
+                + "<div><div style='font-size:48px'>🔒</div><h2>التحكم من الجوال مقفل</h2><p style='color:#9aa6bd'>تقدر تفتحه من إعدادات SASTV في التلفزيون</p></div></body></html>";
+        send(out, 403, "text/html; charset=utf-8", html.getBytes(UTF8));
     }
 
     private void pushEvent(String ev) {

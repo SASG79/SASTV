@@ -47,6 +47,7 @@ public class MainActivity extends Activity {
         }
         Updater.get(getApplicationContext()); // يبدأ فحص التحديثات في الخلفية
         AdhanScheduler.scheduleNext(getApplicationContext()); // يعيد ضبط منبّه الأذان القادم
+        Reminder.schedule(getApplicationContext());
         current = this;
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             try { requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 11); } catch (Exception ignored) { }

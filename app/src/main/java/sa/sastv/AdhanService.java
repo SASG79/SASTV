@@ -95,9 +95,15 @@ public class AdhanService extends Service {
         }
         MainActivity.runJs("window.SAS && SAS.onNativeAdhan && SAS.onNativeAdhan(" + JSONObject.quote(item.optString("key")) + "," + adhan + ",true)");
 
-        showBanner(title, sub, adhan);
+        // فيه فيديو أو صوت شغّال والمستخدم اختار «تنبيه فقط»: نطلع الشريط بدون ما نقطع عليه (فكرة من نور تي في)
+        boolean quiet = false;
+        if (adhan && Prefs.quietOverVideo(this)) {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            quiet = am != null && am.isMusicActive();
+        }
+        showBanner(title, quiet ? sub + "  •  بدون صوت عشان ما نقطع اللي تشوفونه" : sub, adhan && !quiet);
         ui.removeCallbacks(autoStop);
-        if (adhan && AdhanScheduler.soundOn(this)) {
+        if (adhan && !quiet && AdhanScheduler.soundOn(this)) {
             playAdhan("fajr".equals(item.optString("key")));
             ui.postDelayed(autoStop, 6 * 60 * 1000);
         } else {

@@ -44,7 +44,7 @@
   .hidden { display: none !important; }
   /* التبويبات */
   .tabs { display: flex; gap: 6px; padding: 10px 14px 0; overflow-x: auto; }
-  .tabs button { flex: 1; white-space: nowrap; background: rgba(255,255,255,.06); color: #9aa6bd; font-size: 14px; padding: 10px 6px; border-radius: 12px; border: 1px solid transparent; }
+  .tabs button { flex: 0 0 auto; white-space: nowrap; background: rgba(255,255,255,.06); color: #9aa6bd; font-size: 14px; padding: 10px 6px; border-radius: 12px; border: 1px solid transparent; }
   .tabs button.on { background: rgba(232,190,94,.14); color: #f6d98f; border-color: rgba(232,190,94,.4); font-weight: 700; }
   .item { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.07); }
   .item:first-of-type { border-top: 0; }
@@ -61,6 +61,14 @@
   .thumbs button { position: absolute; top: 4px; left: 4px; background: rgba(0,0,0,.65); color: #fff; width: 28px; height: 28px; border-radius: 50%; font-size: 14px; }
   .res { width: 100%; text-align: right; background: rgba(255,255,255,.06); color: #f3f1ea; padding: 12px 14px; border-radius: 12px; margin-top: 8px; font-size: 16px; }
   .res small { display: block; color: #9aa6bd; font-size: 13px; }
+  .pad { position: relative; width: 100%; aspect-ratio: 16/9; background: #0b1220; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; touch-action: none; overflow: hidden; margin-top: 10px; }
+  .pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .pad .hint { position: absolute; inset: 0; display: grid; place-items: center; color: #5d6a82; font-size: 15px; pointer-events: none; }
+  .colors { display: flex; gap: 10px; margin-top: 12px; align-items: center; }
+  .colors button { width: 34px; height: 34px; border-radius: 50%; border: 3px solid transparent; padding: 0; }
+  .colors button.on { border-color: #fff; }
+  .colors .mini { width: auto; height: auto; border-radius: 10px; margin-inline-start: auto; }
+  textarea { width: 100%; min-height: 90px; background: rgba(255,255,255,.07); color: #f3f1ea; border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 12px; font: inherit; font-size: 18px; resize: none; }
   .note { font-size: 13px; color: #9aa6bd; line-height: 1.7; margin-top: 8px; }
 </style>
 </head>
@@ -71,6 +79,7 @@
 </header>
 <nav class="tabs hidden" id="tabs">
   <button data-tab="remote" class="on">🎮 الريموت</button>
+  <button data-tab="msg">💌 رسالة</button>
   <button data-tab="city">📍 مدينتي</button>
   <button data-tab="media">🔊 أصوات وصور</button>
   <button data-tab="backup">💾 نسخة</button>
@@ -170,7 +179,7 @@
 
   // ------------------------------------------------ التبويبات
   var tab = (location.hash || '').slice(1) || 'remote';
-  if (['remote', 'city', 'media', 'backup'].indexOf(tab) < 0) tab = 'remote';
+  if (['remote', 'msg', 'city', 'media', 'backup'].indexOf(tab) < 0) tab = 'remote';
   var tabsEl = document.getElementById('tabs');
   [].forEach.call(tabsEl.querySelectorAll('button'), function (b) {
     b.onclick = function () { tab = b.getAttribute('data-tab'); view = ''; render(); };
@@ -282,6 +291,69 @@
     }).catch(function () { if (view === 'media') main.innerHTML = '<div class="card"><p class="muted">تعذر الاتصال بالتلفزيون.</p></div>'; });
   }
 
+  // ------------------------------------------------ رسالة ورسم على التلفزيون (فكرة من نور تي في)
+  function showMsg() {
+    if (view === 'msg') return;
+    view = 'msg';
+    main.innerHTML = '<div class="card"><h2>✍️ اكتب رسالة</h2><p class="muted">تطلع في نص التلفزيون ٢٠ ثانية، حتى لو كانوا يشوفون تطبيق ثاني.</p>' +
+      '<textarea id="mt" maxlength="200" placeholder="مثال: الغدا جاهز 🍽️"></textarea><button class="gold" id="ms">أرسل للتلفزيون</button><p class="note" id="mm"></p></div>' +
+      '<div class="card"><h2>🎨 ارسم بإصبعك</h2><p class="muted">الرسم يطلع على الشاشة وأنت ترسم، ويختفي بعد ١٥ ثانية من آخر خط.</p>' +
+      '<div class="pad" id="pad"><canvas id="pc"></canvas><div class="hint" id="ph">ارسم هنا</div></div>' +
+      '<div class="colors" id="cols"></div></div>';
+    var mt = document.getElementById('mt'), mm = document.getElementById('mm');
+    document.getElementById('ms').onclick = function () {
+      var t = mt.value.trim(); if (!t) { mt.focus(); return; }
+      fetch('/api/message', { method: 'POST', body: JSON.stringify({ from: name, text: t }) }).then(function (r) { return r.json(); }).then(function () {
+        buzz(); mm.style.color = '#7ee2a8'; mm.textContent = '✓ وصلت للتلفزيون'; mt.value = '';
+        setTimeout(function () { mm.textContent = ''; }, 4000);
+      }).catch(function () { mm.style.color = '#ff9b94'; mm.textContent = 'ما وصلت، تأكد إنك على واي فاي البيت'; });
+    };
+    // الرسم
+    var COLS = ['#ffffff', '#e8be5e', '#ff5d73', '#4fc3f7', '#7ee2a8'], color = COLS[0];
+    var cols = document.getElementById('cols');
+    COLS.forEach(function (c, i) {
+      var b = document.createElement('button'); b.style.background = c; if (!i) b.className = 'on';
+      b.onclick = function () { color = c; [].forEach.call(cols.children, function (x) { x.classList.remove('on'); }); b.classList.add('on'); };
+      cols.appendChild(b);
+    });
+    var clr = document.createElement('button'); clr.className = 'mini del'; clr.textContent = 'امسح';
+    var pc = document.getElementById('pc'), pad = document.getElementById('pad'), cx = pc.getContext('2d'), ph = document.getElementById('ph');
+    clr.onclick = function () { cx.clearRect(0, 0, pc.width, pc.height); ph.style.display = ''; fetch('/api/draw/clear', { method: 'POST' }); };
+    cols.appendChild(clr);
+    function size() { var r = pad.getBoundingClientRect(); pc.width = Math.round(r.width * 2); pc.height = Math.round(r.height * 2); }
+    size();
+    var drawing = false, buf = [], cont = false, last = null, timer = null;
+    function flush() {
+      timer = null;
+      if (!buf.length) return;
+      var seg = (cont ? '+' : '') + color + ' ' + buf.join(' ');
+      cont = true; buf = [];
+      fetch('/api/draw', { method: 'POST', body: seg }).catch(function () { });
+    }
+    function pt(e) {
+      var r = pc.getBoundingClientRect(), t = e.touches ? e.touches[0] : e;
+      return [Math.min(1, Math.max(0, (t.clientX - r.left) / r.width)), Math.min(1, Math.max(0, (t.clientY - r.top) / r.height))];
+    }
+    function start(e) {
+      e.preventDefault(); drawing = true; cont = false;
+      var rr = pad.getBoundingClientRect();
+      if (Math.abs(pc.width - rr.width * 2) > 2) size();
+      ph.style.display = 'none';
+      last = pt(e); buf = [last[0].toFixed(3) + ',' + last[1].toFixed(3)];
+      cx.strokeStyle = color; cx.lineWidth = 6; cx.lineCap = cx.lineJoin = 'round';
+    }
+    function move(e) {
+      if (!drawing) return; e.preventDefault();
+      var p = pt(e);
+      cx.beginPath(); cx.moveTo(last[0] * pc.width, last[1] * pc.height); cx.lineTo(p[0] * pc.width, p[1] * pc.height); cx.stroke();
+      last = p; buf.push(p[0].toFixed(3) + ',' + p[1].toFixed(3));
+      if (!timer) timer = setTimeout(flush, 70);
+    }
+    function end() { if (!drawing) return; drawing = false; if (timer) clearTimeout(timer); flush(); }
+    pc.addEventListener('touchstart', start, { passive: false }); pc.addEventListener('touchmove', move, { passive: false }); pc.addEventListener('touchend', end);
+    pc.addEventListener('mousedown', start); pc.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
+  }
+
   // ------------------------------------------------ النسخة الاحتياطية
   function showBackup() {
     if (view === 'backup') return;
@@ -326,7 +398,8 @@
     if (!name) { setTabs(false); if (view !== 'join') showJoin(); return; }
     if (state && state.screen === 'quiz' && state.quiz) { setTabs(false); showQuiz(state.quiz); return; }
     setTabs(true);
-    if (tab === 'city') showCity();
+    if (tab === 'msg') showMsg();
+    else if (tab === 'city') showCity();
     else if (tab === 'media') showMedia();
     else if (tab === 'backup') showBackup();
     else showRemote();
