@@ -694,6 +694,11 @@
     toast('✓ تم استرجاع ' + n + ' إعداد من النسخة الاحتياطية', 6000);
   }
 
+  // ================================================================ رابط موقع SASTV
+  var SITE = 'https://sastv.i-qr.in/';
+  $('aboutDone')._act = function () { back(); };
+  hooks.about = { enter: function () { $('aboutVer').textContent = VERSION; renderQR($('qrAbout'), SITE); } };
+
   // ================================================================ الرفع من الجوال
   function renderUploadStatus() {
     var names = { adhan: 'الأذان', adhan_fajr: 'أذان الفجر', iqama: 'الإقامة' };

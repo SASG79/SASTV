@@ -440,3 +440,8 @@ body.theme-black .game, body.theme-black .tile { box-shadow: none; }
 .phone-msg b { font-size: 2.4rem; line-height: 1.5; word-break: break-word; }
 .phone-draw { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 59; pointer-events: none; opacity: 0; transition: opacity .4s; }
 .phone-draw.show { opacity: 1; }
+.info-chip { cursor: pointer; }
+.info-chip.focus { background: var(--gold); color: #1a1406; border-color: var(--gold); transform: scale(1.06); }
+.info-chip.focus .icn { color: #1a1406; }
+.about-info p { font-size: 1.25rem; line-height: 1.9; color: var(--text); }
+.about-info { max-width: 36rem; } .about-info .up-status span { white-space: nowrap; }

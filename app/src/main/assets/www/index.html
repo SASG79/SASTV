@@ -11,7 +11,7 @@
 <!-- الرئيسية -->
 <section class="screen active" id="home">
   <div class="topbar">
-    <div class="brand"><img src="logo.svg" alt=""><b>SASTV</b><span class="sep"></span><span class="chip" id="cityChip"></span><span class="chip" id="wxChip"></span></div>
+    <div class="brand"><img src="logo.svg" alt=""><b>SASTV</b><span class="sep"></span><span class="chip" id="cityChip"></span><span class="chip" id="wxChip"></span><span class="chip info-chip f" id="infoChip" data-go="about"><span class="icn" data-icon="info"></span>موقع SASTV</span></div>
     <div class="clockbox"><div class="clock" id="clock"></div><div class="dates" id="dates"></div></div>
   </div>
   <div class="prayer-hero">
@@ -46,6 +46,24 @@
 
 <div class="phone-msg" id="phoneMsg"></div>
 <canvas class="phone-draw" id="phoneDraw"></canvas>
+
+<!-- عن SASTV ورابط الموقع -->
+<section class="screen" id="about">
+  <div class="head"><span class="hic" data-icon="info"></span><div><h1>موقع SASTV</h1><span class="sub">الشرح والتحديثات والأسئلة الشائعة</span></div></div>
+  <div class="upload-wrap">
+    <div class="qr-box"><div class="qr big" id="qrAbout"></div><div class="url">sastv.i-qr.in</div></div>
+    <div class="upload-info about-info">
+      <p>صوّر الرمز بكاميرا جوالك وافتح موقع SASTV: طريقة التثبيت، والمميزات، والأسئلة الشائعة، وآخر إصدار.</p>
+      <div class="up-status">
+        <span>الإصدار <b id="aboutVer"></b></span>
+        <span>التواصل: info@sasa.sa</span>
+        <span>للتحميل: <bdi dir="ltr">sastv.i-qr.in/download</bdi></span>
+        <span>مجاني وبدون إعلانات 🤍</span>
+      </div>
+      <div class="btn f gold" id="aboutDone" data-first="1">رجوع</div>
+    </div>
+  </div>
+</section>
 
 <!-- الرفع من الجوال -->
 <section class="screen" id="upload">
