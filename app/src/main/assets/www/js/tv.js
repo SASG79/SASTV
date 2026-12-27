@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '3.1.0';
+  var VERSION = '3.1.1';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -207,7 +207,9 @@
     ev.preventDefault();
     // ضغط مطوّل على تطبيق: نفتح قائمة (تثبيت / حذف) بدل ما نشغّله
     if (k === 'ok' && focused && focused._app && !$('adhan').classList.contains('show')) {
-      if (ev.repeat || okHold) return;
+      // التكرار التلقائي للزر يعني إنه ماسكه (أندرويد يبدأ التكرار بعد حوالي نص ثانية)
+      if (ev.repeat) { if (okHold && !okHold.long && okHold.el === focused) { clearTimeout(okHold.t); okHold.long = true; openAppMenu(focused._app); } return; }
+      if (okHold) return;
       var tgt = focused;
       okHold = { el: tgt, t: setTimeout(function () { if (okHold && okHold.el === tgt) { okHold.long = true; openAppMenu(tgt._app); } }, 650) };
       return;
