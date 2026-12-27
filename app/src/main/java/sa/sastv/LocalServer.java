@@ -166,6 +166,10 @@ public class LocalServer {
                 }
             }
 
+            // الصور والأصوات داخل التلفزيون نفسه (أيقونات التطبيقات، الخلفيات والأذان المرفوعة):
+            // المتصفح يطلبها كصور وصوت فما يقدر يرسل المفتاح، وهي للقراءة بس
+            if (!paired && loop && (method.equals("GET") || method.equals("HEAD"))
+                    && (path.equals("/api/icon") || path.startsWith("/media/"))) paired = true;
             OutputStream out = client.getOutputStream();
             // ملفات الواجهة ما تتغير إلا بالتحديث: نرجّع 304 بدل ما نرسلها كل مرة
             if (method.equals("GET") && !path.startsWith("/api/") && !path.startsWith("/media/") && inm != null && inm.equals(etag(ctx))) {
