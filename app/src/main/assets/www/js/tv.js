@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '3.1.2';
+  var VERSION = '3.2.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -1956,21 +1956,102 @@
     ['إن الله كتب الإحسان على كل شيء', 'رواه مسلم'],
     ['من صلّى البردين دخل الجنة', 'متفق عليه']
   ];
+  // الأحاديث من «موسوعة الأحاديث النبوية» HadeethEnc.com (أحاديث صحيحة مع الشرح).
+  // نحفظ مجموعة منها في الجهاز وتتجدد كل أسبوع، والقائمة الثابتة فوق احتياط لو ما فيه إنترنت.
+  var HE = 'https://hadeethenc.com/api/v1/', HE_CATS = ['5', '3', '4'];
+  var hPool = [], hDet = {}, hCur = null;
+  try { var hp = JSON.parse(localStorage.getItem('sastv_hpool') || 'null'); if (hp && hp.items && hp.items.length) hPool = hp.items; } catch (e) { }
+  try { hDet = JSON.parse(localStorage.getItem('sastv_hdet') || '{}') || {}; } catch (e) { hDet = {}; }
+  function heJson(path) { return fetch(HE + path).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
+  function hClean(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
+  function refreshHadithPool() {
+    var hp = null; try { hp = JSON.parse(localStorage.getItem('sastv_hpool') || 'null'); } catch (e) { }
+    if (hp && hp.items && hp.items.length >= 30 && Date.now() - hp.t < 7 * 864e5) return;
+    var got = [], seen = {};
+    function take(j) {
+      (j && j.data || []).forEach(function (h) {
+        var t = hClean(h.title);
+        if (h.id && !seen[h.id] && t.length >= 12 && t.length <= 110) { seen[h.id] = 1; got.push({ id: String(h.id), t: t }); }
+      });
+      return j && j.meta ? +j.meta.last_page || 1 : 1;
+    }
+    var jobs = HE_CATS.map(function (c) {
+      return heJson('hadeeths/list/?language=ar&category_id=' + c + '&page=1&per_page=50').then(function (j) {
+        var last = take(j), more = [];
+        for (var i = 0; i < 2 && last > 1; i++) more.push(heJson('hadeeths/list/?language=ar&category_id=' + c + '&per_page=50&page=' + (2 + Math.floor(Math.random() * (last - 1)))).then(take).catch(function () { }));
+        return Promise.all(more);
+      }).catch(function () { });
+    });
+    Promise.all(jobs).then(function () {
+      if (got.length < 30) return;
+      hPool = got;
+      try { localStorage.setItem('sastv_hpool', JSON.stringify({ t: Date.now(), items: got })); } catch (e) { }
+      hadithIdx = -1; showHadith();
+    });
+  }
+  function hadithDetail(id) {
+    if (hDet[id]) return Promise.resolve(hDet[id]);
+    return heJson('hadeeths/one/?language=ar&id=' + encodeURIComponent(id)).then(function (j) {
+      var d = { h: hClean(j.hadeeth), a: hClean(j.attribution), g: hClean(j.grade), e: String(j.explanation || '').trim(), n: (j.hints || []).map(hClean).filter(Boolean).slice(0, 8), r: String(j.reference || '').trim() };
+      hDet[id] = d;
+      var ks = Object.keys(hDet); if (ks.length > 40) delete hDet[ks[0]];
+      try { localStorage.setItem('sastv_hdet', JSON.stringify(hDet)); } catch (e) { }
+      return d;
+    });
+  }
   var hadithIdx = -1, hadithT = 0;
   function showHadith() {
     var box = $('hadith'); if (!box) return;
     clearTimeout(hadithT);
     box.hidden = !S.hadith;
     if (!S.hadith) return;
+    var list = hPool.length ? hPool : HADITH;
     // يبدأ من حديث مختلف كل يوم، ويتغير كل ٥ دقائق
-    if (hadithIdx < 0) { var d = new Date(); hadithIdx = (d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate()) % HADITH.length; }
-    else hadithIdx = (hadithIdx + 1) % HADITH.length;
-    var h = HADITH[hadithIdx];
+    if (hadithIdx < 0) { var d = new Date(); hadithIdx = (Math.floor(d.getTime() / 864e5) * 37) % list.length; }
+    else hadithIdx = (hadithIdx + 1) % list.length;
+    var h = list[hadithIdx];
+    hCur = hPool.length ? { id: h.id, t: h.t } : { id: null, t: h[0], a: h[1] };
     box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
-    $('hadithText').textContent = '«' + h[0] + '»';
-    $('hadithSrc').textContent = 'حديث شريف • ' + h[1];
+    $('hadithText').textContent = '«' + hCur.t + '»';
+    var cur = hCur;
+    if (cur.id) {
+      var known = hDet[cur.id];
+      $('hadithSrc').textContent = 'حديث شريف' + (known && known.a ? ' • ' + known.a : '');
+      if (!known) hadithDetail(cur.id).then(function (dd) { if (hCur === cur && dd.a) $('hadithSrc').textContent = 'حديث شريف • ' + dd.a; }).catch(function () { });
+    } else $('hadithSrc').textContent = 'حديث شريف • ' + cur.a;
     hadithT = setTimeout(showHadith, 5 * 60000);
   }
+  // شاشة الحديث: النص كامل، والراوي، والدرجة، والشرح المبسّط، والفوائد
+  function openHadith() { if (hCur) go('hadithx'); }
+  function renderHadithX() {
+    var c = hCur; if (!c) return;
+    $('hxText').textContent = '«' + c.t + '»';
+    $('hxMeta').textContent = c.a || '';
+    $('hxExp').textContent = c.id ? 'جاري تحميل الشرح…' : 'الشرح متوفر للأحاديث من موسوعة الأحاديث النبوية، ويحتاج اتصال بالإنترنت أول مرة.';
+    $('hxHints').innerHTML = ''; $('hxHintsT').hidden = true;
+    $('hxBody').scrollTop = 0;
+    if (!c.id) return;
+    hadithDetail(c.id).then(function (d) {
+      if (hCur !== c || current !== 'hadithx') return;
+      if (d.h) $('hxText').textContent = d.h;
+      $('hxMeta').textContent = [d.a, d.g ? 'درجته: ' + d.g : ''].filter(Boolean).join(' • ');
+      $('hxExp').textContent = d.e || 'ما فيه شرح لهذا الحديث.';
+      if (d.n.length) { $('hxHintsT').hidden = false; d.n.forEach(function (t) { $('hxHints').appendChild(el('li', '', esc(t))); }); }
+    }).catch(function () { if (hCur === c) $('hxExp').textContent = 'تعذر تحميل الشرح. تأكد من اتصال التلفزيون بالإنترنت.'; });
+  }
+  hooks.hadithx = {
+    enter: renderHadithX,
+    key: function (k) {
+      var b = $('hxBody');
+      if (k === 'down') { b.scrollTop += b.clientHeight * 0.6; return true; }
+      if (k === 'up') { b.scrollTop -= b.clientHeight * 0.6; return true; }
+      return false;
+    }
+  };
+  $('hxNext')._act = function () { showHadith(); renderHadithX(); };
+  $('hadith')._act = openHadith;
+  setTimeout(refreshHadithPool, 15000);
+  setInterval(refreshHadithPool, 12 * 3600000);
 
   // ================================================================ فحص ساعة التلفزيون
   // لو الساعة غلط، الأذان والعدّاد يطلعون غلط: نقارنها بوقت الإنترنت وننبّه

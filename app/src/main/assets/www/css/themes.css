@@ -292,3 +292,23 @@ html body .set.f.focus { transform: none; }
 .am-btn.danger.focus b { color: #fff; }
 .am-hint { display: block; margin-top: 1rem; color: rgba(255,255,255,.55); font-size: .9rem; text-align: center; }
 html body.ui-apple .am-btn.focus, html body.ui-apple .am-btn.focus * { color: #111 !important; }
+
+/* الحديث في الصفحة الأولى قابل للاختيار، ويفتح الشرح */
+.hadith.f { cursor: pointer; }
+.hadith .hx-more { font-style: normal; font-size: .78rem; color: var(--gold2); opacity: .75; white-space: nowrap; }
+.hadith.f.focus { outline: .18rem solid var(--gold); outline-offset: .15rem; transform: none !important; }
+.hadith.f.focus .hx-more { opacity: 1; }
+/* شاشة شرح الحديث */
+#hadithx.active { display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.6); -webkit-backdrop-filter: blur(.7rem); backdrop-filter: blur(.7rem); }
+.hx-card { width: 70rem; max-width: 92vw; height: 44rem; max-height: 88vh; display: flex; flex-direction: column; background: rgba(16,20,30,.95); border: 1px solid var(--stroke, rgba(255,255,255,.12)); border-radius: 1.8rem; padding: 1.8rem 2.2rem; box-shadow: 0 2rem 4rem rgba(0,0,0,.6); color: #fff; }
+.hx-top { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.hx-top > b { font-size: 1.5rem; color: var(--gold); }
+.hx-btns { display: flex; gap: .6rem; }
+.hx-btns .am-btn { padding: .6rem 1.3rem; font-size: 1.1rem; }
+.hx-body { flex: 1; min-height: 0; overflow: hidden; scroll-behavior: smooth; padding-inline-end: .4rem; }
+.hx-text { font-size: 1.75rem; line-height: 1.9; margin: 0 0 .6rem; color: #fff; }
+.hx-meta { color: var(--gold2); font-size: 1.05rem; margin: 0 0 1.2rem; }
+.hx-body h3 { font-size: 1.2rem; color: var(--gold); margin: 1rem 0 .4rem; }
+.hx-exp { font-size: 1.25rem; line-height: 1.95; color: rgba(255,255,255,.88); margin: 0; white-space: pre-line; }
+.hx-hints { margin: 0; padding-inline-start: 1.4rem; font-size: 1.15rem; line-height: 1.9; color: rgba(255,255,255,.85); }
+.hx-src { display: block; margin-top: 1rem; color: rgba(255,255,255,.5); font-size: .9rem; text-align: center; }

@@ -32,7 +32,7 @@
   <div class="clock-warn" id="clockWarn" hidden></div>
   <div class="row-title" id="favTitle">الأكثر استخداماً</div>
   <div class="apps-row" id="favApps"></div>
-  <div class="hadith" id="hadith" hidden><span class="hq" id="hadithText"></span><small id="hadithSrc"></small></div>
+  <div class="hadith f" id="hadith" hidden><span class="hq" id="hadithText"></span><small id="hadithSrc"></small><i class="hx-more">الشرح ‹</i></div>
   <div class="hint"><span>📱 تحكّم من جوالك (نفس شبكة الواي فاي): <b id="phoneUrl">—</b></span><span class="ticker" id="ticker"></span></div>
 </section>
 
@@ -101,6 +101,20 @@
 </section>
 
 <!-- التطبيقات المسموحة في وضع القفل -->
+<section class="screen" id="hadithx">
+  <div class="hx-card">
+    <div class="hx-top"><b>حديث شريف</b><div class="hx-btns"><div class="am-btn f" id="hxNext" data-first="1"><b>الحديث التالي</b></div><div class="am-btn f" data-back="1"><b>رجوع</b></div></div></div>
+    <div class="hx-body" id="hxBody">
+      <p class="hx-text" id="hxText"></p>
+      <p class="hx-meta" id="hxMeta"></p>
+      <h3>الشرح</h3>
+      <p class="hx-exp" id="hxExp"></p>
+      <h3 id="hxHintsT" hidden>من فوائد الحديث</h3>
+      <ul class="hx-hints" id="hxHints"></ul>
+    </div>
+    <small class="hx-src">المصدر: موسوعة الأحاديث النبوية — HadeethEnc.com • الأسهم ▲▼ للتمرير</small>
+  </div>
+</section>
 <section class="screen" id="appmenu">
   <div class="am-card">
     <div class="am-head"><img id="amIcon" alt=""><b id="amName"></b></div>
