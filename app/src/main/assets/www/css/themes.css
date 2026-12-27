@@ -273,3 +273,6 @@ body.ui-cinema .hadith { position: static; align-self: flex-start; margin: .5rem
 body.ui-apple .hadith { background: rgba(255,255,255,.14); }
 .clock-warn { position: absolute; bottom: 2.9rem; left: 50%; transform: translateX(-50%); z-index: 6; max-width: 60rem; text-align: center; box-shadow: 0 .6rem 1.6rem rgba(0,0,0,.45); background: rgba(120, 24, 20, .92); border: 1px solid rgba(232, 69, 60, .6); color: #fff; border-radius: .9rem; padding: .6rem 1rem; font-size: 1rem; }
 .clock-warn[hidden] { display: none; }
+
+/* سطر الإعدادات المختار ما يكبر، عشان القيم تبقى تحت بعض */
+html body .set.f.focus { transform: none; }
