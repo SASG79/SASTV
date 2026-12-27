@@ -89,23 +89,24 @@ body.ui-dark {
   --glass-hi: rgba(44, 46, 54, .95);
   --stroke: rgba(255, 255, 255, .07);
   --ring: #5b9cff;
+  --acc-rgb: 91, 156, 255;
 }
 body.ui-dark #scene { filter: brightness(.42) saturate(.75); }
 body.ui-dark.eye-night #scene { filter: brightness(.3) saturate(.65); }
 body.ui-dark .tile, body.ui-dark .pt, body.ui-dark .next-card, body.ui-dark .chip, body.ui-dark .list, body.ui-dark .surah, body.ui-dark .cat, body.ui-dark .set, body.ui-dark .radio, body.ui-dark .city-res, body.ui-dark .kiosk-app, body.ui-dark .player, body.ui-dark .ticker span {
   -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background-color: var(--glass) !important; border-color: var(--stroke) !important;
 }
-body.ui-dark .next-card { background: linear-gradient(150deg, rgba(91,156,255,.16), rgba(22,23,27,.9) 60%) !important; border-color: rgba(91,156,255,.3) !important; }
+body.ui-dark .next-card { background: linear-gradient(150deg, rgba(var(--acc-rgb),.16), rgba(22,23,27,.9) 60%) !important; border-color: rgba(var(--acc-rgb),.3) !important; }
 body.ui-dark .next-card .lbl, body.ui-dark .next-card .count { color: var(--gold2); }
-body.ui-dark .pt.next { background: rgba(91,156,255,.14) !important; border-color: rgba(91,156,255,.6) !important; box-shadow: inset 0 -.25rem 0 var(--gold); }
+body.ui-dark .pt.next { background: rgba(var(--acc-rgb),.14) !important; border-color: rgba(var(--acc-rgb),.6) !important; box-shadow: inset 0 -.25rem 0 var(--gold); }
 body.ui-dark .pt.next .n { color: var(--gold2); }
 body.ui-dark .pt.next .t { color: #fff; }
-body.ui-dark .tile .ic { background: rgba(91,156,255,.12); color: var(--gold2); }
-body.ui-dark .tile.focus .ic { background: var(--gold); color: #fff; }
+body.ui-dark .tile .ic { background: rgba(var(--acc-rgb),.12); color: var(--gold2); }
+body.ui-dark .tile.focus .ic { background: var(--gold); color: var(--on-acc); }
 body.ui-dark .tile.focus, body.ui-dark .set.focus, body.ui-dark .surah.focus { background-color: var(--glass-hi) !important; }
 body.ui-dark .f.focus { box-shadow: 0 0 0 .16rem var(--ring), 0 1rem 2.4rem rgba(0,0,0,.6); }
-body.ui-dark .btn.gold { background: var(--gold); color: #fff; border-color: var(--gold); }
-body.ui-dark .hic { background: rgba(91,156,255,.14); color: var(--gold2); }
+body.ui-dark .btn.gold { background: var(--gold); color: var(--on-acc); border-color: var(--gold); }
+body.ui-dark .hic { background: rgba(var(--acc-rgb),.14); color: var(--gold2); }
 body.ui-dark .brand b { color: #fff; }
 body.ui-dark .wx-big { display: flex; align-items: center; gap: .5rem; margin-inline-start: auto; margin-inline-end: 1.6rem; color: var(--text); }
 body.ui-dark .wx-ic { font-size: 1.8rem; }
@@ -125,6 +126,7 @@ body.ui-cinema {
   --gold: #f0b429;
   --gold2: #ffd479;
   --accent: #e8453c;
+  --acc-rgb: 232, 69, 60;
 }
 body.ui-cinema #scene .sc-shade, body.ui-cinema #scene.has-photo .sc-shade {
   background: linear-gradient(270deg, rgba(4,6,12,.92) 0%, rgba(4,6,12,.6) 34%, rgba(4,6,12,0) 62%), linear-gradient(0deg, rgba(4,6,12,.95) 0%, rgba(4,6,12,.4) 32%, rgba(4,6,12,0) 50%), linear-gradient(180deg, rgba(4,6,12,.7) 0%, rgba(4,6,12,0) 16%) !important;
@@ -163,8 +165,8 @@ body.ui-cinema .ptimes { display: flex; gap: .5rem; }
 body.ui-cinema .pt { background: rgba(0,0,0,.35) !important; border: 1px solid rgba(255,255,255,.12) !important; border-radius: .6rem; padding: .45rem .8rem; min-width: 5.6rem; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 body.ui-cinema .pt .n { font-size: .82rem; color: var(--muted); }
 body.ui-cinema .pt .t { font-size: 1.3rem; font-weight: 500; }
-body.ui-cinema .pt.next { background: rgba(232,69,60,.25) !important; border-color: var(--accent) !important; box-shadow: none; }
-body.ui-cinema .pt.next .n { color: #ffb3ad; }
+body.ui-cinema .pt.next { background: rgba(var(--acc-rgb),.25) !important; border-color: var(--accent) !important; box-shadow: none; }
+body.ui-cinema .pt.next .n { color: #fff; }
 
 /* صف التطبيقات كأنه «الأكثر مشاهدة» */
 body.ui-cinema .row-title { margin-top: auto; font-size: 1.2rem; font-weight: 700; color: #fff; }
@@ -174,7 +176,24 @@ body.ui-cinema .app.focus { transform: scale(1.1); box-shadow: 0 0 0 .14rem #fff
 body.ui-cinema .hint { display: none; }
 
 /* الشاشات الثانية بالسينمائية: نفس الأسطح الداكنة بلمسة أحمر */
-body.ui-cinema .hic { background: rgba(232,69,60,.16); color: #ff8a82; }
+body.ui-cinema .hic { background: rgba(var(--acc-rgb),.16); color: #ff8a82; }
 body.ui-cinema .btn.gold { background: #fff; color: #111; border-color: #fff; }
 body.ui-cinema .f.focus { box-shadow: 0 0 0 .16rem #fff, 0 1rem 2.4rem rgba(0,0,0,.55); }
 body.ui-cinema .tile.focus { box-shadow: none; }
+
+
+/* ------------------------------------------------ زر «موقع SASTV» وهو محدد: نص واضح في كل الأشكال */
+body .info-chip.focus { background: var(--gold) !important; color: var(--on-acc) !important; border-color: transparent !important; }
+body .info-chip.focus .icn { color: var(--on-acc) !important; }
+body.ui-cinema .info-chip.focus { background: rgba(255,255,255,.14) !important; color: #fff !important; }
+
+/* ------------------------------------------------ لون التمييز: يغيّر لون التحديد والأزرار والصلاة القادمة في كل الأشكال */
+:root { --on-acc: #10182a; --acc-rgb: 220, 183, 102; }
+html body[data-accent="gold"]   { --gold: #e8be5e; --gold2: #f6d98f; --acc-rgb: 232, 190, 94;  --ring: #e8be5e; --accent: #d9a73c; }
+html body[data-accent="blue"]   { --gold: #6aa8ff; --gold2: #a8cbff; --acc-rgb: 106, 168, 255; --ring: #6aa8ff; --accent: #3b82f6; }
+html body[data-accent="green"]  { --gold: #4fd18b; --gold2: #93e8b9; --acc-rgb: 79, 209, 139;  --ring: #4fd18b; --accent: #1fae62; }
+html body[data-accent="teal"]   { --gold: #3fd0c7; --gold2: #8fe8e2; --acc-rgb: 63, 208, 199;  --ring: #3fd0c7; --accent: #14a89f; }
+html body[data-accent="purple"] { --gold: #b197ff; --gold2: #d3c4ff; --acc-rgb: 177, 151, 255; --ring: #b197ff; --accent: #8b5cf6; }
+html body[data-accent="pink"]   { --gold: #ff8cc0; --gold2: #ffc0dc; --acc-rgb: 255, 140, 192; --ring: #ff8cc0; --accent: #e8508f; }
+html body[data-accent="red"]    { --gold: #ff7a70; --gold2: #ffb3ad; --acc-rgb: 255, 122, 112; --ring: #ff7a70; --accent: #e8453c; }
+html body[data-accent="orange"] { --gold: #ffab4c; --gold2: #ffd09a; --acc-rgb: 255, 171, 76;  --ring: #ffab4c; --accent: #f08a1c; }

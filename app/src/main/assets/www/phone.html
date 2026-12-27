@@ -438,6 +438,8 @@ function sasMain() {
     { k: 'kahf', l: 'تذكير الكهف يوم الجمعة' },
     { h: '🎨 الشكل' },
     { k: 'ui', l: 'شكل الواجهة', opts: function () { return [{ id: 'classic', name: 'SASTV الكلاسيكية' }, { id: 'apple', name: 'بأسلوب أبل' }, { id: 'dark', name: 'الداكنة' }, { id: 'cinema', name: 'السينمائية' }]; } },
+    { k: 'accent', l: 'لون التمييز', opts: function () { return [['auto', 'تلقائي حسب الشكل'], ['gold', 'ذهبي'], ['blue', 'أزرق'], ['green', 'أخضر'], ['teal', 'فيروزي'], ['purple', 'بنفسجي'], ['pink', 'وردي'], ['red', 'أحمر'], ['orange', 'برتقالي']].map(function (a) { return { id: a[0], name: a[1] }; }); } },
+    { k: 'introSound', l: 'نغمة الدخول', opts: function () { return [['sas', 'توقيع SASTV'], ['soft', 'هادئة'], ['bell', 'جرس'], ['off', 'بدون']].map(function (a) { return { id: a[0], name: a[1] }; }); } },
     { k: 'eyeCare', l: 'راحة العين ليلاً (تخفيت بعد العشاء)' },
     { k: 'textSize', l: 'حجم الخط', opts: function () { return [{ id: 'normal', name: 'عادي' }, { id: 'large', name: 'كبير' }]; } },
     { k: 'glass', l: 'تأثير الزجاج', opts: function () { return [{ id: 'auto', name: 'تلقائي' }, { id: 'on', name: 'مفعّل' }, { id: 'off', name: 'مقفل (أسرع)' }]; } },

@@ -323,7 +323,9 @@
     var wx = fetch('https://api.open-meteo.com/v1/forecast' + q + '&current=temperature_2m,weather_code,is_day&timezone=auto').then(function (r) { return r.json(); });
     var aq = fetch('https://air-quality-api.open-meteo.com/v1/air-quality' + q + '&current=dust').then(function (r) { return r.json(); }).catch(function () { return null; });
     Promise.all([wx, aq]).then(function (res) {
-      var cur = res[0].current || {};
+      var cur = res[0] && res[0].current;
+      // رد فاضي أو خطأ من خدمة الطقس: نخلي آخر حالة معروفة ونعيد المحاولة بعد دقيقتين
+      if (!cur || typeof cur.weather_code !== 'number' || !isFinite(cur.temperature_2m)) throw new Error('bad weather');
       var w = codeToWeather(cur.weather_code);
       var dust = res[1] && res[1].current ? res[1].current.dust : 0;
       if (dust > 180 && (w === 'clear' || w === 'partly')) w = 'dust';
