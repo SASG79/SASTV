@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '2.5.0';
+  var VERSION = '2.6.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -10,7 +10,7 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   // ================================================================ الإعدادات
-  var DEF = { ui: 'classic', accent: 'auto', introSound: 'sas', eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
+  var DEF = { ui: 'classic', accent: 'auto', cards: 'glass', introSound: 'sas', eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
               screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, autoUpdate: true, bgAdhan: true, bgSound: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
               reciterServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' };
   var S = (function () { try { var s = JSON.parse(localStorage.getItem('sastv') || '{}'); for (var k in DEF) if (!(k in s)) s[k] = DEF[k]; return s; } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
@@ -40,12 +40,15 @@
   if (S.pin && String(S.pin).indexOf('h1:') !== 0) { S.pin = pinHash(String(S.pin)); try { localStorage.setItem('sastv', JSON.stringify(S)); } catch (e) { } }
   function save() { try { localStorage.setItem('sastv', JSON.stringify(S)); } catch (e) { } if (window.pushScheduleSoon) pushScheduleSoon(); if (window.pushBackupSoon) pushBackupSoon(); if (window.pushPrefsSoon) pushPrefsSoon(); applyTheme(); if (window.applyBrand) applyBrand(); }
   // ألوان التمييز (تتعرّف قبل applyTheme لأنه ينادى من البداية)
-  var ACCENTS = ['auto', 'gold', 'blue', 'green', 'teal', 'purple', 'pink', 'red', 'orange'];
-  var ACCENT_NAMES = { auto: 'تلقائي حسب الشكل', gold: 'ذهبي', blue: 'أزرق', green: 'أخضر', teal: 'فيروزي', purple: 'بنفسجي', pink: 'وردي', red: 'أحمر', orange: 'برتقالي' };
+  var ACCENTS = ['auto', 'najd', 'neon', 'taif', 'mint', 'khuzama', 'nafud', 'ward', 'ula', 'ghaima', 'sas', 'oled'];
+  var ACCENT_NAMES = { auto: 'تلقائي حسب الشكل', najd: 'ليل نجد', neon: 'موج نيون', taif: 'سماء الطائف', mint: 'نعناع حساوي', khuzama: 'خزامى', nafud: 'رمال النفود', ward: 'ورد طائفي', ula: 'فيروز العُلا', ghaima: 'غيمة', sas: 'ذهب SAS', oled: 'ليل حالك OLED' };
+  var CARDS = ['glass', 'soft', 'glow', 'pill'];
+  var CARD_NAMES = { glass: 'زجاج ناعم', soft: 'حواف هادئة', glow: 'إطار مضيء', pill: 'كبسولة' };
   function applyTheme() {
     document.body.classList.toggle('theme-black', S.theme === 'black');
     ['classic', 'apple', 'dark', 'cinema'].forEach(function (u) { document.body.classList.toggle('ui-' + u, (S.ui || 'classic') === u); });
     document.body.setAttribute('data-accent', ACCENTS.indexOf(S.accent) >= 0 ? S.accent : 'auto');
+    document.body.setAttribute('data-cards', CARDS.indexOf(S.cards) >= 0 ? S.cards : 'glass');
     document.documentElement.classList.toggle('text-large', S.textSize === 'large');
     // تأثير الزجاج يتقفل تلقائياً في الأجهزة الضعيفة (٤ أنوية أو أقل، أو أندرويد قديم)
     var weak = (navigator.hardwareConcurrency || 2) <= 4 || /Android [4-7]\./.test(navigator.userAgent);
@@ -826,7 +829,7 @@
       adhan: BOOL, remind: BOOL, iqama: BOOL, h24: BOOL, bgAdhan: BOOL, bgSound: BOOL, kahf: BOOL, prices: BOOL, bgAnim: BOOL, bgPhotos: BOOL, autoUpdate: BOOL,
       video: ['full', 'banner'], salawat: [0, 30, 45, 60, 90], theme: ['live', 'black'], bgCity: ['auto', 'riyadh', 'jeddah'],
       team: FAV_TEAMS, screensaver: [0, 5, 10, 20, 30],
-      ui: ['classic', 'apple', 'dark', 'cinema'], accent: ACCENTS, introSound: INTROS, eyeCare: BOOL, textSize: ['normal', 'large'], glass: ['auto', 'on', 'off'],
+      ui: ['classic', 'apple', 'dark', 'cinema'], accent: ACCENTS, cards: CARDS, introSound: INTROS, eyeCare: BOOL, textSize: ['normal', 'large'], glass: ['auto', 'on', 'off'],
       brand: { text: 20, min: 1 }, welcomeMsg: { text: 80, min: 0 }, welcome: BOOL, autostart: BOOL
     };
   }
@@ -858,7 +861,7 @@
     S[k] = v;
     if (k === 'city' || k === 'method' || k === 'asr') refreshTimes();
     if (k === 'team' || k === 'prices') { info.match = null; info.mAt = 0; renderTicker(); infoTick(); }
-    if (k === 'ui' || k === 'accent' || k === 'textSize' || k === 'glass') applyTheme();
+    if (k === 'ui' || k === 'accent' || k === 'cards' || k === 'textSize' || k === 'glass') applyTheme();
     if (k === 'introSound') playIntro(v);
     save(); tick();
     if (current === 'settings') renderSettings();
@@ -1381,7 +1384,8 @@
     { icon: 'mosque', label: 'معاينة شاشة الأذان', action: function () { var p = D.prayers[2]; triggerAdhan(p, new Date()); } },
 
     { group: 'الخلفية', icon: 'image', label: 'شكل الواجهة', get: function () { return UI_NAMES[S.ui] || UI_NAMES.classic; }, change: function (d) { S.ui = cycle(['classic', 'apple', 'dark', 'cinema'], S.ui || 'classic', d); applyTheme(); } },
-    { icon: 'star', label: 'لون التمييز', get: function () { return ACCENT_NAMES[S.accent] || ACCENT_NAMES.auto; }, change: function (d) { S.accent = cycle(ACCENTS, S.accent || 'auto', d); applyTheme(); } },
+    { icon: 'star', label: 'لون وثيم الواجهة', get: function () { return ACCENT_NAMES[S.accent] || ACCENT_NAMES.auto; }, change: function (d) { S.accent = cycle(ACCENTS, S.accent || 'auto', d); applyTheme(); } },
+    { icon: 'apps', label: 'شكل البطاقات', get: function () { return CARD_NAMES[S.cards] || CARD_NAMES.glass; }, change: function (d) { S.cards = cycle(CARDS, S.cards || 'glass', d); applyTheme(); } },
     { icon: 'moon', label: 'راحة العين ليلاً', get: function () { return S.eyeCare ? 'تلقائي بعد العشاء' : 'مقفل'; }, change: function () { S.eyeCare = !S.eyeCare; applyEyeCare(new Date()); } },
     { icon: 'sliders', label: 'حجم الخط', get: function () { return S.textSize === 'large' ? 'كبير' : 'عادي'; }, change: function () { S.textSize = S.textSize === 'large' ? 'normal' : 'large'; applyTheme(); } },
     { icon: 'sparkle', label: 'تأثير الزجاج', get: function () { return { auto: 'تلقائي حسب الجهاز', on: 'مفعّل', off: 'مقفل (أسرع)' }[S.glass] || 'تلقائي'; }, change: function (d) { S.glass = cycle(['auto', 'on', 'off'], S.glass, d); applyTheme(); } },
