@@ -161,7 +161,56 @@
   };
   var FREE = /^(cc0|public domain|pd|cc[ -]by(-sa)?[ -]?\d|cc by(-sa)? \d|attribution)/i;
   var BAD = /(map|logo|flag|diagram|chart|plan|coat of arms|seal|svg|stamp|banknote|poster)/i;
-  var onlinePhotos = true, photoTimer = 0, PHOTO_EVERY = 20 * 60000, userPhotos = [], userIdx = -1;
+  var onlinePhotos = true, photoTimer = 0, PHOTO_EVERY = 20 * 60000, userPhotos = [], userIdx = -1, bgScene = 'city';
+
+  // ---------------------------------------------------------------- معالم السعودية
+  // تصنيفات مختارة في ويكيميديا كومنز (مو بحث عام): صور ذات صلة، وبرخص حرة فقط، ومع اسم المصوّر
+  var LANDMARKS = {
+    alula:   { name: 'العُلا', cats: ["Landscapes of Al-'Ula", "Meda'in Saleh", "Elephant rock, Al-'Ula", "Old Town, Al-'Ula"] },
+    diriyah: { name: 'الدرعية', cats: ['Diriyah', 'Salwa Palace'] },
+    edge:    { name: 'حافة العالم وطويق', cats: ['Tuwaiq Escarpment'], files: ['Edge of the World.jpg', 'Hikers try to reach the edge.jpg'] },
+    abha:    { name: 'أبها وعسير', cats: ['Mountains of Abha, Saudi Arabia', 'Jabal Al-Sawdah', 'Rijal Alma’a Village'] },
+    taif:    { name: 'الطائف', cats: ['Al-Hada'] },
+    jeddah:  { name: 'جدة التاريخية والكورنيش', cats: ['Old Jeddah', 'Jeddah Corniche'] },
+    redsea:  { name: 'البحر الأحمر', cats: ['Umluj'] },
+    ahsa:    { name: 'الأحساء', cats: ['Jabal Al Qarah Caves', 'Alqarah Mountain', 'Al-Ahsa'] },
+    tabuk:   { name: 'تبوك', cats: ['Tabuk Province'] },
+    empty:   { name: 'الربع الخالي', cats: ["Ar-Rub' Al-Khali (Saudi Arabia)"] }
+  };
+  var LM_BAD = /(indoor|interior|museum|college|minister|delegation|campaign|launch|inscription|betyl|sword|nissan|hotel|pool|resort|graveyard|school|bakery|usace|cameron|personnel|\bfig\b|pomegranate|apple|prickly|banknote|\bmap\b|logo|flag|diagram|\bplan\b|stamp|poster|portrait|meeting|conference|street circuit|formula|stadium)/i;
+  var commonsQueue = Promise.resolve();
+  // طلب واحد كل ثانية تقريباً: ويكيميديا ترفض الطلبات الكثيرة بنفس الوقت
+  function commons(params) {
+    var run = commonsQueue.then(function () {
+      var q = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1920&iiextmetadatafilter=LicenseShortName|Artist&' + params;
+      return fetch(q).then(function (r) { return r.json(); });
+    });
+    commonsQueue = run.then(function () { return new Promise(function (ok) { setTimeout(ok, 1100); }); }, function () { return new Promise(function (ok) { setTimeout(ok, 1100); }); });
+    return run;
+  }
+  function usable(j) {
+    var out = [], pages = (j && j.query && j.query.pages) || {};
+    Object.keys(pages).forEach(function (id) {
+      var pg = pages[id], ii = pg.imageinfo && pg.imageinfo[0];
+      if (!ii || ii.mime !== 'image/jpeg' || ii.width < 1600 || ii.width < ii.height * 1.3 || ii.width > ii.height * 2.3 || LM_BAD.test(pg.title)) return;
+      var md = ii.extmetadata || {}, lic = md.LicenseShortName ? md.LicenseShortName.value : '';
+      if (!FREE.test(lic)) return;
+      out.push({ src: ii.thumburl || ii.url, artist: strip(md.Artist && md.Artist.value) || 'Wikimedia Commons', lic: lic });
+    });
+    return out;
+  }
+  function landmarkPool(id) {
+    var L = LANDMARKS[id], key = 'lm_' + id, cached = cacheGet(key);
+    if (cached) return Promise.resolve(cached);
+    var jobs = L.cats.map(function (c) { return commons('generator=categorymembers&gcmtype=file&gcmlimit=200&gcmtitle=' + encodeURIComponent('Category:' + c)).then(usable).catch(function () { return []; }); });
+    if (L.files) jobs.push(commons('titles=' + encodeURIComponent(L.files.map(function (f) { return 'File:' + f; }).join('|'))).then(usable).catch(function () { return []; }));
+    return Promise.all(jobs).then(function (lists) {
+      var seen = {}, all = [];
+      lists.forEach(function (l) { l.forEach(function (p) { if (!seen[p.src]) { seen[p.src] = 1; all.push(p); } }); });
+      if (all.length) cacheSet(key, all);
+      return all;
+    });
+  }
 
   // DOMParser ينتج مستند خامل: الصور والسكربتات اللي داخل نص ويكيميديا ما تشتغل
   function strip(html) { var t = ''; try { t = new DOMParser().parseFromString(String(html || ''), 'text/html').body.textContent || ''; } catch (e) { t = String(html || '').replace(/<[^>]*>/g, ''); } return t.replace(/\s+/g, ' ').trim().slice(0, 60); }
@@ -208,7 +257,7 @@
   function useDrawing() { photo.style.backgroundImage = ''; root.classList.remove('has-photo'); credit.textContent = ''; }
 
   function loadPhoto(force) {
-    var key = st.city + st.phase + st.weather;
+    var key = bgScene === 'city' ? st.city + st.phase + st.weather : 'lm' + bgScene + st.phase;
     var due = force || st.photoKey !== key || (onlinePhotos && Date.now() - photoTimer > PHOTO_EVERY);
     if (!due) return;
     st.photoKey = key; photoTimer = Date.now();
@@ -217,6 +266,21 @@
       userIdx = (userIdx + 1) % userPhotos.length;
       photo.classList.remove('baked');
       showPhoto(userPhotos[userIdx], '');
+      return;
+    }
+    // معالم السعودية: صورة من المنطقة المختارة، أو من منطقة عشوائية كل مرة
+    if (bgScene !== 'city' && (bgScene === 'saudi' || LANDMARKS[bgScene])) {
+      var ids = Object.keys(LANDMARKS), tries = 0;
+      (function pick() {
+        var id = bgScene === 'saudi' ? ids[Math.floor(Math.random() * ids.length)] : bgScene;
+        landmarkPool(id).then(function (pool) {
+          if (st.photoKey !== key) return;
+          if (!pool.length) { if (bgScene === 'saudi' && ++tries < 3) return pick(); return; }
+          var p = pool[Math.floor(Math.random() * pool.length)];
+          photo.classList.remove('baked');
+          showPhoto(p.src, '📍 ' + LANDMARKS[id].name + ' • 📷 ' + p.artist + ' • ' + p.lic + ' • Wikimedia Commons');
+        }).catch(function () { });
+      })();
       return;
     }
     // صور الطقس (غبار، مطر) تُستخدم في الفجر والنهار والغروب، والعاصفة تستخدم صورة المطر
@@ -373,6 +437,7 @@
       lastNow = opts.now; lastTimes = opts.times; lastOpts = { weatherCity: opts.weatherCity.id };
       setCity(opts.bgCity);
       if (onlinePhotos !== (opts.photos !== false)) { onlinePhotos = opts.photos !== false; st.photoKey = ''; }
+      if ((opts.scene || 'city') !== bgScene) { bgScene = opts.scene || 'city'; st.photoKey = ''; }
       if (st.animate !== opts.animate) { st.animate = opts.animate; drawnStatic = false; }
       var stale = !st.real || st.real.cityId !== opts.weatherCity.id || Date.now() - st.real.at > 15 * 60000;
       if (stale && Date.now() - lastFetch > 15 * 60000) fetchWeather(opts.weatherCity);
@@ -381,6 +446,7 @@
       if (st.phase) loadPhoto(false);
     },
     nextPhoto: function () { loadPhoto(true); },
+    LANDMARKS: LANDMARKS,
     preview: function (weather, phase) { st.preview = weather || null; st.previewPhase = phase || null; st.phase = ''; apply(); },
     previewing: function () { return !!(st.preview || st.previewPhase); },
     pause: function (p) { paused = !!p; drawnStatic = false; },

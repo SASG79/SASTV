@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '2.6.0';
+  var VERSION = '2.7.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -10,7 +10,7 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   // ================================================================ الإعدادات
-  var DEF = { ui: 'classic', accent: 'auto', cards: 'glass', introSound: 'sas', eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
+  var DEF = { ui: 'classic', accent: 'auto', cards: 'glass', bgScene: 'city', introSound: 'cine', eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
               screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, autoUpdate: true, bgAdhan: true, bgSound: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
               reciterServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' };
   var S = (function () { try { var s = JSON.parse(localStorage.getItem('sastv') || '{}'); for (var k in DEF) if (!(k in s)) s[k] = DEF[k]; return s; } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
@@ -42,6 +42,8 @@
   // ألوان التمييز (تتعرّف قبل applyTheme لأنه ينادى من البداية)
   var ACCENTS = ['auto', 'najd', 'neon', 'taif', 'mint', 'khuzama', 'nafud', 'ward', 'ula', 'ghaima', 'sas', 'oled'];
   var ACCENT_NAMES = { auto: 'تلقائي حسب الشكل', najd: 'ليل نجد', neon: 'موج نيون', taif: 'سماء الطائف', mint: 'نعناع حساوي', khuzama: 'خزامى', nafud: 'رمال النفود', ward: 'ورد طائفي', ula: 'فيروز العُلا', ghaima: 'غيمة', sas: 'ذهب SAS', oled: 'ليل حالك OLED' };
+  var SCENES = ['city', 'saudi', 'alula', 'diriyah', 'edge', 'abha', 'taif', 'jeddah', 'redsea', 'ahsa', 'tabuk', 'empty'];
+  var SCENE_NAMES = { city: 'مدينتي (الرياض أو جدة)', saudi: 'معالم السعودية (متنوعة)', alula: 'العُلا', diriyah: 'الدرعية', edge: 'حافة العالم وطويق', abha: 'أبها وعسير', taif: 'الطائف', jeddah: 'جدة التاريخية والكورنيش', redsea: 'البحر الأحمر', ahsa: 'الأحساء', tabuk: 'تبوك', empty: 'الربع الخالي' };
   var CARDS = ['glass', 'soft', 'glow', 'pill'];
   var CARD_NAMES = { glass: 'زجاج ناعم', soft: 'حواف هادئة', glow: 'إطار مضيء', pill: 'كبسولة' };
   function applyTheme() {
@@ -353,11 +355,73 @@
   }
   var fired = {};
   // ================================================================ نغمة الدخول (ألحان أصلية خاصة بـ SASTV، تتولّد بالكود بدون ملفات صوت)
-  var INTROS = ['off', 'sas', 'soft', 'bell'];
-  var INTRO_NAMES = { off: 'بدون', sas: 'توقيع SASTV', soft: 'هادئة', bell: 'جرس' };
+  var INTROS = ['off', 'cine', 'sas', 'soft', 'bell'];
+  var INTRO_NAMES = { off: 'بدون', cine: 'سينمائية', sas: 'توقيع SASTV', soft: 'هادئة', bell: 'جرس' };
   var introCtx = null;
+  // النغمة السينمائية: تصاعد ← ضربة عميقة ← كورد واسع ينفتح ← لمعة بصدى قاعة
+  function playCinematic(ctx) {
+    var t0 = ctx.currentTime + 0.06, sr = ctx.sampleRate;
+    var comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -16; comp.ratio.value = 4; comp.attack.value = 0.005; comp.release.value = 0.4;
+    var out = ctx.createGain(); out.gain.value = 0.72;
+    comp.connect(out); out.connect(ctx.destination);
+    // صدى القاعة: استجابة نبضية تتولّد بالكود (ضوضاء تخفت خلال ٣.٥ ثانية)
+    var rev = ctx.createConvolver(), len = Math.floor(sr * 3.5), ir = ctx.createBuffer(2, len, sr);
+    for (var ch = 0; ch < 2; ch++) { var d = ir.getChannelData(ch); for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+    rev.buffer = ir;
+    var wet = ctx.createGain(); wet.gain.value = 0.45; rev.connect(wet); wet.connect(comp);
+    function bus(g) { g.connect(comp); g.connect(rev); return g; }
+    var noise = ctx.createBuffer(1, sr * 2, sr), nd = noise.getChannelData(0);
+    for (var k = 0; k < nd.length; k++) nd[k] = Math.random() * 2 - 1;
+    // ١) تصاعد: ضوضاء بفلتر يرتفع + هدير منخفض
+    var ns = ctx.createBufferSource(); ns.buffer = noise;
+    var bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.4;
+    bp.frequency.setValueAtTime(180, t0); bp.frequency.exponentialRampToValueAtTime(5200, t0 + 1.55);
+    var ng = ctx.createGain(); ng.gain.setValueAtTime(0.0001, t0); ng.gain.exponentialRampToValueAtTime(0.35, t0 + 1.5); ng.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.62);
+    ns.connect(bp); bp.connect(ng); bus(ng); ns.start(t0); ns.stop(t0 + 1.7);
+    var rum = ctx.createOscillator(), rg = ctx.createGain(); rum.type = 'sine';
+    rum.frequency.setValueAtTime(42, t0); rum.frequency.linearRampToValueAtTime(58, t0 + 1.55);
+    rg.gain.setValueAtTime(0.0001, t0); rg.gain.exponentialRampToValueAtTime(0.45, t0 + 1.5); rg.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.65);
+    rum.connect(rg); rg.connect(comp); rum.start(t0); rum.stop(t0 + 1.7);
+    // ٢) الضربة: صوت عميق ينزل + نبضة قصيرة
+    var hit = t0 + 1.6;
+    var boom = ctx.createOscillator(), bg = ctx.createGain(); boom.type = 'sine';
+    boom.frequency.setValueAtTime(95, hit); boom.frequency.exponentialRampToValueAtTime(32, hit + 1.4);
+    bg.gain.setValueAtTime(0.0001, hit); bg.gain.exponentialRampToValueAtTime(1.0, hit + 0.02); bg.gain.exponentialRampToValueAtTime(0.0001, hit + 2.6);
+    boom.connect(bg); bg.connect(comp); boom.start(hit); boom.stop(hit + 2.7);
+    var thump = ctx.createBufferSource(); thump.buffer = noise;
+    var lp0 = ctx.createBiquadFilter(); lp0.type = 'lowpass'; lp0.frequency.value = 600;
+    var tg = ctx.createGain(); tg.gain.setValueAtTime(0.6, hit); tg.gain.exponentialRampToValueAtTime(0.0001, hit + 0.35);
+    thump.connect(lp0); lp0.connect(tg); bus(tg); thump.start(hit); thump.stop(hit + 0.4);
+    // ٣) كورد واسع (ري) بفلتر ينفتح تدريجياً
+    var lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.Q.value = 0.7;
+    lp.frequency.setValueAtTime(260, hit); lp.frequency.exponentialRampToValueAtTime(3200, hit + 1.8); lp.frequency.exponentialRampToValueAtTime(900, hit + 4.4);
+    var cg = ctx.createGain(); cg.gain.setValueAtTime(0.0001, hit); cg.gain.exponentialRampToValueAtTime(0.22, hit + 0.5); cg.gain.setValueAtTime(0.22, hit + 2.6); cg.gain.exponentialRampToValueAtTime(0.0001, hit + 4.6);
+    lp.connect(cg); bus(cg);
+    [73.42, 110, 146.83, 185, 220, 293.66].forEach(function (f) {
+      [-7, 7].forEach(function (det) {
+        var o = ctx.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.detune.value = det;
+        o.connect(lp); o.start(hit); o.stop(hit + 4.7);
+      });
+    });
+    // ٤) لمعة عالية بصدى
+    [[1174.66, 2.15], [1760, 2.35], [2349.3, 2.55]].forEach(function (n) {
+      var o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.value = n[0];
+      g.gain.setValueAtTime(0.0001, t0 + n[1]); g.gain.exponentialRampToValueAtTime(0.07, t0 + n[1] + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t0 + n[1] + 2.2);
+      o.connect(g); bus(g); o.start(t0 + n[1]); o.stop(t0 + n[1] + 2.3);
+    });
+  }
   function playIntro(kind) {
     if (!kind || kind === 'off') return;
+    if (kind === 'cine') {
+      try {
+        var AC0 = window.AudioContext || window.webkitAudioContext; if (!AC0) return;
+        introCtx = introCtx || new AC0();
+        if (introCtx.state === 'suspended' && introCtx.resume) introCtx.resume();
+        playCinematic(introCtx);
+      } catch (e) { }
+      return;
+    }
     try {
       var AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
       var ctx = introCtx = introCtx || new AC();
@@ -425,7 +489,7 @@
       $('cityChip').innerHTML = icon('pin') + esc(city().name);
       renderPrayers(now);
     }
-    if (window.Scene) Scene.update({ now: now, times: times, bgCity: bgCity(), weatherCity: city(), animate: S.bgAnim, photos: S.bgPhotos });
+    if (window.Scene) Scene.update({ now: now, times: times, bgCity: bgCity(), weatherCity: city(), animate: S.bgAnim, photos: S.bgPhotos, scene: S.bgScene });
     var c = fmt(now, false);
     $('clock').innerHTML = c.t + (c.suf ? '<small>' + c.suf + '</small>' : '');
     $('skClock').textContent = c.t;
@@ -829,7 +893,7 @@
       adhan: BOOL, remind: BOOL, iqama: BOOL, h24: BOOL, bgAdhan: BOOL, bgSound: BOOL, kahf: BOOL, prices: BOOL, bgAnim: BOOL, bgPhotos: BOOL, autoUpdate: BOOL,
       video: ['full', 'banner'], salawat: [0, 30, 45, 60, 90], theme: ['live', 'black'], bgCity: ['auto', 'riyadh', 'jeddah'],
       team: FAV_TEAMS, screensaver: [0, 5, 10, 20, 30],
-      ui: ['classic', 'apple', 'dark', 'cinema'], accent: ACCENTS, cards: CARDS, introSound: INTROS, eyeCare: BOOL, textSize: ['normal', 'large'], glass: ['auto', 'on', 'off'],
+      ui: ['classic', 'apple', 'dark', 'cinema'], accent: ACCENTS, cards: CARDS, bgScene: SCENES, introSound: INTROS, eyeCare: BOOL, textSize: ['normal', 'large'], glass: ['auto', 'on', 'off'],
       brand: { text: 20, min: 1 }, welcomeMsg: { text: 80, min: 0 }, welcome: BOOL, autostart: BOOL
     };
   }
@@ -1390,6 +1454,7 @@
     { icon: 'sliders', label: 'حجم الخط', get: function () { return S.textSize === 'large' ? 'كبير' : 'عادي'; }, change: function () { S.textSize = S.textSize === 'large' ? 'normal' : 'large'; applyTheme(); } },
     { icon: 'sparkle', label: 'تأثير الزجاج', get: function () { return { auto: 'تلقائي حسب الجهاز', on: 'مفعّل', off: 'مقفل (أسرع)' }[S.glass] || 'تلقائي'; }, change: function (d) { S.glass = cycle(['auto', 'on', 'off'], S.glass, d); applyTheme(); } },
     { icon: 'moon2', label: 'المظهر', get: function () { return S.theme === 'black' ? 'أسود (OLED)' : 'خلفية حية'; }, change: function () { S.theme = S.theme === 'black' ? 'live' : 'black'; applyTheme(); } },
+    { icon: 'globe', label: 'صور الخلفية', get: function () { return SCENE_NAMES[S.bgScene] || SCENE_NAMES.city; }, change: function (d) { S.bgScene = cycle(SCENES, S.bgScene || 'city', d); tick(); } },
     { icon: 'city', label: 'مدينة الخلفية', get: function () { return { auto: 'تلقائي: ' + (bgCity() === 'jeddah' ? 'جدة' : 'الرياض'), riyadh: 'الرياض', jeddah: 'جدة' }[S.bgCity]; }, change: function (d) { S.bgCity = cycle(['auto', 'riyadh', 'jeddah'], S.bgCity, d); tick(); } },
     { icon: 'image', label: 'صور حقيقية من الإنترنت', on: function () { return S.bgPhotos; }, change: function () { S.bgPhotos = !S.bgPhotos; tick(); } },
     { icon: 'shuffle', label: 'صورة عشوائية ثانية', action: function () { Scene.nextPhoto(); toast('جاري تغيير الصورة…'); } },
@@ -1411,7 +1476,7 @@
     { group: 'الاسم والترحيب', icon: 'star', label: 'اسم الواجهة والشعار', get: function () { return S.brand || 'SASTV'; }, action: function () { toast('غيّر الاسم والشعار ورسالة الترحيب من الجوال ← تبويب الإعدادات', 7000); go('upload'); } },
     { icon: 'sunrise', label: 'شاشة الترحيب عند التشغيل', on: function () { return S.welcome; }, change: function () { S.welcome = !S.welcome; } },
     { icon: 'tv', label: 'فتح الواجهة تلقائياً عند تشغيل التلفزيون', on: function () { return S.autostart !== false; }, change: function () { S.autostart = S.autostart === false; } },
-    { icon: 'speaker', label: 'نغمة الدخول', get: function () { return INTRO_NAMES[S.introSound] || INTRO_NAMES.sas; }, change: function (d) { S.introSound = cycle(INTROS, S.introSound || 'sas', d); playIntro(S.introSound); } },
+    { icon: 'speaker', label: 'نغمة الدخول', get: function () { return INTRO_NAMES[S.introSound] || INTRO_NAMES.cine; }, change: function (d) { S.introSound = cycle(INTROS, S.introSound || 'cine', d); playIntro(S.introSound); } },
     { icon: 'play', label: 'معاينة شاشة الترحيب', action: function () { showWelcome(); playIntro(S.introSound); } },
 
     { group: 'التذكير والجوال', icon: 'heart', label: 'سطر «صلّ على النبي ﷺ»', get: function () { return S.salawat ? 'كل ' + S.salawat + ' دقيقة' : 'مقفل'; }, change: function (d) { S.salawat = cycle([0, 30, 45, 60, 90], S.salawat, d); } },
@@ -1710,7 +1775,7 @@
   setFocus($('tiles').children[0]);
   applyBrand();
   if (S.welcome) showWelcome();
-  setTimeout(function () { playIntro(S.introSound || 'sas'); }, 600);
+  setTimeout(function () { playIntro(S.introSound || 'cine'); }, 600);
   // الواجهة اشتغلت لين هنا بدون أخطاء: نبلّغ التلفزيون عشان ما يفتح وضع الأمان
   setTimeout(function () { if ($('ptimes').children.length) api('/api/ready', {}).catch(function () { }); }, 4000);
 })();
