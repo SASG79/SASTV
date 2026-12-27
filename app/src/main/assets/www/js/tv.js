@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '2.9.1';
+  var VERSION = '2.9.2';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -768,11 +768,12 @@
     });
     if (fi >= 0 && box.children[fi]) setFocus(box.children[fi]);
   }
-  function playRadio(r) {
+  function playRadio(r, quiet) {
     playing = null; playingRadio = r; radioRetry = 0;
     audio.src = r.url;
     var p = audio.play(); if (p && p.catch) p.catch(function () { if (!r.backup) toast('تعذر تشغيل الإذاعة، تأكد من الاتصال بالإنترنت'); });
-    $('player').classList.add('show');
+    // من زر الواجهة: تشغيل هادئ بدون شريط التشغيل، والزر نفسه يتقلب تشغيل/إيقاف
+    if (quiet) $('player').classList.remove('show'); else $('player').classList.add('show');
     $('plTitle').textContent = r.name;
     $('plSub').textContent = '● بث مباشر';
     $('plBar').style.width = '100%';
@@ -796,7 +797,7 @@
   }
   $('heroPlay')._act = function () {
     if (playingRadio === MAIN_RADIO && !audio.paused) { $('plStop')._act(); }
-    else { playRadio(MAIN_RADIO); toast('📻 ' + MAIN_RADIO.name); }
+    else playRadio(MAIN_RADIO, true);
     setTimeout(updateHeroPlay, 300);
   };
   audio.addEventListener('play', function () { updateHeroPlay(); });
