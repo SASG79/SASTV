@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '2.9.0';
+  var VERSION = '2.9.1';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -734,7 +734,11 @@
   $('plStop')._act = function () { audio.pause(); audio.removeAttribute('src'); playing = null; playingRadio = null; if (current === 'quran' && quranTab === 'radios') renderRadios(); $('player').classList.remove('show'); document.body.classList.remove('has-player'); updateTileSubs(); setFocus(focusables()[0]); };
 
   // الإذاعات المباشرة: القائمة الكاملة من mp3quran.net، وقائمة احتياطية بدون إنترنت للقائمة
+  // الإذاعة الرئيسية: إذاعة القرآن الكريم من السعودية (هيئة الإذاعة والتلفزيون)، واحتياطها إذاعة مكة المكرمة
+  var MAIN_RADIO = { name: 'إذاعة القرآن الكريم (السعودية)', url: 'https://stream.radiojar.com/0tpy1h0kxtzuv', backup: 'https://stream.radiojar.com/4wqre23fytzuv' };
   var radios = [
+    MAIN_RADIO,
+    { name: 'إذاعة القرآن الكريم (مكة المكرمة)', url: 'https://stream.radiojar.com/4wqre23fytzuv' },
     { name: 'إذاعة ماهر المعيقلي', url: 'https://qurango.net/radio/maher' },
     { name: 'إذاعة عبدالرحمن السديس', url: 'https://qurango.net/radio/abdulrahman_alsudaes' },
     { name: 'إذاعة سعود الشريم', url: 'https://backup.qurango.net/radio/saud_alshuraim' },
@@ -765,9 +769,9 @@
     if (fi >= 0 && box.children[fi]) setFocus(box.children[fi]);
   }
   function playRadio(r) {
-    playing = null; playingRadio = r;
+    playing = null; playingRadio = r; radioRetry = 0;
     audio.src = r.url;
-    var p = audio.play(); if (p && p.catch) p.catch(function () { toast('تعذر تشغيل الإذاعة، تأكد من الاتصال بالإنترنت'); });
+    var p = audio.play(); if (p && p.catch) p.catch(function () { if (!r.backup) toast('تعذر تشغيل الإذاعة، تأكد من الاتصال بالإنترنت'); });
     $('player').classList.add('show');
     $('plTitle').textContent = r.name;
     $('plSub').textContent = '● بث مباشر';
@@ -776,6 +780,27 @@
     if (current === 'quran') renderRadios();
     updatePlayer();
   }
+  // لو انقطع بث الإذاعة الرئيسية نجرب الرابط الاحتياطي مرة وحدة
+  var radioRetry = 0;
+  audio.addEventListener('error', function () {
+    if (playingRadio && playingRadio.backup && radioRetry === 0) {
+      radioRetry = 1; audio.src = playingRadio.backup;
+      var p = audio.play(); if (p && p.catch) p.catch(function () { toast('تعذر تشغيل الإذاعة، تأكد من الاتصال بالإنترنت'); });
+    }
+  });
+  function updateHeroPlay() {
+    var b = $('heroPlay'); if (!b) return;
+    var on = playingRadio === MAIN_RADIO && !audio.paused;
+    b.textContent = on ? '■ إيقاف الإذاعة' : '▶ إذاعة القرآن الكريم';
+    b.classList.toggle('on', on);
+  }
+  $('heroPlay')._act = function () {
+    if (playingRadio === MAIN_RADIO && !audio.paused) { $('plStop')._act(); }
+    else { playRadio(MAIN_RADIO); toast('📻 ' + MAIN_RADIO.name); }
+    setTimeout(updateHeroPlay, 300);
+  };
+  audio.addEventListener('play', function () { updateHeroPlay(); });
+  audio.addEventListener('pause', function () { updateHeroPlay(); });
   function setQuranTab(t) {
     quranTab = t;
     $('tabSurahs').classList.toggle('on', t === 'surahs'); $('tabRadios').classList.toggle('on', t === 'radios');
@@ -1466,6 +1491,7 @@
     { icon: 'sliders', label: 'حجم الخط', get: function () { return S.textSize === 'large' ? 'كبير' : 'عادي'; }, change: function () { S.textSize = S.textSize === 'large' ? 'normal' : 'large'; applyTheme(); } },
     { icon: 'sparkle', label: 'تأثير الزجاج', get: function () { return { auto: 'تلقائي حسب الجهاز', on: 'مفعّل', off: 'مقفل (أسرع)' }[S.glass] || 'تلقائي'; }, change: function (d) { S.glass = cycle(['auto', 'on', 'off'], S.glass, d); applyTheme(); } },
     { icon: 'moon2', label: 'المظهر', get: function () { return S.theme === 'black' ? 'أسود (OLED)' : 'خلفية حية'; }, change: function () { S.theme = S.theme === 'black' ? 'live' : 'black'; applyTheme(); } },
+    { icon: 'info', label: 'موقع SASTV (الشرح والتحديثات)', action: function () { go('about'); } },
     { icon: 'globe', label: 'صور الخلفية', get: function () { return SCENE_NAMES[S.bgScene] || SCENE_NAMES.city; }, change: function (d) { S.bgScene = cycle(SCENES, S.bgScene || 'city', d); tick(); } },
     { icon: 'city', label: 'مدينة الخلفية', get: function () { return { auto: 'تلقائي: ' + (bgCity() === 'jeddah' ? 'جدة' : 'الرياض'), riyadh: 'الرياض', jeddah: 'جدة' }[S.bgCity]; }, change: function (d) { S.bgCity = cycle(['auto', 'riyadh', 'jeddah'], S.bgCity, d); tick(); } },
     { icon: 'image', label: 'صور حقيقية من الإنترنت', on: function () { return S.bgPhotos; }, change: function () { S.bgPhotos = !S.bgPhotos; tick(); } },
@@ -1519,7 +1545,7 @@
     { id: 'brand', icon: 'star', name: 'الاسم والترحيب', items: ['اسم الواجهة والشعار', 'شاشة الترحيب عند التشغيل', 'نغمة الدخول', 'فتح الواجهة تلقائياً عند تشغيل التلفزيون', 'معاينة شاشة الترحيب'] },
     { id: 'phone', icon: 'phone', name: 'الجوال والتحكم', items: ['التحكم من الجوال (الريموت والرسائل والرفع)', 'التحكم من الجوال', 'رمز ربط الجوال', 'الجوالات المرتبطة (اضغط لفك الربط)'] },
     { id: 'lock', icon: 'lock', name: 'القفل والأمان', items: ['وضع القفل', 'التطبيقات المسموحة وهو مقفل', 'رمز القفل', 'القفل الكامل'] },
-    { id: 'general', icon: 'sliders', name: 'عام', items: ['فريقك المفضل', 'أسعار الدولار والذهب', 'نظام الساعة', 'السكينة التلقائية بعد', 'نسخة احتياطية للإعدادات', 'تحديث التطبيق', 'تثبيت التحديثات تلقائياً', 'إعدادات التلفزيون', 'الإصدار'] }
+    { id: 'general', icon: 'sliders', name: 'عام', items: ['فريقك المفضل', 'أسعار الدولار والذهب', 'نظام الساعة', 'السكينة التلقائية بعد', 'موقع SASTV (الشرح والتحديثات)', 'نسخة احتياطية للإعدادات', 'تحديث التطبيق', 'تثبيت التحديثات تلقائياً', 'إعدادات التلفزيون', 'الإصدار'] }
   ];
   var setCat = 'prayer';
   function setIndex(label) { for (var i = 0; i < SETTINGS.length; i++) if (SETTINGS[i].label === label) return i; return -1; }
