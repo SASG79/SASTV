@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '1.8.0';
+  var VERSION = '1.9.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -10,12 +10,18 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   // ================================================================ الإعدادات
-  var DEF = { kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
+  var DEF = { eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
               screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, autoUpdate: true, bgAdhan: true, bgSound: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
               reciterServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' };
   var S = (function () { try { var s = JSON.parse(localStorage.getItem('sastv') || '{}'); for (var k in DEF) if (!(k in s)) s[k] = DEF[k]; return s; } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
   function save() { try { localStorage.setItem('sastv', JSON.stringify(S)); } catch (e) { } if (window.pushScheduleSoon) pushScheduleSoon(); if (window.pushBackupSoon) pushBackupSoon(); if (window.pushPrefsSoon) pushPrefsSoon(); applyTheme(); if (window.applyBrand) applyBrand(); }
-  function applyTheme() { document.body.classList.toggle('theme-black', S.theme === 'black'); }
+  function applyTheme() {
+    document.body.classList.toggle('theme-black', S.theme === 'black');
+    document.documentElement.classList.toggle('text-large', S.textSize === 'large');
+    // تأثير الزجاج يتقفل تلقائياً في الأجهزة الضعيفة (٤ أنوية أو أقل، أو أندرويد قديم)
+    var weak = (navigator.hardwareConcurrency || 2) <= 4 || /Android [4-7]\./.test(navigator.userAgent);
+    document.body.classList.toggle('lite', S.glass === 'off' || (S.glass === 'auto' && weak));
+  }
   applyTheme();
   var usage = (function () { try { return JSON.parse(localStorage.getItem('sastv_usage') || '{}'); } catch (e) { return {}; } })();
   function city() {
@@ -296,8 +302,15 @@
     return { p: list[0], at: computeDay(tomorrow).fajr };
   }
   var fired = {};
+  // راحة العين: من بعد العشاء بنص ساعة لين الفجر، الشاشة تخفت وتدفى
+  function applyEyeCare(now) {
+    var night = false;
+    if (S.eyeCare && times && times.isha && times.fajr) night = now >= new Date(times.isha.getTime() + 30 * 60000) || now < times.fajr;
+    document.body.classList.toggle('eye-night', night);
+  }
   function tick() {
     var now = new Date();
+    if (times && (now.getSeconds() === 0 || !document.body.dataset.eye)) { document.body.dataset.eye = '1'; applyEyeCare(now); }
     var key = now.toDateString() + S.city + S.method + S.asr;
     if (today !== key) {
       today = key; times = computeDay(now);
@@ -712,6 +725,7 @@
       adhan: BOOL, remind: BOOL, iqama: BOOL, h24: BOOL, bgAdhan: BOOL, bgSound: BOOL, kahf: BOOL, prices: BOOL, bgAnim: BOOL, bgPhotos: BOOL, autoUpdate: BOOL,
       video: ['full', 'banner'], salawat: [0, 30, 45, 60, 90], theme: ['live', 'black'], bgCity: ['auto', 'riyadh', 'jeddah'],
       team: FAV_TEAMS, screensaver: [0, 5, 10, 20, 30],
+      eyeCare: BOOL, textSize: ['normal', 'large'], glass: ['auto', 'on', 'off'],
       brand: { text: 20, min: 1 }, welcomeMsg: { text: 80, min: 0 }, welcome: BOOL, autostart: BOOL
     };
   }
@@ -1246,7 +1260,10 @@
     { icon: 'phone', label: 'أصوات الأذان والإقامة من جوالك', get: function () { var n = ['adhan', 'adhan_fajr', 'iqama'].filter(function (k) { return media[k]; }).length; return n ? n + ' مرفوع ✓' : 'الأصوات الافتراضية'; }, action: function () { go('upload'); } },
     { icon: 'mosque', label: 'معاينة شاشة الأذان', action: function () { var p = D.prayers[2]; triggerAdhan(p, new Date()); } },
 
-    { group: 'الخلفية', icon: 'moon2', label: 'المظهر', get: function () { return S.theme === 'black' ? 'أسود (OLED)' : 'خلفية حية'; }, change: function () { S.theme = S.theme === 'black' ? 'live' : 'black'; applyTheme(); } },
+    { group: 'الخلفية', icon: 'moon', label: 'راحة العين ليلاً', get: function () { return S.eyeCare ? 'تلقائي بعد العشاء' : 'مقفل'; }, change: function () { S.eyeCare = !S.eyeCare; applyEyeCare(new Date()); } },
+    { icon: 'sliders', label: 'حجم الخط', get: function () { return S.textSize === 'large' ? 'كبير' : 'عادي'; }, change: function () { S.textSize = S.textSize === 'large' ? 'normal' : 'large'; applyTheme(); } },
+    { icon: 'sparkle', label: 'تأثير الزجاج', get: function () { return { auto: 'تلقائي حسب الجهاز', on: 'مفعّل', off: 'مقفل (أسرع)' }[S.glass] || 'تلقائي'; }, change: function (d) { S.glass = cycle(['auto', 'on', 'off'], S.glass, d); applyTheme(); } },
+    { icon: 'moon2', label: 'المظهر', get: function () { return S.theme === 'black' ? 'أسود (OLED)' : 'خلفية حية'; }, change: function () { S.theme = S.theme === 'black' ? 'live' : 'black'; applyTheme(); } },
     { icon: 'city', label: 'مدينة الخلفية', get: function () { return { auto: 'تلقائي: ' + (bgCity() === 'jeddah' ? 'جدة' : 'الرياض'), riyadh: 'الرياض', jeddah: 'جدة' }[S.bgCity]; }, change: function (d) { S.bgCity = cycle(['auto', 'riyadh', 'jeddah'], S.bgCity, d); tick(); } },
     { icon: 'image', label: 'صور حقيقية من الإنترنت', on: function () { return S.bgPhotos; }, change: function () { S.bgPhotos = !S.bgPhotos; tick(); } },
     { icon: 'shuffle', label: 'صورة عشوائية ثانية', action: function () { Scene.nextPhoto(); toast('جاري تغيير الصورة…'); } },

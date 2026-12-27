@@ -1,0 +1,142 @@
+/* =====================================================================
+   SASTV 2.0 — تصميم مريح للعين
+   - خط عربي واضح من مسافة (IBM Plex Sans Arabic، مضمّن بدون إنترنت)
+   - تباين هادئ: أبيض دافئ بدل الأبيض الناصع، وذهبي أهدأ
+   - زجاج مضبّب فوق الخلفية بدل الألوان الصارخة
+   - التركيز بإطار ناعم ورفعة خفيفة
+   - راحة العين ليلاً: الشاشة تخفت وتدفى تلقائياً بعد العشاء لين الفجر
+   ===================================================================== */
+
+@font-face { font-family: 'Plex Ar'; font-weight: 400; font-display: swap; src: url(../fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Plex Ar'; font-weight: 500; font-display: swap; src: url(../fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Plex Ar'; font-weight: 700; font-display: swap; src: url(../fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Plex La'; font-weight: 400; font-display: swap; src: url(../fonts/ibm-plex-sans-arabic-latin-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Plex La'; font-weight: 500; font-display: swap; src: url(../fonts/ibm-plex-sans-arabic-latin-500-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Plex La'; font-weight: 700; font-display: swap; src: url(../fonts/ibm-plex-sans-arabic-latin-700-normal.woff2) format('woff2'); }
+
+:root {
+  --text: #ece8df;
+  --muted: #9aa5bb;
+  --gold: #dcb766;
+  --gold2: #ecd08f;
+  --glass: rgba(10, 17, 32, .56);
+  --glass-hi: rgba(26, 38, 62, .78);
+  --stroke: rgba(255, 255, 255, .08);
+  --stroke-hi: rgba(255, 255, 255, .2);
+  --r: 1.3rem;
+  --ring: rgba(255, 255, 255, .88);
+  --ease: cubic-bezier(.22, .8, .24, 1);
+  --font: 'Plex La', 'Plex Ar', 'Noto Kufi Arabic', 'Noto Sans Arabic', Tahoma, sans-serif;
+}
+html.text-large { font-size: calc(100vw / 86); }
+
+body { font-family: var(--font); letter-spacing: 0; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+.brand b, .cell, .welcome h1 { font-family: var(--font); }
+b, strong, h1, h2, h3 { font-weight: 700; }
+
+/* زجاج مضبّب للبطاقات (ولو الجهاز ما يدعمه، لون ثابت هادئ) */
+.tile, .pt, .next-card, .chip, .list, .surah, .cat, .card, .set, .radio, .city-res, .kiosk-app, .game, .player, .ticker span, .up-status span, .phone-msg {
+  background-color: rgba(12, 20, 36, .8);
+}
+@supports ((backdrop-filter: blur(4px)) or (-webkit-backdrop-filter: blur(4px))) {
+  .tile, .pt, .next-card, .chip, .list, .surah, .cat, .set, .radio, .city-res, .kiosk-app, .player, .ticker span {
+    background-color: var(--glass);
+    -webkit-backdrop-filter: blur(18px) saturate(1.15);
+    backdrop-filter: blur(18px) saturate(1.15);
+  }
+}
+
+/* غشاء أهدأ فوق الصور عشان الكتابة تنقرأ بدون إجهاد */
+#scene.has-photo .sc-shade { background: linear-gradient(180deg, rgba(5,9,18,.62) 0%, rgba(5,9,18,.28) 34%, rgba(5,9,18,.42) 66%, rgba(5,9,18,.88) 100%) !important; }
+.sc-photo { filter: saturate(.92); }
+
+/* التركيز: إطار أبيض ناعم ورفعة خفيفة، والذهبي للأيقونة بس */
+.f { transition: transform .22s var(--ease), box-shadow .22s var(--ease), background-color .22s, border-color .22s, opacity .22s; }
+.f.focus {
+  transform: scale(1.04);
+  box-shadow: 0 0 0 .16rem var(--ring), 0 1.1rem 2.6rem rgba(0, 0, 0, .5);
+}
+
+/* الشريط العلوي */
+.clock { font-size: 3.4rem; font-weight: 500; letter-spacing: -.02em; }
+.clock small { font-size: 1.1rem; font-weight: 400; }
+.dates { font-size: 1.02rem; color: var(--muted); }
+.brand b { font-size: 1.6rem; font-weight: 700; letter-spacing: .04em; }
+.chip { height: 2.3rem; border-color: var(--stroke); font-size: .95rem; color: var(--text); }
+.chip .icn { color: var(--gold); }
+.info-chip.focus { background: rgba(236, 232, 223, .95); color: #10182a; border-color: transparent; }
+.info-chip.focus .icn { color: #10182a; }
+
+/* الصلاة القادمة: بدون وهج ذهبي يزعج العين */
+.prayer-hero { gap: 1.2rem; }
+.next-card { background: linear-gradient(150deg, rgba(220, 183, 102, .2), rgba(10, 17, 32, .6) 62%); border: 1px solid rgba(220, 183, 102, .32); padding: 1.4rem 1.9rem; }
+.next-card .lbl { color: var(--gold2); font-weight: 500; font-size: 1rem; }
+.next-card .name { font-size: 2.7rem; font-weight: 700; }
+.next-card .count { color: var(--gold2); font-weight: 500; font-size: 2.3rem; letter-spacing: .02em; }
+.ptimes { gap: .75rem; }
+.pt { border: 1px solid var(--stroke); padding: 1rem .5rem; gap: .25rem; }
+.pt .n { font-size: 1rem; font-weight: 500; }
+.pt .t { font-size: 1.85rem; font-weight: 500; }
+.pt.next { background: rgba(220, 183, 102, .16) !important; border: 1px solid rgba(220, 183, 102, .65); color: var(--text); box-shadow: inset 0 -.25rem 0 var(--gold); }
+.pt.next .n { color: var(--gold2); }
+.pt.next .t { color: #fff6df; }
+.pt.past { opacity: .45; }
+
+/* بلاطات الأقسام */
+.tiles { gap: 1rem; }
+.tile { height: 9.4rem; border: 1px solid var(--stroke); padding: 1.15rem 1.3rem; }
+.tile::after { background: linear-gradient(165deg, rgba(255, 255, 255, .05), transparent 40%); }
+.tile .ic { background: rgba(220, 183, 102, .1); color: var(--gold2); border-radius: 1rem; }
+.tile b { font-size: 1.32rem; font-weight: 700; }
+.tile small { font-size: .88rem; color: var(--muted); }
+.tile.focus { background-color: var(--glass-hi) !important; border-color: transparent; }
+.tile.focus .ic { background: var(--gold); color: #17110a; }
+.row-title { font-size: 1rem; font-weight: 500; color: var(--muted); }
+
+/* التطبيقات */
+.app { border-radius: 1.1rem; border: 1px solid var(--stroke); }
+.app span { font-size: .88rem; font-weight: 500; }
+
+/* رؤوس الشاشات والأزرار */
+.head h1 { font-size: 2.05rem; font-weight: 700; }
+.head .sub { color: var(--muted); font-size: 1.02rem; }
+.hic { background: rgba(220, 183, 102, .12); color: var(--gold2); border-radius: 1.1rem; }
+.btn { border-radius: 1rem; font-weight: 500; }
+.btn.gold { background: var(--gold); color: #17110a; font-weight: 700; }
+.btn.focus { box-shadow: 0 0 0 .16rem var(--ring), 0 .8rem 2rem rgba(0, 0, 0, .45); }
+
+/* القرآن والقوائم */
+.list .it { font-weight: 500; }
+.list .it.sel { border-color: rgba(220, 183, 102, .55); color: var(--gold2); }
+.surah { border-color: var(--stroke); font-weight: 500; }
+.surah.focus { background-color: var(--glass-hi); }
+.surah i { background: rgba(220, 183, 102, .12); color: var(--gold2); }
+.player { border-color: var(--stroke); border-radius: 1.3rem; }
+
+/* الأذكار: خط نسخ أوضح ومسافات أريح */
+.dhikr-text { font-size: 2.4rem; line-height: 2; color: #f1ede4; background-color: rgba(10, 17, 32, .66); border-color: var(--stroke); }
+.cat { border-color: var(--stroke); }
+
+/* الإعدادات */
+.set { border-color: var(--stroke); }
+.set.focus { background-color: var(--glass-hi); }
+
+/* الحركة أهدأ */
+.screen.active { animation: fadein .35s var(--ease); }
+@keyframes fadein { from { opacity: 0; transform: translateY(.3rem); } to { opacity: 1; transform: none; } }
+
+/* ===== راحة العين ليلاً: تخفيت وتدفئة تلقائية بعد العشاء ===== */
+.eye-veil { position: fixed; inset: 0; pointer-events: none; z-index: 70; opacity: 0; transition: opacity 4s ease;
+  background: radial-gradient(ellipse at 50% 40%, rgba(255, 150, 60, .05), rgba(255, 120, 40, .1)), rgba(0, 0, 0, .18); mix-blend-mode: multiply; }
+body.eye-night .eye-veil { opacity: 1; }
+body.eye-night #scene { filter: brightness(.62) saturate(.8); transition: filter 4s ease; }
+body.eye-night { --text: #e4dccd; --muted: #8e98ab; --ring: rgba(240, 225, 195, .8); }
+body.eye-night .pt.next .t { color: #f3e4c4; }
+
+/* الأجهزة الضعيفة: بدون تضبيب عشان تبقى الحركة سلسة */
+body.lite .tile, body.lite .pt, body.lite .next-card, body.lite .chip, body.lite .list, body.lite .surah, body.lite .cat, body.lite .set, body.lite .radio, body.lite .city-res, body.lite .kiosk-app, body.lite .player, body.lite .ticker span { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(12, 20, 36, .82); }
+
+/* المظهر الأسود يبقى أسود صافي */
+body.theme-black .tile, body.theme-black .pt, body.theme-black .next-card, body.theme-black .chip { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(255, 255, 255, .045); }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
