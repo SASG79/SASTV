@@ -1,15 +1,25 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml" xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://sastv.i-qr.in/</loc>
     <lastmod>2026-12-27</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://sastv.i-qr.in/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sastv.i-qr.in/en/"/>
     <image:image><image:loc>https://sastv.i-qr.in/img/og-image.jpg</image:loc></image:image>
     <image:image><image:loc>https://sastv.i-qr.in/img/home.jpg</image:loc></image:image>
     <image:image><image:loc>https://sastv.i-qr.in/img/sakina.jpg</image:loc></image:image>
     <image:image><image:loc>https://sastv.i-qr.in/img/quran.jpg</image:loc></image:image>
     <image:image><image:loc>https://sastv.i-qr.in/img/adhkar.jpg</image:loc></image:image>
     <image:image><image:loc>https://sastv.i-qr.in/img/quiz.jpg</image:loc></image:image>
+  </url>
+  <url>
+    <loc>https://sastv.i-qr.in/en/</loc>
+    <lastmod>2026-12-27</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.9</priority>
+    <xhtml:link rel="alternate" hreflang="ar" href="https://sastv.i-qr.in/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://sastv.i-qr.in/en/"/>
   </url>
 </urlset>
