@@ -13,8 +13,8 @@ android {
         applicationId 'sa.sastv'
         minSdk 21          // Android 5.0 وأحدث
         targetSdk 34
-        versionCode 30
-        versionName '3.0.3'
+        versionCode 31
+        versionName '3.0.4'
     }
 
     // التوقيع: إذا وُجد مفتاحك (من أسرار GitHub) يُوقَّع الإصدار به
