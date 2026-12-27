@@ -5,10 +5,13 @@
   <a href="https://github.com/SASG79/SASTV/actions"><img src="https://img.shields.io/github/actions/workflow/status/SASG79/SASTV/build.yml?label=build" alt="حالة البناء"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3b82f6" alt="الرخصة GPL-3.0"></a>
   <img src="https://img.shields.io/badge/Android%20TV-5.0%2B-3fbf7f" alt="Android TV 5.0+">
+  <img src="https://img.shields.io/badge/%D8%A7%D9%84%D8%AD%D8%AC%D9%85-0.7MB-8b5cf6" alt="الحجم 0.7 ميقا">
   <img src="https://img.shields.io/badge/%D9%85%D8%AC%D8%A7%D9%86%D9%8A-%D8%A8%D8%AF%D9%88%D9%86%20%D8%A5%D8%B9%D9%84%D8%A7%D9%86%D8%A7%D8%AA-0a1220" alt="مجاني بدون إعلانات">
 </p>
 
 <p align="center"><img src="website/img/home.jpg" alt="الشاشة الرئيسية في SASTV" width="900"></p>
+
+> **جديد في 2.1:** أربعة أشكال للواجهة (الكلاسيكية، وأبل، والداكنة، والسينمائية)، والتطبيق صار أصغر ٣ مرات (0.7 ميقا)، وحماية أقوى. [سجل الإصدارات](CHANGELOG.md)
 
 **SASTV** واجهة عربية مجانية ومفتوحة المصدر لتلفزيونات **Android TV** و **Google TV**. فيها:
 - الأذان في وقته، حتى وأنتم في يوتيوب أو نتفليكس.
@@ -73,7 +76,8 @@
 | | |
 |:-:|:-:|
 | <img src="website/img/home.jpg" width="440"><br>**الرئيسية** | <img src="website/img/welcome.jpg" width="440"><br>**شاشة الترحيب** |
-| <img src="website/img/cinema.jpg" width="440"><br>**الواجهة السينمائية** في يوم ممطر | <img src="website/img/apple.jpg" width="440"><br>**بأسلوب أبل** |
+| <img src="website/img/cinema-day.jpg" width="440"><br>**الواجهة السينمائية** | <img src="website/img/apple.jpg" width="440"><br>**بأسلوب أبل** |
+| <img src="website/img/dark.jpg" width="440"><br>**الداكنة** في يوم غبار | <img src="website/img/apple-rain.jpg" width="440"><br>**الخلفية في يوم ممطر** |
 | <img src="website/img/quran.jpg" width="440"><br>**القرآن الكريم** | <img src="website/img/radios.jpg" width="440"><br>**إذاعات القرآن المباشرة** |
 | <img src="website/img/adhan.jpg" width="440"><br>**شاشة الأذان** | <img src="website/img/adhkar.jpg" width="440"><br>**عدّاد الأذكار** |
 | <img src="website/img/games.jpg" width="440"><br>**ألعاب العائلة** | <img src="website/img/quiz.jpg" width="440"><br>**مسابقة العائلة** |
