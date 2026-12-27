@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '3.0.5';
+  var VERSION = '3.1.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -205,7 +205,26 @@
     var k = KEYMAP[ev.key] || CODEMAP[ev.keyCode];
     if (!k) return;
     ev.preventDefault();
+    // ضغط مطوّل على تطبيق: نفتح قائمة (تثبيت / حذف) بدل ما نشغّله
+    if (k === 'ok' && focused && focused._app && !$('adhan').classList.contains('show')) {
+      if (ev.repeat || okHold) return;
+      var tgt = focused;
+      okHold = { el: tgt, t: setTimeout(function () { if (okHold && okHold.el === tgt) { okHold.long = true; openAppMenu(tgt._app); } }, 650) };
+      return;
+    }
     handleKey(k);
+  });
+  var okHold = null;
+  document.addEventListener('keyup', function (ev) {
+    var k = KEYMAP[ev.key] || CODEMAP[ev.keyCode];
+    if (k !== 'ok' || !okHold) return;
+    var h = okHold; okHold = null; clearTimeout(h.t);
+    if (!h.long && focused === h.el) handleKey('ok');
+  });
+  // بالماوس أو اللمس: الضغط المطوّل يفتح نفس القائمة
+  document.addEventListener('contextmenu', function (ev) {
+    var t = ev.target.closest && ev.target.closest('.app');
+    if (t && t._app) { ev.preventDefault(); setFocus(t); openAppMenu(t._app); }
   });
   document.addEventListener('mousemove', function () { document.body.classList.add('mouse'); lastInput = Date.now(); });
   document.addEventListener('click', function (ev) {
@@ -668,6 +687,7 @@
     }
     if ((S.pinned || []).indexOf(a.pkg) >= 0) { t.classList.add('pinned'); t.appendChild(el('i', 'pin', '📌')); }
     t._act = function () { launchApp(a); };
+    if (!a.demo) t._app = a;
     return t;
   }
   function launchApp(a) {
@@ -1856,6 +1876,40 @@
     });
   }
   hooks.pinpick = { enter: renderPinPick };
+
+  // ================================================================ قائمة التطبيق (ضغط مطوّل)
+  var menuApp = null;
+  function openAppMenu(a) {
+    if (!a || a.demo) return;
+    menuApp = a;
+    if (current === 'appmenu') renderAppMenu(); else go('appmenu');
+  }
+  function renderAppMenu() {
+    var a = menuApp; if (!a) return;
+    var ic = $('amIcon'); ic.style.visibility = ''; ic.onerror = function () { ic.style.visibility = 'hidden'; };
+    ic.src = '/api/icon?pkg=' + encodeURIComponent(a.pkg);
+    $('amName').textContent = a.label;
+    var box = $('amList'); box.innerHTML = '';
+    function item(cls, ic, txt, fn, first) {
+      var b = el('div', 'am-btn f ' + cls, '<span class="am-ic">' + ic + '</span><b>' + txt + '</b>');
+      if (first) b.setAttribute('data-first', '1');
+      b._act = fn; box.appendChild(b);
+    }
+    var pinned = (S.pinned || []).indexOf(a.pkg) >= 0;
+    item('', '▶', 'تشغيل التطبيق', function () { back(); launchApp(a); });
+    item('', '📌', pinned ? 'إزالة من الصفحة الأولى' : 'تثبيت في الصفحة الأولى', function () {
+      var now = togglePin(a.pkg); back();
+      toast(now ? '📌 انثبّت «' + a.label + '» في الصفحة الأولى' : 'انشال «' + a.label + '» من الصفحة الأولى');
+    }, true);
+    if (!S.kiosk) item('danger', '🗑', 'حذف التطبيق من التلفزيون', function () {
+      api('/api/uninstall?pkg=' + encodeURIComponent(a.pkg), {}).then(function (r) {
+        back();
+        toast(r.ok ? 'أكّد الحذف من النافذة اللي طلعت بالريموت' : 'هذا التطبيق ما ينحذف (تطبيق نظام)');
+      }).catch(function () { back(); toast('تعذر فتح نافذة الحذف'); });
+    });
+    item('', '✕', 'إلغاء', function () { back(); });
+  }
+  hooks.appmenu = { enter: renderAppMenu };
 
   // ================================================================ أحاديث مختارة في الصفحة الأولى
   var HADITH = [

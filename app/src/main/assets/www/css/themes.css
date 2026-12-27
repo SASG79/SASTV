@@ -276,3 +276,19 @@ body.ui-apple .hadith { background: rgba(255,255,255,.14); }
 
 /* سطر الإعدادات المختار ما يكبر، عشان القيم تبقى تحت بعض */
 html body .set.f.focus { transform: none; }
+
+/* قائمة التطبيق بالضغط المطوّل */
+#appmenu.active { display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.55); -webkit-backdrop-filter: blur(.6rem); backdrop-filter: blur(.6rem); }
+.am-card { width: 34rem; max-width: 90vw; background: rgba(20,24,34,.94); border: 1px solid var(--stroke, rgba(255,255,255,.12)); border-radius: 1.6rem; padding: 1.8rem; box-shadow: 0 2rem 4rem rgba(0,0,0,.6); }
+.am-head { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.2rem; }
+.am-head img { width: 5.6rem; height: 3.4rem; object-fit: contain; border-radius: .7rem; background: rgba(255,255,255,.06); }
+.am-head b { font-size: 1.6rem; color: #fff; }
+.am-list { display: flex; flex-direction: column; gap: .6rem; }
+.am-btn { display: flex; align-items: center; gap: .9rem; padding: .85rem 1.1rem; border-radius: 1rem; background: rgba(255,255,255,.06); font-size: 1.25rem; color: #fff; }
+.am-btn .am-ic { width: 2rem; text-align: center; }
+.am-btn.focus { background: var(--gold); color: var(--on-acc); transform: none !important; }
+.am-btn.danger b { color: #ff8a80; }
+.am-btn.danger.focus { background: #c62828; }
+.am-btn.danger.focus b { color: #fff; }
+.am-hint { display: block; margin-top: 1rem; color: rgba(255,255,255,.55); font-size: .9rem; text-align: center; }
+html body.ui-apple .am-btn.focus, html body.ui-apple .am-btn.focus * { color: #111 !important; }
