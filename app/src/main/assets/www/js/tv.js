@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '3.2.0';
+  var VERSION = '3.2.1';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -160,11 +160,13 @@
       if (e === focused) return;
       var q = e.getBoundingClientRect(), ex = q.left + q.width / 2, ey = q.top + q.height / 2;
       var dx = ex - cx, dy = ey - cy, primary, secondary;
-      if (dir === 'left') { if (q.right > r.left + 2 && dx > -4) return; primary = -dx; secondary = Math.abs(dy); }
-      else if (dir === 'right') { if (q.left < r.right - 2 && dx < 4) return; primary = dx; secondary = Math.abs(dy); }
-      else if (dir === 'up') { if (q.bottom > r.top + 2 && dy > -4) return; primary = -dy; secondary = Math.abs(dx); }
-      else { if (q.top < r.bottom - 2 && dy < 4) return; primary = dy; secondary = Math.abs(dx); }
-      var score = primary + secondary * 3;
+      // البعد الجانبي يُحسب بين حواف العنصرين (صفر لو متداخلين)، عشان العناصر العريضة مثل شريط الحديث تنوصل
+      var gapX = Math.max(0, q.left - r.right, r.left - q.right), gapY = Math.max(0, q.top - r.bottom, r.top - q.bottom);
+      if (dir === 'left') { if (q.right > r.left + 2 && dx > -4) return; primary = -dx; secondary = gapY * 3 + Math.abs(dy) * 0.3; }
+      else if (dir === 'right') { if (q.left < r.right - 2 && dx < 4) return; primary = dx; secondary = gapY * 3 + Math.abs(dy) * 0.3; }
+      else if (dir === 'up') { if (q.bottom > r.top + 2 && dy > -4) return; primary = -dy; secondary = gapX * 3 + Math.abs(dx) * 0.3; }
+      else { if (q.top < r.bottom - 2 && dy < 4) return; primary = dy; secondary = gapX * 3 + Math.abs(dx) * 0.3; }
+      var score = primary + secondary;
       if (score < bestScore) { bestScore = score; best = e; }
     });
     if (best) setFocus(best);
