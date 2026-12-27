@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '2.8.0';
+  var VERSION = '2.9.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -246,7 +246,7 @@
       net.url = 'http://' + net.ip + ':' + (info.port || 8080) + '/p';
       showPhoneLink();
       loadPairCode();
-      setInterval(pollEvents, 250);
+      pollLoop();
       publish();
       loadMedia();
       checkSetup(); loadKiosk();
@@ -261,12 +261,24 @@
     try { var qr = qrcode(0, 'M'); qr.addData(text); qr.make(); box.innerHTML = qr.createImgTag(6, 2); } catch (e) { box.textContent = ''; }
   }
   var polling = false;
-  function pollEvents() {
-    if (polling) return; polling = true;
+  // سرعة السؤال عن أوامر الجوال تتغير: سريع (ربع ثانية) لما فيه جوال يستخدم الريموت أو لعبة،
+  // ومتوسط لما الجوالات هادية، وبطيء لما SASTV بالخلفية. يخفف المعالج والكهرباء على الأجهزة الضعيفة
+  var lastPhoneEvent = 0;
+  function pollEvents(done) {
+    if (polling) { if (done) done(); return; }
+    polling = true;
     api('/api/events').then(function (list) {
       polling = false;
+      if (list.length) lastPhoneEvent = Date.now();
       list.forEach(function (raw) { try { onEvent(JSON.parse(raw)); } catch (e) { } });
-    }).catch(function () { polling = false; });
+      if (done) done();
+    }).catch(function () { polling = false; if (done) done(); });
+  }
+  function pollLoop() {
+    pollEvents(function () {
+      var active = Date.now() - lastPhoneEvent < 120000 || GAME_SCREENS.indexOf(current) >= 0;
+      setTimeout(pollLoop, inBackground ? 1500 : active ? 250 : 700);
+    });
   }
   function onEvent(ev) {
     if (!ev || !ev.type) return;

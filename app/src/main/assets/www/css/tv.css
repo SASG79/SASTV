@@ -15,6 +15,8 @@
 }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 html { font-size: calc(100vw / 96); } /* 1rem = 20px على شاشة 1920 */
+/* المقاس يتبع الأصغر من العرض والارتفاع: يركب على 16:9 و21:9 والشاشات اللي تخفي جزء من الأسفل */
+html { font-size: min(calc(100vw / 96), calc(100vh / 54)); }
 body {
   background: radial-gradient(ellipse at 80% -10%, #1d2f52 0%, var(--bg) 55%) fixed, var(--bg);
   color: var(--text);
@@ -477,3 +479,6 @@ body.theme-black .game, body.theme-black .tile { box-shadow: none; }
 .kiosk-app.on .ck { color: #7ee2a8; font-weight: 700; }
 .kiosk-app.focus { background: var(--glass-hi); }
 .apps-empty { color: var(--muted); font-size: 1.05rem; padding: 1.2rem .4rem; }
+/* الألعاب: مسابقة العائلة بخانتين عشان الشبكة تكتمل (٨ خانات بدل ٧ وفراغ) */
+.games .g-quiz { grid-column: span 2; }
+.games .g-quiz b { font-size: 1.6rem; }

@@ -8,6 +8,8 @@
 /* صفحة مستقلة تماماً: ما تعتمد على ملفات الواجهة الرئيسية عشان تشتغل حتى لو فيها خلل */
 @font-face { font-family: 'Plex Ar'; src: url(fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2) format('woff2'); font-weight: 400 700; }
 * { box-sizing: border-box; }
+/* المقاس يتبع الشاشة: 1rem = 16px على 1920×1080، ويصغر أو يكبر مع أي مقاس */
+html { font-size: calc(100vw / 120); font-size: min(calc(100vw / 120), calc(100vh / 67.5)); }
 html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at 50% 0%, #1b2d52, #0a1220 70%); color: #f3efe4; font-family: 'Plex Ar', Tahoma, sans-serif; overflow: hidden; }
 body { display: flex; flex-direction: column; padding: 2.4rem 3.4rem; gap: 1.4rem; font-size: 1.15rem; }
 .top { display: flex; justify-content: space-between; align-items: flex-start; }
