@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '2.9.2';
+  var VERSION = '2.9.3';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -423,6 +423,12 @@
       o.connect(g); bus(g); o.start(t0 + n[1]); o.stop(t0 + n[1] + 2.3);
     });
   }
+  // بعد ما تخلص النغمة نوقف محرك الصوت، عشان ما يبقى مفتوح بالخلفية
+  var introSleep = 0;
+  function introDone(ms) {
+    clearTimeout(introSleep);
+    introSleep = setTimeout(function () { try { if (introCtx && introCtx.state === 'running' && introCtx.suspend) introCtx.suspend(); } catch (e) { } }, ms);
+  }
   function playIntro(kind) {
     if (!kind || kind === 'off') return;
     if (kind === 'cine') {
@@ -430,7 +436,7 @@
         var AC0 = window.AudioContext || window.webkitAudioContext; if (!AC0) return;
         introCtx = introCtx || new AC0();
         if (introCtx.state === 'suspended' && introCtx.resume) introCtx.resume();
-        playCinematic(introCtx);
+        playCinematic(introCtx); introDone(8000);
       } catch (e) { }
       return;
     }
@@ -439,6 +445,7 @@
       var ctx = introCtx = introCtx || new AC();
       if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
       var t0 = ctx.currentTime + 0.06, end = kind === 'bell' ? 3.2 : 4.2;
+      introDone((end + 2.5) * 1000);
       var master = ctx.createGain(); master.gain.setValueAtTime(0.0001, t0);
       master.gain.exponentialRampToValueAtTime(0.55, t0 + 0.08); master.gain.setValueAtTime(0.55, t0 + end - 1.2); master.gain.exponentialRampToValueAtTime(0.0001, t0 + end);
       master.connect(ctx.destination);
