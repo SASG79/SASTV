@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0b1220">
-<title>SASTV — التحكم</title>
+<title>SASTV — لوحة التحكم</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   body { background: #0b1220; color: #f3f1ea; font-family: system-ui, 'Noto Kufi Arabic', Tahoma, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
@@ -43,8 +43,8 @@
   .timer { text-align: center; font-size: 15px; color: #9aa6bd; }
   .hidden { display: none !important; }
   /* التبويبات */
-  .tabs { display: flex; gap: 6px; padding: 10px 14px 0; overflow-x: auto; }
-  .tabs button { flex: 0 0 auto; white-space: nowrap; background: rgba(255,255,255,.06); color: #9aa6bd; font-size: 14px; padding: 10px 6px; border-radius: 12px; border: 1px solid transparent; }
+  .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 10px 14px 0; }
+  .tabs button { white-space: nowrap; background: rgba(255,255,255,.06); color: #9aa6bd; font-size: 14px; padding: 10px 6px; border-radius: 12px; border: 1px solid transparent; }
   .tabs button.on { background: rgba(232,190,94,.14); color: #f6d98f; border-color: rgba(232,190,94,.4); font-weight: 700; }
   .item { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.07); }
   .item:first-of-type { border-top: 0; }
@@ -61,14 +61,34 @@
   .thumbs button { position: absolute; top: 4px; left: 4px; background: rgba(0,0,0,.65); color: #fff; width: 28px; height: 28px; border-radius: 50%; font-size: 14px; }
   .res { width: 100%; text-align: right; background: rgba(255,255,255,.06); color: #f3f1ea; padding: 12px 14px; border-radius: 12px; margin-top: 8px; font-size: 16px; }
   .res small { display: block; color: #9aa6bd; font-size: 13px; }
-  .pad { position: relative; width: 100%; aspect-ratio: 16/9; background: #0b1220; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; touch-action: none; overflow: hidden; margin-top: 10px; }
-  .pad canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .pad .hint { position: absolute; inset: 0; display: grid; place-items: center; color: #5d6a82; font-size: 15px; pointer-events: none; }
+  .sketch { position: relative; width: 100%; aspect-ratio: 16/9; background: #0b1220; border: 1px solid rgba(255,255,255,.14); border-radius: 14px; touch-action: none; overflow: hidden; margin-top: 10px; }
+  .sketch canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+  .sketch .hint { position: absolute; inset: 0; display: grid; place-items: center; color: #5d6a82; font-size: 15px; pointer-events: none; }
   .colors { display: flex; gap: 10px; margin-top: 12px; align-items: center; }
   .colors button { width: 34px; height: 34px; border-radius: 50%; border: 3px solid transparent; padding: 0; }
   .colors button.on { border-color: #fff; }
   .colors .mini { width: auto; height: auto; border-radius: 10px; margin-inline-start: auto; }
   textarea { width: 100%; min-height: 90px; background: rgba(255,255,255,.07); color: #f3f1ea; border: 1px solid rgba(255,255,255,.14); border-radius: 12px; padding: 12px; font: inherit; font-size: 18px; resize: none; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .grid3 button, .grid2 button { background: rgba(255,255,255,.08); color: #f3f1ea; font-size: 15px; padding: 14px 6px; border-radius: 14px; }
+  .grid3 button:active, .grid2 button:active { background: #e8be5e; color: #1a1406; }
+  .grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+  .grid3 .red, .grid2 .red { background: rgba(229,83,75,.2); color: #ffb3ad; }
+  .set { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 0; border-top: 1px solid rgba(255,255,255,.07); }
+  .set:first-of-type { border-top: 0; }
+  .set label { font-size: 15px; flex: 1; }
+  .set select { background: #0b1220; color: #f3f1ea; border: 1px solid rgba(255,255,255,.16); border-radius: 10px; padding: 9px 10px; font: inherit; font-size: 15px; max-width: 58%; }
+  .tog { width: 54px; height: 30px; border-radius: 15px; background: rgba(255,255,255,.14); position: relative; flex: none; }
+  .tog::after { content: ''; position: absolute; top: 3px; right: 3px; width: 24px; height: 24px; border-radius: 50%; background: #9aa6bd; transition: .2s; }
+  .tog.on { background: #2f9e6b; }
+  .tog.on::after { right: 27px; background: #fff; }
+  .times { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+  .times div { background: rgba(255,255,255,.06); border-radius: 10px; padding: 8px 4px; text-align: center; font-size: 13px; color: #9aa6bd; }
+  .times b { display: block; color: #f3f1ea; font-size: 16px; }
+  .app { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px solid rgba(255,255,255,.07); }
+  .app:first-child { border-top: 0; }
+  .app img { width: 40px; height: 40px; border-radius: 10px; background: #1b2436; object-fit: contain; }
+  .app b { flex: 1; font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .note { font-size: 13px; color: #9aa6bd; line-height: 1.7; margin-top: 8px; }
 </style>
 </head>
@@ -78,9 +98,10 @@
   <span class="me" id="me"></span>
 </header>
 <nav class="tabs hidden" id="tabs">
-  <button data-tab="remote" class="on">🎮 الريموت</button>
+  <button data-tab="remote" class="on">🎛️ الريموت</button>
   <button data-tab="msg">💌 رسالة</button>
-  <button data-tab="city">📍 مدينتي</button>
+  <button data-tab="settings">⚙️ الإعدادات</button>
+  <button data-tab="apps">📱 التطبيقات</button>
   <button data-tab="media">🔊 أصوات وصور</button>
   <button data-tab="backup">💾 نسخة</button>
 </nav>
@@ -131,8 +152,24 @@
       '<button data-k="right">▶</button><button class="ok" data-k="ok">OK</button><button data-k="left">◀</button>' +
       '<span></span><button data-k="down">▼</button><span></span></div>' +
       '<div class="row"><button data-k="back">↩ رجوع</button><button data-k="home">🏠 الرئيسية</button><button data-k="playpause">⏯ تشغيل</button></div>' +
+      '<div class="card"><h2>🔊 صوت التلفزيون</h2><div class="grid3"><button data-v="down">🔉 أخفض</button><button data-v="mute">🔇 كتم</button><button data-v="up">🔊 أعلى</button></div>' +
+      '<div class="grid2"><button class="red" data-x="stopAudio">⏹ إيقاف التلاوة والأذان</button><button data-x="testAdhan">🕌 تجربة الأذان</button></div></div>' +
+      '<div class="card"><h2>⚡ افتح على التلفزيون</h2><div class="grid3">' +
+      '<button data-o="home">🏠 SASTV</button><button data-o="quran">📖 القرآن</button><button data-o="adhkar">🌿 الأذكار</button>' +
+      '<button data-o="games">🎮 الألعاب</button><button data-o="sakina">🌙 السكينة</button><button data-o="settings">⚙️ الإعدادات</button>' +
+      '<button data-p="com.google.android.youtube.tv">▶️ يوتيوب</button><button data-p="com.netflix.ninja">🎬 نتفليكس</button><button data-p="settings">🛠️ إعدادات الجهاز</button></div></div>' +
       '<p class="muted center">لما يفتح المضيف <b>مسابقة العائلة</b> تظهر الإجابات هنا تلقائياً.</p>';
     [].forEach.call(main.querySelectorAll('[data-k]'), function (b) { b.onclick = function () { key(b.getAttribute('data-k')); }; });
+    [].forEach.call(main.querySelectorAll('[data-v]'), function (b) { b.onclick = function () { buzz(); fetch('/api/volume?d=' + b.getAttribute('data-v'), { method: 'POST' }).catch(function () { }); }; });
+    [].forEach.call(main.querySelectorAll('[data-x]'), function (b) { b.onclick = function () { buzz(); send({ type: b.getAttribute('data-x') }); }; });
+    [].forEach.call(main.querySelectorAll('[data-o]'), function (b) { b.onclick = function () { buzz(); fetch('/api/front?screen=' + b.getAttribute('data-o'), { method: 'POST' }).catch(function () { }); }; });
+    [].forEach.call(main.querySelectorAll('[data-p]'), function (b) {
+      b.onclick = function () {
+        buzz();
+        fetch('/api/launch?pkg=' + encodeURIComponent(b.getAttribute('data-p')), { method: 'POST' }).then(function (r) { return r.json(); })
+          .then(function (j) { if (!j.ok) toastP('التطبيق مو مثبت على التلفزيون'); }).catch(function () { });
+      };
+    });
   }
 
   function showQuiz(q) {
@@ -179,7 +216,8 @@
 
   // ------------------------------------------------ التبويبات
   var tab = (location.hash || '').slice(1) || 'remote';
-  if (['remote', 'msg', 'city', 'media', 'backup'].indexOf(tab) < 0) tab = 'remote';
+  if (tab === 'city') tab = 'settings';
+  if (['remote', 'msg', 'settings', 'city', 'apps', 'media', 'backup'].indexOf(tab) < 0) tab = 'remote';
   var tabsEl = document.getElementById('tabs');
   [].forEach.call(tabsEl.querySelectorAll('button'), function (b) {
     b.onclick = function () { tab = b.getAttribute('data-tab'); view = ''; render(); };
@@ -298,7 +336,7 @@
     main.innerHTML = '<div class="card"><h2>✍️ اكتب رسالة</h2><p class="muted">تطلع في نص التلفزيون ٢٠ ثانية، حتى لو كانوا يشوفون تطبيق ثاني.</p>' +
       '<textarea id="mt" maxlength="200" placeholder="مثال: الغدا جاهز 🍽️"></textarea><button class="gold" id="ms">أرسل للتلفزيون</button><p class="note" id="mm"></p></div>' +
       '<div class="card"><h2>🎨 ارسم بإصبعك</h2><p class="muted">الرسم يطلع على الشاشة وأنت ترسم، ويختفي بعد ١٥ ثانية من آخر خط.</p>' +
-      '<div class="pad" id="pad"><canvas id="pc"></canvas><div class="hint" id="ph">ارسم هنا</div></div>' +
+      '<div class="sketch" id="pad"><canvas id="pc"></canvas><div class="hint" id="ph">ارسم هنا</div></div>' +
       '<div class="colors" id="cols"></div></div>';
     var mt = document.getElementById('mt'), mm = document.getElementById('mm');
     document.getElementById('ms').onclick = function () {
@@ -354,6 +392,109 @@
     pc.addEventListener('mousedown', start); pc.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
   }
 
+  // ------------------------------------------------ تنبيه صغير في الجوال
+  function toastP(t) {
+    var d = document.getElementById('ptoast');
+    if (!d) { d = document.createElement('div'); d.id = 'ptoast'; d.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f3d2e;color:#fff;border:1px solid #2f9e6b;padding:9px 18px;border-radius:20px;font-size:14px;z-index:99;transition:opacity .25s;max-width:90vw;text-align:center'; document.body.appendChild(d); }
+    d.textContent = t; d.style.opacity = 1; clearTimeout(d._t); d._t = setTimeout(function () { d.style.opacity = 0; }, 2200);
+  }
+
+  // ------------------------------------------------ إعدادات التلفزيون من الجوال
+  var SETS = [
+    { h: '🕌 الصلاة والأذان' },
+    { k: 'city', l: 'المدينة', opts: function (L) { return L.cities; } },
+    { k: 'method', l: 'طريقة الحساب', opts: function (L) { return L.methods; } },
+    { k: 'asr', l: 'حساب العصر', opts: function () { return [{ id: 1, name: 'الجمهور' }, { id: 2, name: 'الحنفي' }]; } },
+    { k: 'adhan', l: 'صوت الأذان في الواجهة' },
+    { k: 'bgAdhan', l: 'الأذان فوق التطبيقات' },
+    { k: 'bgSound', l: 'صوت الأذان فوق التطبيقات' },
+    { k: 'video', l: 'الأذان وفيه فيديو شغّال', opts: function () { return [{ id: 'full', name: 'أذان كامل' }, { id: 'banner', name: 'تنبيه بدون صوت' }]; } },
+    { k: 'remind', l: 'تنبيه قبل الأذان بـ١٠ دقائق' },
+    { k: 'iqama', l: 'عدّاد وتنبيه الإقامة' },
+    { h: '🌿 التذكير' },
+    { k: 'salawat', l: 'سطر «صلّ على النبي ﷺ»', opts: function () { return [0, 30, 45, 60, 90].map(function (m) { return { id: m, name: m ? 'كل ' + m + ' دقيقة' : 'مقفل' }; }); } },
+    { k: 'kahf', l: 'تذكير الكهف يوم الجمعة' },
+    { h: '🎨 الشكل' },
+    { k: 'theme', l: 'المظهر', opts: function () { return [{ id: 'live', name: 'خلفية حية' }, { id: 'black', name: 'أسود (OLED)' }]; } },
+    { k: 'bgCity', l: 'مدينة الخلفية', opts: function () { return [{ id: 'auto', name: 'تلقائي' }, { id: 'riyadh', name: 'الرياض' }, { id: 'jeddah', name: 'جدة' }]; } },
+    { k: 'bgAnim', l: 'حركة الخلفية' },
+    { k: 'bgPhotos', l: 'صور حقيقية للخلفية' },
+    { k: 'h24', l: 'نظام ٢٤ ساعة' },
+    { k: 'screensaver', l: 'السكينة التلقائية بعد', opts: function () { return [0, 5, 10, 20, 30].map(function (m) { return { id: m, name: m ? m + ' دقيقة' : 'إيقاف' }; }); } },
+    { h: '⚽ شريط المعلومات' },
+    { k: 'team', l: 'فريقك المفضل', opts: function (L) { return L.teams; } },
+    { k: 'prices', l: 'الدولار والذهب' },
+    { h: '⚙️ عام' },
+    { k: 'autoUpdate', l: 'التحديث التلقائي' }
+  ];
+  var tvSettings = null, settingsTimer = null;
+  function loadSettings(cb) {
+    fetch('/api/backup', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (b) { tvSettings = b; cb(b); }).catch(function () { cb(null); });
+  }
+  function showSettings(force) {
+    if (view === 'settings' && !force) return;
+    view = 'settings';
+    loadSettings(function (b) {
+      if (view !== 'settings') return;
+      if (!b || !b.settings) { main.innerHTML = '<div class="card"><p class="muted">افتح SASTV على التلفزيون أول، وبعدها ارجع هنا.</p></div>'; return; }
+      var S = b.settings, L = b.labels || { cities: [], methods: [], teams: [] };
+      var h = '';
+      if (L.times && L.times.length) h += '<div class="card"><h2>📅 مواقيت اليوم' + (L.next ? ' • القادمة: ' + esc(L.next) : '') + '</h2><div class="times">' + L.times.map(function (t) { return '<div>' + esc(t.name) + '<b>' + esc(t.t) + '</b></div>'; }).join('') + '</div></div>';
+      var open = false;
+      SETS.forEach(function (r) {
+        if (r.h) { if (open) h += '</div>'; h += '<div class="card"><h2>' + r.h + '</h2>'; open = true; if (r.h.indexOf('الصلاة') >= 0) h += '<button class="mini" id="goCity" style="width:100%;margin-bottom:6px">🔍 ابحث عن أي مدينة في العالم</button>'; return; }
+        if (!(r.k in S)) return;
+        if (r.opts) {
+          var list = r.opts(L) || [];
+          h += '<div class="set"><label>' + r.l + '</label><select data-s="' + r.k + '" data-t="' + typeof S[r.k] + '">' + list.map(function (o) { return '<option value="' + esc(String(o.id)) + '"' + (String(o.id) === String(S[r.k]) ? ' selected' : '') + '>' + esc(o.name) + '</option>'; }).join('') + '</select></div>';
+        } else {
+          h += '<div class="set"><label>' + r.l + '</label><button class="tog' + (S[r.k] ? ' on' : '') + '" data-b="' + r.k + '" aria-label="' + r.l + '"></button></div>';
+        }
+      });
+      if (open) h += '</div>';
+      main.innerHTML = h;
+      document.getElementById('goCity').onclick = function () { tab = 'city'; view = ''; showCity(); };
+      [].forEach.call(main.querySelectorAll('[data-s]'), function (el) {
+        el.onchange = function () {
+          var v = el.value; if (el.getAttribute('data-t') === 'number') v = Number(v);
+          send({ type: 'set', key: el.getAttribute('data-s'), value: v }); buzz(); toastP('✓ تغيّر على التلفزيون');
+        };
+      });
+      [].forEach.call(main.querySelectorAll('[data-b]'), function (el) {
+        el.onclick = function () {
+          var on = !el.classList.contains('on'); el.classList.toggle('on', on);
+          send({ type: 'set', key: el.getAttribute('data-b'), value: on }); buzz(); toastP(on ? '✓ تشغيل' : '✓ إيقاف');
+        };
+      });
+    });
+  }
+
+  // ------------------------------------------------ تطبيقات التلفزيون
+  function showApps() {
+    if (view === 'apps') return;
+    view = 'apps';
+    main.innerHTML = '<div class="card"><p class="muted">جاري تحميل التطبيقات…</p></div>';
+    fetch('/api/apps', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (list) {
+      if (view !== 'apps') return;
+      list = (list || []).slice().sort(function (a, b) { return String(a.label).localeCompare(String(b.label), 'ar'); });
+      main.innerHTML = '<div class="card"><h2>📱 تطبيقات التلفزيون (' + list.length + ')</h2><p class="muted">«فتح» يشغّله على التلفزيون، و«حذف» يطلع نافذة تأكيد على التلفزيون نفسه.</p><div id="al">' +
+        list.map(function (a) {
+          return '<div class="app"><img src="/api/icon?pkg=' + encodeURIComponent(a.pkg) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><b>' + esc(a.label) + '</b>' +
+            '<button class="mini up" data-run="' + esc(a.pkg) + '">فتح</button><button class="mini del" data-rm="' + esc(a.pkg) + '" data-n="' + esc(a.label) + '">حذف</button></div>';
+        }).join('') + '</div></div>';
+      [].forEach.call(main.querySelectorAll('[data-run]'), function (b) {
+        b.onclick = function () { buzz(); fetch('/api/launch?pkg=' + encodeURIComponent(b.getAttribute('data-run')), { method: 'POST' }).then(function () { toastP('▶ يفتح على التلفزيون'); }); };
+      });
+      [].forEach.call(main.querySelectorAll('[data-rm]'), function (b) {
+        b.onclick = function () {
+          if (!confirm('تبي تحذف «' + b.getAttribute('data-n') + '»؟ بتطلع نافذة تأكيد على التلفزيون.')) return;
+          fetch('/api/uninstall?pkg=' + encodeURIComponent(b.getAttribute('data-rm')), { method: 'POST' }).then(function (r) { return r.json(); })
+            .then(function (j) { toastP(j.ok ? 'أكّد الحذف من الريموت على التلفزيون' : 'ما يمديني أحذف هذا التطبيق'); });
+        };
+      });
+    }).catch(function () { if (view === 'apps') main.innerHTML = '<div class="card"><p class="muted">تعذر جلب التطبيقات من التلفزيون.</p></div>'; });
+  }
+
   // ------------------------------------------------ النسخة الاحتياطية
   function showBackup() {
     if (view === 'backup') return;
@@ -399,6 +540,8 @@
     if (state && state.screen === 'quiz' && state.quiz) { setTabs(false); showQuiz(state.quiz); return; }
     setTabs(true);
     if (tab === 'msg') showMsg();
+    else if (tab === 'settings') showSettings();
+    else if (tab === 'apps') showApps();
     else if (tab === 'city') showCity();
     else if (tab === 'media') showMedia();
     else if (tab === 'backup') showBackup();

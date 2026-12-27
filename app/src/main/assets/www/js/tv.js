@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '1.5.0';
+  var VERSION = '1.6.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -221,6 +221,16 @@
       loadMedia(true);
     } else if (ev.type === 'setCity' && ev.city) {
       setCustomCity(ev.city);
+    } else if (ev.type === 'set' && typeof ev.key === 'string') {
+      remoteSet(ev.key, ev.value);
+    } else if (ev.type === 'open' && typeof ev.screen === 'string') {
+      if (['home', 'quran', 'adhkar', 'games', 'settings', 'apps', 'sakina', 'about'].indexOf(ev.screen) >= 0) go(ev.screen);
+    } else if (ev.type === 'testAdhan') {
+      triggerAdhan(D.prayers[ev.fajr ? 0 : 2], new Date());
+    } else if (ev.type === 'stopAudio') {
+      try { $('plStop')._act(); } catch (e) { }
+      try { var aa = $('adhanAudio'); aa.pause(); } catch (e) { }
+      if (current === 'adhan') closeAdhan();
     } else if (ev.type === 'key') {
       handleKey(String(ev.key));
     } else if (ev.type === 'answer' && hooks.quiz.answer) {
@@ -671,12 +681,45 @@
     prefsT = setTimeout(function () { api('/api/prefs', { phone: !!S.phone, video: S.video, salawat: +S.salawat || 0, kahf: !!S.kahf }).catch(function () { }); }, 800);
   };
 
+  // ================================================================ لوحة التحكم من الجوال: تغيير الإعدادات
+  var BOOL = 'bool';
+  function remoteOptions() {
+    return {
+      city: (S.customCity ? ['custom'] : []).concat(D.cities.map(function (c) { return c.id; })),
+      method: D.methods.map(function (m) { return m.id; }), asr: [1, 2],
+      adhan: BOOL, remind: BOOL, iqama: BOOL, h24: BOOL, bgAdhan: BOOL, bgSound: BOOL, kahf: BOOL, prices: BOOL, bgAnim: BOOL, bgPhotos: BOOL, autoUpdate: BOOL,
+      video: ['full', 'banner'], salawat: [0, 30, 45, 60, 90], theme: ['live', 'black'], bgCity: ['auto', 'riyadh', 'jeddah'],
+      team: FAV_TEAMS, screensaver: [0, 5, 10, 20, 30]
+    };
+  }
+  function remoteSet(k, v) {
+    var o = remoteOptions()[k];
+    if (!o) return;
+    if (o === BOOL ? typeof v !== 'boolean' : o.indexOf(v) < 0) return;
+    if (S[k] === v) return;
+    S[k] = v;
+    if (k === 'city' || k === 'method' || k === 'asr') refreshTimes();
+    if (k === 'team' || k === 'prices') { info.match = null; info.mAt = 0; renderTicker(); infoTick(); }
+    save(); tick();
+    if (current === 'settings') renderSettings();
+    toast('⚙️ تغيّر إعداد من الجوال');
+  }
+  function remoteLabels() {
+    return {
+      cities: (S.customCity ? [{ id: 'custom', name: S.customCity.name + ' (بحث)' }] : []).concat(D.cities.map(function (c) { return { id: c.id, name: c.name }; })),
+      methods: D.methods.map(function (m) { return { id: m.id, name: m.name }; }),
+      teams: FAV_TEAMS.map(function (t) { return { id: t, name: t ? teamAr(t) : 'بدون' }; }),
+      next: (function () { try { return times ? nextPrayer(new Date()).p.name : ''; } catch (e) { return ''; } })(),
+      times: D.prayers.map(function (p) { var d = times && times[p.key]; if (!d) return null; var f = fmt(d); return { name: p.name, t: f.t + (f.suf ? ' ' + f.suf : '') }; }).filter(Boolean)
+    };
+  }
+
   // ================================================================ النسخة الاحتياطية
   var backupT = null;
   window.pushBackupSoon = function () {
     if (!net.ok) return;
     clearTimeout(backupT);
-    backupT = setTimeout(function () { api('/api/backup', { app: 'SASTV', version: VERSION, at: Date.now(), settings: S, usage: usage }).catch(function () { }); }, 1200);
+    backupT = setTimeout(function () { api('/api/backup', { app: 'SASTV', version: VERSION, at: Date.now(), settings: S, usage: usage, labels: remoteLabels() }).catch(function () { }); }, 1200);
   };
   function restoreSettings(b) {
     var src = b.settings || b, n = 0;

@@ -250,7 +250,6 @@ public class LocalServer {
                     return;
                 }
                 case "/api/apps":
-                    if (!local) { forbidden(out); return; }
                     json(out, appsJson());
                     return;
                 case "/api/icon": {
@@ -314,9 +313,58 @@ public class LocalServer {
                     return;
                 }
                 case "/api/launch":
-                    if (!local) { forbidden(out); return; }
+                    // من التلفزيون نفسه أو من لوحة التحكم في الجوال
+                    if (!local && !method.equals("POST")) { forbidden(out); return; }
                     json(out, "{\"ok\":" + launch(q.get("pkg")) + "}");
                     return;
+                case "/api/uninstall": {
+                    // يفتح نافذة حذف التطبيق على التلفزيون، والحذف ما يتم إلا بموافقة من الريموت
+                    if (!method.equals("POST")) { forbidden(out); return; }
+                    String pkg = q.get("pkg");
+                    boolean ok = false;
+                    if (pkg != null && pkg.matches("[A-Za-z0-9_.]+") && !pkg.equals(ctx.getPackageName())) {
+                        try {
+                            Intent del = new Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:" + pkg));
+                            del.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            ctx.startActivity(del);
+                            ok = true;
+                        } catch (Exception ignored) { }
+                    }
+                    json(out, "{\"ok\":" + ok + "}");
+                    return;
+                }
+                case "/api/volume": {
+                    // صوت التلفزيون من الجوال: up / down / mute
+                    if (!method.equals("POST")) { forbidden(out); return; }
+                    android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+                    String d = q.get("d");
+                    int level = -1, max = -1;
+                    if (am != null) {
+                        int dir = "up".equals(d) ? android.media.AudioManager.ADJUST_RAISE
+                                : "down".equals(d) ? android.media.AudioManager.ADJUST_LOWER
+                                : android.media.AudioManager.ADJUST_TOGGLE_MUTE;
+                        try { am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC, dir, android.media.AudioManager.FLAG_SHOW_UI); } catch (Exception ignored) { }
+                        level = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);
+                        max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
+                    }
+                    json(out, "{\"ok\":true,\"level\":" + level + ",\"max\":" + max + "}");
+                    return;
+                }
+                case "/api/front": {
+                    // يرجّع واجهة SASTV للشاشة (لما يكونون في تطبيق ثاني) ويفتح الشاشة المطلوبة
+                    if (!method.equals("POST")) { forbidden(out); return; }
+                    String screen = q.get("screen");
+                    if (screen != null && screen.matches("[a-z]{2,16}")) pushEvent("{\"type\":\"open\",\"screen\":\"" + screen + "\"}");
+                    if (!MainActivity.isInFront()) {
+                        try {
+                            Intent home = new Intent(ctx, MainActivity.class);
+                            home.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                            ctx.startActivity(home);
+                        } catch (Exception ignored) { }
+                    }
+                    json(out, "{\"ok\":true}");
+                    return;
+                }
                 default:
                     send(out, 404, "text/plain", "not found".getBytes(UTF8));
                     return;
