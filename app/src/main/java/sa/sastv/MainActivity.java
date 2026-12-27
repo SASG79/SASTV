@@ -58,6 +58,12 @@ public class MainActivity extends Activity {
         if (i == null) return;
         String b64 = i.getStringExtra("setup64");
         if (b64 == null || b64.length() > 20000) return;
+        // إعدادات التجهيز تنقبل بس خلال ٣٠ دقيقة من تثبيت التطبيق (السكربت يثبّت ثم يرسلها)،
+        // عشان أي تطبيق ثاني على التلفزيون ما يقدر يغيّر الإعدادات أو يفعّل القفل
+        try {
+            long upd = getPackageManager().getPackageInfo(getPackageName(), 0).lastUpdateTime;
+            if (System.currentTimeMillis() - upd > 30L * 60 * 1000) return;
+        } catch (Exception e) { return; }
         try {
             String json = new String(android.util.Base64.decode(b64, android.util.Base64.DEFAULT), "UTF-8");
             new org.json.JSONObject(json);
@@ -97,9 +103,17 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setMediaPlaybackRequiresUserGesture(false);
-        s.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        s.setMixedContentMode(WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE);
         s.setCacheMode(WebSettings.LOAD_DEFAULT);
-        web.setWebViewClient(new WebViewClient());
+        s.setAllowFileAccess(false);
+        s.setAllowContentAccess(false);
+        s.setGeolocationEnabled(false);
+        web.setWebViewClient(new WebViewClient() {
+            // المتصفح ما يطلع من واجهة SASTV لأي موقع ثاني
+            @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
+                return url == null || !url.startsWith("http://127.0.0.1:" + LocalServer.PORT + "/");
+            }
+        });
         web.setWebChromeClient(new WebChromeClient());
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
@@ -109,7 +123,7 @@ public class MainActivity extends Activity {
         // ننتظر قليلاً حتى يجهز الخادم ثم نحمّل الواجهة
         web.postDelayed(new Runnable() {
             @Override public void run() {
-                web.loadUrl("http://127.0.0.1:" + LocalServer.PORT + "/index.html");
+                web.loadUrl("http://127.0.0.1:" + LocalServer.PORT + "/index.html#k=" + LocalServer.KEY);
                 web.requestFocus();
             }
         }, 300);

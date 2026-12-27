@@ -148,7 +148,7 @@
   }
 
   // ---------------------------------------------------------------- الصور الحقيقية
-  // ١) صورك داخل التطبيق: bg/riyadh-night-rain.jpg ← bg/riyadh-night.jpg ← bg/riyadh.jpg
+  // ١) صورك داخل التطبيق: bg/riyadh-night-rain.webp ← bg/riyadh-night.webp ← bg/riyadh.webp
   // ٢) صور حقيقية عشوائية من ويكيميديا كومنز (رخص حرة فقط، مع اسم المصوّر)
   // ٣) إذا ما فيه إنترنت: رسم المدينة
   var QUERIES = {
@@ -163,7 +163,8 @@
   var BAD = /(map|logo|flag|diagram|chart|plan|coat of arms|seal|svg|stamp|banknote|poster)/i;
   var onlinePhotos = true, photoTimer = 0, PHOTO_EVERY = 20 * 60000, userPhotos = [], userIdx = -1;
 
-  function strip(html) { var d = document.createElement('div'); d.innerHTML = html || ''; return (d.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 60); }
+  // DOMParser ينتج مستند خامل: الصور والسكربتات اللي داخل نص ويكيميديا ما تشتغل
+  function strip(html) { var t = ''; try { t = new DOMParser().parseFromString(String(html || ''), 'text/html').body.textContent || ''; } catch (e) { t = String(html || '').replace(/<[^>]*>/g, ''); } return t.replace(/\s+/g, ' ').trim().slice(0, 60); }
   function cacheGet(k) { try { var c = JSON.parse(localStorage.getItem('sastv_ph_' + k) || 'null'); return c && Date.now() - c.at < 7 * 864e5 ? c.list : null; } catch (e) { return null; } }
   function cacheSet(k, list) { try { localStorage.setItem('sastv_ph_' + k, JSON.stringify({ at: Date.now(), list: list })); } catch (e) { } }
 
@@ -222,10 +223,10 @@
     var ws = st.weather === 'storm' ? ['storm', 'rain'] : [st.weather], list = [];
     ws.forEach(function (w) {
       if (w === 'clear' || w === 'partly') return;
-      list.push({ src: 'bg/' + st.city + '-' + st.phase + '-' + w + '.jpg', baked: true });
-      if (st.phase !== 'night') list.push({ src: 'bg/' + st.city + '-day-' + w + '.jpg', baked: true });
+      list.push({ src: 'bg/' + st.city + '-' + st.phase + '-' + w + '.webp', baked: true });
+      if (st.phase !== 'night') list.push({ src: 'bg/' + st.city + '-day-' + w + '.webp', baked: true });
     });
-    list.push({ src: 'bg/' + st.city + '-' + st.phase + '.jpg' }, { src: 'bg/' + st.city + '.jpg' });
+    list.push({ src: 'bg/' + st.city + '-' + st.phase + '.webp' }, { src: 'bg/' + st.city + '.webp' });
     (function tryLocal() {
       var item = list.shift();
       if (!item) return online();

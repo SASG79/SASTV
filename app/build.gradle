@@ -13,8 +13,8 @@ android {
         applicationId 'sa.sastv'
         minSdk 21          // Android 5.0 وأحدث
         targetSdk 34
-        versionCode 12
-        versionName '2.0.0'
+        versionCode 13
+        versionName '2.1.0'
     }
 
     // التوقيع: إذا وُجد مفتاحك (من أسرار GitHub) يُوقَّع الإصدار به
@@ -32,9 +32,22 @@ android {
 
     buildTypes {
         release {
-            minifyEnabled false
+            // R8: يحذف الكود اللي ما يُستخدم ويصغّر التطبيق
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             signingConfig hasKeystore ? signingConfigs.sastv : signingConfigs.debug
         }
+    }
+
+    // ملفات نصية للمطورين ما يحتاجها الجهاز
+    androidResources {
+        ignoreAssetsPattern '!README.txt:!.*:!*~'
+    }
+
+    dependenciesInfo {
+        includeInApk false
+        includeInBundle false
     }
 
     compileOptions {

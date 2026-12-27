@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '2.0.0';
+  var VERSION = '2.1.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -409,7 +409,7 @@
   }
   function playAdhanSound(fajr) {
     var a = $('adhanAudio'), tried = [];
-    var srcs = fajr ? ['audio/adhan_fajr.mp3', 'audio/adhan.mp3', 'audio/chime.wav'] : ['audio/adhan.mp3', 'audio/chime.wav'];
+    var srcs = fajr ? ['audio/adhan_fajr.mp3', 'audio/adhan.mp3', 'audio/chime.mp3'] : ['audio/adhan.mp3', 'audio/chime.mp3'];
     if (media.adhan) srcs.unshift(media.adhan.url);
     if (fajr && media.adhan_fajr) srcs.unshift(media.adhan_fajr.url);
     function next() {

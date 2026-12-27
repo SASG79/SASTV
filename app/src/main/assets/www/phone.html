@@ -109,6 +109,8 @@
 <div class="status" id="status" style="padding:10px">جارٍ الاتصال بالتلفزيون…</div>
 
 <script>
+  // كل طلب للتلفزيون يرسل ترويسة X-SASTV: التلفزيون يرفض أي أمر بدونها (يحمي من المواقع الثانية)
+  (function () { var f = window.fetch; window.fetch = function (u, o) { if (typeof u === 'string' && u.charAt(0) === '/') { o = o || {}; var h = {}, s = o.headers || {}; for (var k in s) h[k] = s[k]; h['X-SASTV'] = '1'; var n = {}; for (var p in o) n[p] = o[p]; n.headers = h; return f.call(window, u, n); } return f.apply(window, arguments); }; })();
 (function () {
   var SHAPES = ['▲', '◆', '●', '■'];
   var main = document.getElementById('main');
@@ -273,6 +275,7 @@
     return new Promise(function (resolve) {
       var x = new XMLHttpRequest(), bar = row && row.querySelector('.bar i');
       x.open('POST', '/api/upload?kind=' + kind + '&name=' + encodeURIComponent(file.name));
+      x.setRequestHeader('X-SASTV', '1');
       x.upload.onprogress = function (e) { if (bar && e.lengthComputable) bar.style.width = (e.loaded / e.total * 100) + '%'; };
       x.onload = function () { var r = {}; try { r = JSON.parse(x.responseText); } catch (e) { } resolve(r); };
       x.onerror = function () { resolve({ ok: false, error: 'انقطع الاتصال بالتلفزيون' }); };

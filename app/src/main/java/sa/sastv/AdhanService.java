@@ -189,8 +189,8 @@ public class AdhanService extends Service {
 
     private void playAdhan(boolean fajr) {
         playFile(fajr ? "adhan_fajr" : "adhan", fajr
-                ? new String[]{"www/audio/adhan_fajr.mp3", "www/audio/adhan.mp3", "www/audio/chime.wav"}
-                : new String[]{"www/audio/adhan.mp3", "www/audio/chime.wav"});
+                ? new String[]{"www/audio/adhan_fajr.mp3", "www/audio/adhan.mp3", "www/audio/chime.mp3"}
+                : new String[]{"www/audio/adhan.mp3", "www/audio/chime.mp3"});
     }
 
     /** يشغّل صوت المستخدم المرفوع أولاً (للفجر: أذان الفجر ثم الأذان العادي)، وإلا ملفات التطبيق */
@@ -214,7 +214,7 @@ public class AdhanService extends Service {
             if (user != null) {
                 player.setDataSource(user.getAbsolutePath());
             } else {
-                AssetFileDescriptor fd = openFirst(assets != null ? assets : new String[]{"www/audio/chime.wav"});
+                AssetFileDescriptor fd = openFirst(assets != null ? assets : new String[]{"www/audio/chime.mp3"});
                 if (fd == null) { player.release(); player = null; return; }
                 player.setDataSource(fd.getFileDescriptor(), fd.getStartOffset(), fd.getLength());
                 fd.close();

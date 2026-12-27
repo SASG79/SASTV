@@ -106,6 +106,8 @@ public class Updater {
             }
             latest = tag;
             notes = rel.optString("body", "");
+            // نقبل الرابط من إصدارات مستودعنا في GitHub بس
+            if (!url.toLowerCase(java.util.Locale.ROOT).startsWith(("https://github.com/" + REPO + "/releases/download/").toLowerCase(java.util.Locale.ROOT))) url = "";
             apkUrl = url;
             error = "";
             state = (!url.isEmpty() && newer(tag, current())) ? "available" : "latest";

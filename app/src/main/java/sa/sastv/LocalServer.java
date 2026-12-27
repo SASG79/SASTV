@@ -44,6 +44,9 @@ import java.util.concurrent.Executors;
 public class LocalServer {
 
     public static final int PORT = 8080;
+    /** مفتاح عشوائي يعرفه متصفح SASTV داخل التلفزيون بس: أي تطبيق ثاني على نفس الجهاز ما يعرفه */
+    public static final String KEY = newKey();
+    private static String etag = null;
     private static final Charset UTF8 = Charset.forName("UTF-8");
 
     private final Context ctx;
@@ -93,17 +96,31 @@ public class LocalServer {
             String method = parts[0];
             String target = parts[1];
 
-            int contentLength = 0;
-            String line;
+            int contentLength = 0, headers = 0;
+            String line, host = null, key = null, xsas = null, inm = null;
             while ((line = readLine(in)) != null && !line.isEmpty()) {
+                if (++headers > 100) { client.close(); return; }
                 int c = line.indexOf(':');
-                if (c > 0 && line.substring(0, c).trim().equalsIgnoreCase("Content-Length")) {
-                    try { contentLength = Integer.parseInt(line.substring(c + 1).trim()); } catch (Exception ignored) { }
-                }
+                if (c <= 0) continue;
+                String hn = line.substring(0, c).trim().toLowerCase(Locale.ROOT), hv = line.substring(c + 1).trim();
+                if (hn.equals("content-length")) { try { contentLength = Integer.parseInt(hv); } catch (Exception ignored) { } }
+                else if (hn.equals("host")) host = hv;
+                else if (hn.equals("x-sas-key")) key = hv;
+                else if (hn.equals("x-sastv")) xsas = hv;
+                else if (hn.equals("if-none-match")) inm = hv;
             }
+            boolean loop = client.getInetAddress().isLoopbackAddress();
+            // DNS rebinding: موقع خارجي يوجّه اسمه لعنوان التلفزيون. نقبل العنوان الرقمي والأسماء المحلية بس
+            if (!hostOk(host)) { OutputStream o = client.getOutputStream(); forbidden(o); o.flush(); client.close(); return; }
+            // الطلبات اللي تغيّر شي لازم تجي من صفحاتنا (ترويسة X-SASTV)، عشان أي موقع مفتوح بجوال على الشبكة ما يقدر يرسلها
+            if (!method.equals("GET") && !method.equals("HEAD") && !method.equals("OPTIONS") && !"1".equals(xsas)) {
+                OutputStream o = client.getOutputStream(); forbidden(o); o.flush(); client.close(); return;
+            }
+            // «محلي» = متصفح SASTV نفسه بالمفتاح، مو أي تطبيق على التلفزيون
+            boolean local = loop && key != null && same(key, KEY);
             // الرفع من الجوال: يُكتب على القرص مباشرة بدل الذاكرة
             if (method.equals("POST") && target.startsWith("/api/upload?")) {
-                if (!client.getInetAddress().isLoopbackAddress() && !Prefs.phone(ctx)) {
+                if (!local && !Prefs.phone(ctx)) {
                     OutputStream o = client.getOutputStream(); phoneOff(o); o.flush(); client.close(); return;
                 }
                 client.setSoTimeout(60000);
@@ -145,8 +162,11 @@ public class LocalServer {
                 }
             }
 
-            boolean local = client.getInetAddress().isLoopbackAddress();
             OutputStream out = client.getOutputStream();
+            // ملفات الواجهة ما تتغير إلا بالتحديث: نرجّع 304 بدل ما نرسلها كل مرة
+            if (method.equals("GET") && !path.startsWith("/api/") && !path.startsWith("/media/") && inm != null && inm.equals(etag(ctx))) {
+                send(out, 304, null, new byte[0]); out.flush(); client.close(); return;
+            }
             route(method, path, query, new String(body, 0, read, UTF8), local, out);
             out.flush();
             client.close();
@@ -158,7 +178,7 @@ public class LocalServer {
     private void route(String method, String path, Map<String, String> q, String body,
                        boolean local, OutputStream out) throws IOException {
 
-        if (method.equals("OPTIONS")) { send(out, 204, "text/plain", new byte[0]); return; }
+        if (method.equals("OPTIONS")) { send(out, 204, null, new byte[0]); return; }
 
         // التحكم من الجوال مقفل من الإعدادات: الجوالات ما توصل لشي
         if (!local && !Prefs.phone(ctx)) { phoneOff(out); return; }
@@ -178,6 +198,7 @@ public class LocalServer {
                     }
                     return;
                 case "/api/input":
+                    if (body.length() > 4096 || !body.startsWith("{")) { json(out, "{\"ok\":false}"); return; }
                     pushEvent(body);
                     json(out, "{\"ok\":true}");
                     return;
@@ -402,7 +423,7 @@ public class LocalServer {
         try {
             InputStream a = ctx.getAssets().open("www" + path);
             byte[] data = readAll(a);
-            send(out, 200, mime(path), data);
+            sendAsset(out, mime(path), data, etag(ctx));
         } catch (IOException e) {
             send(out, 404, "text/plain", "not found".getBytes(UTF8));
         }
@@ -572,7 +593,7 @@ public class LocalServer {
         String head = "HTTP/1.1 200 OK\r\n"
                 + "Content-Type: " + type + "\r\n"
                 + "Content-Length: " + f.length() + "\r\n"
-                + "Access-Control-Allow-Origin: *\r\n"
+                + SECURITY
                 + "Cache-Control: no-cache\r\n"
                 + "Connection: close\r\n\r\n";
         out.write(head.getBytes(UTF8));
@@ -591,16 +612,64 @@ public class LocalServer {
         send(out, 403, "text/plain", "forbidden".getBytes(UTF8));
     }
 
+    // بدون Access-Control-Allow-Origin: المواقع الثانية ما تقدر تقرأ ردود التلفزيون
+    private static final String SECURITY = "X-Content-Type-Options: nosniff\r\n"
+            + "X-Frame-Options: DENY\r\n"
+            + "Referrer-Policy: no-referrer\r\n";
+
     private static void send(OutputStream out, int code, String type, byte[] data) throws IOException {
-        String status = code == 200 ? "OK" : code == 204 ? "No Content" : code == 403 ? "Forbidden" : "Not Found";
-        String head = "HTTP/1.1 " + code + " " + status + "\r\n"
-                + "Content-Type: " + type + "\r\n"
-                + "Content-Length: " + data.length + "\r\n"
-                + "Access-Control-Allow-Origin: *\r\n"
-                + "Access-Control-Allow-Headers: Content-Type\r\n"
-                + "Cache-Control: no-cache\r\n"
-                + "Connection: close\r\n\r\n";
-        out.write(head.getBytes(UTF8));
+        writeHead(out, code, type, data.length, "no-store", null);
         out.write(data);
+    }
+
+    private static void sendAsset(OutputStream out, String type, byte[] data, String tag) throws IOException {
+        writeHead(out, 200, type, data.length, "no-cache", tag);
+        out.write(data);
+    }
+
+    private static void writeHead(OutputStream out, int code, String type, int len, String cache, String tag) throws IOException {
+        String status = code == 200 ? "OK" : code == 204 ? "No Content" : code == 304 ? "Not Modified" : code == 403 ? "Forbidden" : "Not Found";
+        StringBuilder h = new StringBuilder("HTTP/1.1 ").append(code).append(' ').append(status).append("\r\n");
+        if (type != null) h.append("Content-Type: ").append(type).append("\r\n");
+        if (code != 304) h.append("Content-Length: ").append(len).append("\r\n");
+        if (tag != null) h.append("ETag: ").append(tag).append("\r\n");
+        h.append(SECURITY).append("Cache-Control: ").append(cache).append("\r\n").append("Connection: close\r\n\r\n");
+        out.write(h.toString().getBytes(UTF8));
+    }
+
+    private static String newKey() {
+        byte[] b = new byte[24];
+        new java.security.SecureRandom().nextBytes(b);
+        StringBuilder sb = new StringBuilder();
+        for (byte x : b) sb.append(String.format(Locale.ROOT, "%02x", x));
+        return sb.toString();
+    }
+
+    /** مقارنة بوقت ثابت عشان ما ينعرف المفتاح من سرعة الرد */
+    private static boolean same(String a, String b) {
+        return java.security.MessageDigest.isEqual(a.getBytes(UTF8), b.getBytes(UTF8));
+    }
+
+    static boolean hostOk(String host) {
+        if (host == null || host.isEmpty()) return true;
+        String h = host.toLowerCase(Locale.ROOT);
+        if (h.startsWith("[")) return true;                       // IPv6
+        int c = h.lastIndexOf(':');
+        if (c > 0) h = h.substring(0, c);
+        if (h.matches("[0-9.]+")) return true;                    // عنوان رقمي
+        if (h.equals("localhost") || !h.contains(".")) return true; // اسم الجهاز
+        return h.endsWith(".local") || h.endsWith(".lan") || h.endsWith(".home") || h.endsWith(".internal");
+    }
+
+    private static synchronized String etag(Context c) {
+        if (etag == null) {
+            long v = 0;
+            try {
+                android.content.pm.PackageInfo pi = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+                v = pi.lastUpdateTime;
+            } catch (Exception ignored) { }
+            etag = "\"" + Long.toHexString(v) + "\"";
+        }
+        return etag;
     }
 }
