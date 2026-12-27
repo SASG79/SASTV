@@ -583,6 +583,7 @@
   function renderApps() {
     var fav = $('favApps'); fav.innerHTML = '';
     sortedApps().slice(0, 10).forEach(function (a) { fav.appendChild(appTile(a)); });
+    if (S.kiosk && !shownApps().length) fav.appendChild(el('div', 'apps-empty', '🔒 وضع القفل: ما فيه تطبيقات مسموحة. تختارها من الإعدادات ← التطبيقات المسموحة'));
     var all = $('allApps'); all.innerHTML = '';
     shownApps().slice().sort(function (a, b) { return a.label.localeCompare(b.label, 'ar'); }).forEach(function (a) { all.appendChild(appTile(a)); });
     $('appsCount').textContent = S.kiosk ? '🔒 ' + shownApps().length + ' تطبيق مسموح' : apps.length + ' تطبيق مثبّت';
@@ -1555,7 +1556,7 @@
     var a = { morning: 'حان وقت أذكار الصباح', evening: 'حان وقت أذكار المساء', sleep: 'أذكار النوم والمسبحة', salah: 'أذكار بعد الصلاة' }[adhkarNow()];
     $('subAdhkar').textContent = a;
     $('subQuran').textContent = playingRadio && !audio.paused ? '● ' + playingRadio.name : playing && !audio.paused ? '▶ يُتلى الآن: سورة ' + D.surahs[playing - 1] : 'القارئ: ' + S.reciterName;
-    $('subApps').textContent = apps.length ? apps.length + ' تطبيق' : 'كل تطبيقاتك';
+    $('subApps').textContent = S.kiosk ? '🔒 ' + shownApps().length + ' مسموح' : apps.length ? apps.length + ' تطبيق' : 'كل تطبيقاتك';
     $('subSettings').textContent = city().name + ' • ' + method().name;
   }
 

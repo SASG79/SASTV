@@ -476,3 +476,4 @@ body.theme-black .game, body.theme-black .tile { box-shadow: none; }
 .kiosk-app.on { border-color: rgba(47,158,107,.7); background: rgba(47,158,107,.14); }
 .kiosk-app.on .ck { color: #7ee2a8; font-weight: 700; }
 .kiosk-app.focus { background: var(--glass-hi); }
+.apps-empty { color: var(--muted); font-size: 1.05rem; padding: 1.2rem .4rem; }
