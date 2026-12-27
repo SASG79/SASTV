@@ -4,6 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <meta name="theme-color" content="#0b1220">
+<!-- تثبيته كتطبيق على الشاشة الرئيسية للجوال -->
+<link rel="manifest" href="/phone.webmanifest">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ريموت SASTV">
 <title>SASTV — لوحة التحكم</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -13,7 +20,9 @@
   header b { color: #e8be5e; letter-spacing: 2px; font-size: 18px; }
   header .me { margin-inline-start: auto; font-size: 14px; color: #9aa6bd; }
   header .me u { color: #f6d98f; text-decoration: none; cursor: pointer; }
-  main { flex: 1; padding: 18px; display: flex; flex-direction: column; gap: 16px; }
+  main { flex: 1; padding: 18px; display: flex; flex-direction: column; gap: 16px; width: 100%; max-width: 760px; margin: 0 auto; }
+  /* شاشات اللمس العريضة (مثل رازبري): خط أكبر وأزرار أكبر */
+  @media (min-width: 700px) and (pointer: coarse) { body { font-size: 19px; } }
   .card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 18px; padding: 18px; }
   h2 { font-size: 20px; margin-bottom: 10px; }
   input { width: 100%; font-size: 20px; padding: 14px; border-radius: 14px; border: 1px solid rgba(255,255,255,.2); background: rgba(255,255,255,.08); color: #fff; font-family: inherit; }
@@ -621,20 +630,34 @@ function sasMain() {
 // أول مرة: الرمز يجي من رمز QR (#c=123456) أو تكتبه بيدك، والتلفزيون يعطي الجوال مفتاح خاص يبقى سنة.
 (function () {
   var main = document.getElementById('main');
+  var H0 = location.hash || '';   // نقرأ الرابط كامل قبل ما ننظّفه
   var m = /(^#|[#&])c=(\d{6})/.exec(location.hash || '');
   if (m) {
-    var rest = location.hash.replace(/(^#|&)c=\d{6}/, '').replace(/^#&/, '#');
+    var rest = location.hash.replace(/(^#|&)c=\d{6}/, '').replace(/(^#|&)d=[A-Za-z0-9_-]{2,32}/, '').replace(/(^#|&)n=[^&]{1,48}/, '').replace(/^#&/, '#');
     history.replaceState(null, '', location.pathname + (rest === '#' ? '' : rest));
   }
+  // اسم ثابت للجهاز: لو نفس الجهاز انربط مرة ثانية يحل محل ربطه القديم بدل ما ياخذ مكان جديد
+  var dm = /[#&]d=([A-Za-z0-9_-]{2,32})/.exec(H0);
+  // جهاز ثابت (رازبري) يرسل اسمه في الرابط لأنه ما فيه كيبورد
+  var nm = /[#&]n=([^&]{1,48})/.exec(H0);
+  if (nm) { try { localStorage.setItem('sastv_name', decodeURIComponent(nm[1]).slice(0, 16)); } catch (e) { } }
+  var dev = '';
+  try { dev = (dm && dm[1]) || localStorage.getItem('sastv_dev') || ''; if (!dev) { dev = 'm' + Math.random().toString(36).slice(2, 12); } localStorage.setItem('sastv_dev', dev); } catch (e) { dev = dm ? dm[1] : ''; }
   function pair(code) {
-    return fetch('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code }) })
+    return fetch('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code, device: dev }) })
       .then(function (r) { return r.json(); });
   }
   function ask(err) {
     main.innerHTML = '<div class="card"><h2>🔗 اربط جوالك بالتلفزيون</h2><p class="muted">اكتب رمز الربط اللي يطلع في التلفزيون (٦ أرقام)، أو امسح رمز QR من شاشة التلفزيون. تحتاجه مرة وحدة بس.</p>' +
       (err ? '<p class="muted" style="color:#ff9b8f">' + err + '</p>' : '') +
-      '<input id="pc" inputmode="numeric" maxlength="6" placeholder="------" autocomplete="one-time-code" style="text-align:center;letter-spacing:.4em;font-size:1.6rem"><button class="gold" id="pgo">ربط</button></div>';
+      '<input id="pc" inputmode="numeric" maxlength="6" placeholder="------" autocomplete="one-time-code" style="text-align:center;letter-spacing:.4em;font-size:1.6rem">' +
+      (dm ? '<div class="grid3" id="pad" style="margin-top:10px;direction:ltr">' + '1,2,3,4,5,6,7,8,9,⌫,0,✓'.split(',').map(function (k) { return '<button data-k="' + k + '" style="font-size:1.4rem;padding:14px">' + k + '</button>'; }).join('') + '</div>' : '') +
+      '<button class="gold" id="pgo">ربط</button></div>';
     var pc = document.getElementById('pc'); pc.focus();
+    // أزرار أرقام على الشاشة للأجهزة اللي ما فيها كيبورد (رازبري)
+    [].forEach.call(main.querySelectorAll('[data-k]'), function (b) {
+      b.onclick = function () { var k = b.getAttribute('data-k'); if (k === '⌫') pc.value = pc.value.slice(0, -1); else if (k === '✓') go(); else if (pc.value.length < 6) pc.value += k; };
+    });
     function go() {
       var v = pc.value.replace(/\D/g, '');
       if (v.length !== 6) { pc.focus(); return; }

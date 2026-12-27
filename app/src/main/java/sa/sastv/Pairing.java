@@ -56,13 +56,24 @@ final class Pairing {
         String h = hash(token);
         JSONArray a = tokens(c);
         for (int i = 0; i < a.length(); i++) {
-            if (MessageDigest.isEqual(h.getBytes(), a.optString(i, "").getBytes())) return true;
+            if (MessageDigest.isEqual(h.getBytes(), entryHash(a, i).getBytes())) return true;
         }
         return false;
     }
 
     /** يرجع مفتاح جديد إذا الرمز صحيح، أو "!blocked" / null */
-    static synchronized String pair(Context c, String code) {
+    /** كل جهاز مربوط: {"h": بصمة المفتاح, "d": اسم الجهاز} (والنسخ القديمة نص بس) */
+    private static String entryHash(JSONArray a, int i) {
+        org.json.JSONObject o = a.optJSONObject(i);
+        return o != null ? o.optString("h", "") : a.optString(i, "");
+    }
+
+    private static String entryDevice(JSONArray a, int i) {
+        org.json.JSONObject o = a.optJSONObject(i);
+        return o != null ? o.optString("d", "") : "";
+    }
+
+    static synchronized String pair(Context c, String code, String device) {
         long now = System.currentTimeMillis();
         if (now < blockedUntil) return "!blocked";
         String real = code(c);
@@ -76,10 +87,13 @@ final class Pairing {
         StringBuilder sb = new StringBuilder();
         for (byte x : b) sb.append(String.format(Locale.ROOT, "%02x", x));
         String token = sb.toString();
-        JSONArray a = tokens(c), out = new JSONArray();
-        int start = Math.max(0, a.length() - (MAX_DEVICES - 1));   // الأقدم يطلع إذا وصلنا الحد
-        for (int i = start; i < a.length(); i++) out.put(a.optString(i));
-        out.put(hash(token));
+        String dev = device != null && device.matches("[A-Za-z0-9_-]{2,32}") ? device : "";
+        JSONArray a = tokens(c), keep = new JSONArray(), out = new JSONArray();
+        // نفس الجهاز انربط من جديد (مثلاً رازبري بعد إعادة تشغيل): نشيل ربطه القديم
+        for (int i = 0; i < a.length(); i++) if (dev.isEmpty() || !dev.equals(entryDevice(a, i))) keep.put(a.opt(i));
+        int start = Math.max(0, keep.length() - (MAX_DEVICES - 1));   // الأقدم يطلع إذا وصلنا الحد
+        for (int i = start; i < keep.length(); i++) out.put(keep.opt(i));
+        try { out.put(new org.json.JSONObject().put("h", hash(token)).put("d", dev)); } catch (Exception e) { out.put(hash(token)); }
         sp(c).edit().putString("tokens", out.toString()).apply();
         return token;
     }

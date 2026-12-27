@@ -190,9 +190,9 @@ public class LocalServer {
         // الربط: الصفحات نفسها مفتوحة، لكن أي بيانات أو أوامر تحتاج جوال مربوط
         if (path.equals("/api/pair")) {
             if (!method.equals("POST")) { forbidden(out); return; }
-            String code = "";
-            try { code = new org.json.JSONObject(body).optString("code", ""); } catch (Exception ignored) { }
-            String token = Pairing.pair(ctx, code);
+            String code = "", device = "";
+            try { org.json.JSONObject pj = new org.json.JSONObject(body); code = pj.optString("code", ""); device = pj.optString("device", ""); } catch (Exception ignored) { }
+            String token = Pairing.pair(ctx, code, device);
             if (token == null) { json(out, "{\"ok\":false,\"error\":\"الرمز غلط\"}"); return; }
             if (token.equals("!blocked")) { json(out, "{\"ok\":false,\"error\":\"محاولات كثيرة، جرّب بعد ٥ دقائق\"}"); return; }
             byte[] d = "{\"ok\":true}".getBytes(UTF8);
@@ -617,6 +617,7 @@ public class LocalServer {
         if (p.endsWith(".m4a") || p.endsWith(".aac")) return "audio/mp4";
         if (p.endsWith(".wav")) return "audio/wav";
         if (p.endsWith(".webp")) return "image/webp";
+        if (p.endsWith(".webmanifest")) return "application/manifest+json";
         if (p.endsWith(".woff2")) return "font/woff2";
         return "application/octet-stream";
     }
