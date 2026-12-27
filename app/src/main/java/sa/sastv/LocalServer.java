@@ -324,9 +324,9 @@ public class LocalServer {
                     boolean ok = false;
                     if (pkg != null && pkg.matches("[A-Za-z0-9_.]+") && !pkg.equals(ctx.getPackageName())) {
                         try {
-                            Intent del = new Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:" + pkg));
-                            del.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                            ctx.startActivity(del);
+                            Intent rm = new Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:" + pkg));
+                            rm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            ctx.startActivity(rm);
                             ok = true;
                         } catch (Exception ignored) { }
                     }
