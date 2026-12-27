@@ -252,3 +252,24 @@ html body[data-cards="pill"] .app { border-radius: 1.6rem; }
 .set-panel .set-title { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.25rem; color: var(--gold2); padding: .3rem .8rem .7rem; font-weight: 700; }
 .set-panel .set-title small { font-size: .8rem; color: var(--muted); font-weight: 400; }
 .set-panel .set { padding: .75rem .9rem; font-size: 1.15rem; }
+
+/* ------------------------------------------------ خط فاصل فوق صف التطبيقات (بلون الثيم) */
+#home .row-title { position: relative; padding-top: 1rem; }
+#home .row-title::before { content: ""; position: absolute; top: 0; right: 0; left: 0; height: 1px; background: linear-gradient(270deg, rgba(var(--acc-rgb), .55), rgba(var(--acc-rgb), .18) 40%, transparent 85%); }
+body.ui-cinema #home .row-title::before { background: linear-gradient(270deg, rgba(255,255,255,.35), rgba(255,255,255,.08) 45%, transparent 85%); }
+
+/* ------------------------------------------------ التطبيقات المثبّتة */
+.app.pinned { position: relative; }
+.app .pin { position: absolute; top: .35rem; left: .45rem; font-style: normal; font-size: .9rem; filter: drop-shadow(0 .1rem .2rem rgba(0,0,0,.6)); }
+
+/* ------------------------------------------------ حديث مختار */
+.hadith { display: flex; align-items: baseline; justify-content: center; gap: .9rem; margin: .2rem auto 0; max-width: 70rem; padding: .55rem 1.4rem; border-radius: 999px; background: var(--glass); border: 1px solid var(--stroke); color: var(--text); font-size: 1.05rem; line-height: 1.6; text-align: center; }
+.hadith[hidden] { display: none; }
+.hadith .hq { color: var(--text); }
+.hadith small { color: var(--gold2); font-size: .82rem; white-space: nowrap; }
+.hadith.in { animation: hadithIn .8s ease; }
+@keyframes hadithIn { from { opacity: 0; transform: translateY(.4rem); } to { opacity: 1; transform: none; } }
+body.ui-cinema .hadith { position: absolute; top: 5.2rem; left: 3rem; max-width: 34rem; border-radius: 1rem; text-align: right; justify-content: flex-start; flex-wrap: wrap; background: rgba(0,0,0,.35); text-shadow: 0 .1rem .6rem rgba(0,0,0,.5); }
+body.ui-apple .hadith { background: rgba(255,255,255,.14); }
+.clock-warn { position: absolute; bottom: 2.9rem; left: 50%; transform: translateX(-50%); z-index: 6; max-width: 60rem; text-align: center; box-shadow: 0 .6rem 1.6rem rgba(0,0,0,.45); background: rgba(120, 24, 20, .92); border: 1px solid rgba(232, 69, 60, .6); color: #fff; border-radius: .9rem; padding: .6rem 1rem; font-size: 1rem; }
+.clock-warn[hidden] { display: none; }

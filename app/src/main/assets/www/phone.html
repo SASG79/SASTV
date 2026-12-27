@@ -442,6 +442,7 @@ function sasMain() {
     { k: 'accent', l: 'لون وثيم الواجهة', opts: function () { return [['auto', 'تلقائي حسب الشكل'], ['najd', 'ليل نجد'], ['neon', 'موج نيون'], ['taif', 'سماء الطائف'], ['mint', 'نعناع حساوي'], ['khuzama', 'خزامى'], ['nafud', 'رمال النفود'], ['ward', 'ورد طائفي'], ['ula', 'فيروز العُلا'], ['ghaima', 'غيمة'], ['sas', 'ذهب SAS'], ['oled', 'ليل حالك OLED']].map(function (a) { return { id: a[0], name: a[1] }; }); } },
     { k: 'cards', l: 'شكل البطاقات', opts: function () { return [['glass', 'زجاج ناعم'], ['soft', 'حواف هادئة'], ['glow', 'إطار مضيء'], ['pill', 'كبسولة']].map(function (a) { return { id: a[0], name: a[1] }; }); } },
     { k: 'introSound', l: 'نغمة الدخول', opts: function () { return [['cine', 'سينمائية'], ['sas', 'توقيع SASTV'], ['soft', 'هادئة'], ['bell', 'جرس'], ['off', 'بدون']].map(function (a) { return { id: a[0], name: a[1] }; }); } },
+    { k: 'hadith', l: 'أحاديث مختارة في الصفحة الأولى' },
     { k: 'eyeCare', l: 'راحة العين ليلاً (تخفيت بعد العشاء)' },
     { k: 'textSize', l: 'حجم الخط', opts: function () { return [{ id: 'normal', name: 'عادي' }, { id: 'large', name: 'كبير' }]; } },
     { k: 'glass', l: 'تأثير الزجاج', opts: function () { return [{ id: 'auto', name: 'تلقائي' }, { id: 'on', name: 'مفعّل' }, { id: 'off', name: 'مقفل (أسرع)' }]; } },
@@ -545,8 +546,11 @@ function sasMain() {
       main.innerHTML = '<div class="card"><h2>' + (locked ? '🔒 التطبيقات المسموحة (' : '📱 تطبيقات التلفزيون (') + list.length + ')</h2><p class="muted">' + (locked ? 'الجهاز في وضع القفل، فيطلع لك المسموح بس.' : '«فتح» يشغّله على التلفزيون، و«حذف» يطلع نافذة تأكيد على التلفزيون نفسه.') + '</p><div id="al">' +
         list.map(function (a) {
           return '<div class="app"><img src="/api/icon?pkg=' + encodeURIComponent(a.pkg) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><b>' + esc(a.label) + '</b>' +
-            '<button class="mini up" data-run="' + esc(a.pkg) + '">فتح</button>' + (locked ? '' : '<button class="mini del" data-rm="' + esc(a.pkg) + '" data-n="' + esc(a.label) + '">حذف</button>') + '</div>';
+            '<button class="mini up" data-run="' + esc(a.pkg) + '">فتح</button>' + '<button class="mini" data-pin="' + esc(a.pkg) + '" title="تثبيت في الصفحة الأولى">📌</button>' + (locked ? '' : '<button class="mini del" data-rm="' + esc(a.pkg) + '" data-n="' + esc(a.label) + '">حذف</button>') + '</div>';
         }).join('') + '</div></div>';
+      [].forEach.call(main.querySelectorAll('[data-pin]'), function (b) {
+        b.onclick = function () { buzz(); send({ type: 'pin', pkg: b.getAttribute('data-pin') }); toastP('📌 تثبيت أو إلغاء تثبيت في الصفحة الأولى'); };
+      });
       [].forEach.call(main.querySelectorAll('[data-run]'), function (b) {
         b.onclick = function () { buzz(); fetch('/api/launch?pkg=' + encodeURIComponent(b.getAttribute('data-run')), { method: 'POST' }).then(function () { toastP('▶ يفتح على التلفزيون'); }); };
       });

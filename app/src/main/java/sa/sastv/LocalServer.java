@@ -252,6 +252,11 @@ public class LocalServer {
                     MainActivity.markReady(ctx);
                     json(out, "{\"ok\":true}");
                     return;
+                case "/api/clock":
+                    // نقارن ساعة الجهاز بوقت خادم موثوق (ترويسة Date)، عشان ننبّه لو الساعة غلط
+                    if (!local) { forbidden(out); return; }
+                    json(out, "{\"skew\":" + clockSkew() + "}");
+                    return;
                 case "/api/schedule/today":
                     if (!local) { forbidden(out); return; }
                     json(out, AdhanScheduler.raw(ctx));
@@ -672,6 +677,35 @@ public class LocalServer {
         byte[] d = "{\"ok\":false,\"pair\":true}".getBytes(UTF8);
         writeHead(out, 401, "application/json; charset=utf-8", d.length, "no-store", null, null);
         out.write(d);
+    }
+
+    private static long skewAt = 0;
+    private static String skewVal = "null";
+
+    /** الفرق بالملّي ثانية: موجب = ساعة الجهاز متأخرة. نحسبه مرة كل ساعة بالكثير */
+    private static synchronized String clockSkew() {
+        if (System.currentTimeMillis() - skewAt < 3600000 && !"null".equals(skewVal)) return skewVal;
+        String[] hosts = { "https://www.google.com/generate_204", "https://api.github.com/" };
+        for (String h : hosts) {
+            java.net.HttpURLConnection c = null;
+            try {
+                long t0 = System.currentTimeMillis();
+                c = (java.net.HttpURLConnection) new java.net.URL(h).openConnection();
+                c.setRequestMethod("HEAD"); c.setConnectTimeout(5000); c.setReadTimeout(5000);
+                c.setRequestProperty("User-Agent", "SASTV");
+                c.getResponseCode();
+                long server = c.getDate(), t1 = System.currentTimeMillis();
+                if (server > 0) {
+                    // ترويسة Date دقتها ثانية، فنتجاهل الفرق الصغير
+                    long skew = server - (t0 + t1) / 2;
+                    skewVal = String.valueOf(Math.abs(skew) < 3000 ? 0 : skew);
+                    skewAt = t1;
+                    return skewVal;
+                }
+            } catch (Exception ignored) {
+            } finally { if (c != null) c.disconnect(); }
+        }
+        return "null";
     }
 
     static String cookieValue(String header, String name) {

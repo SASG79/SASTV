@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '2.9.3';
+  var VERSION = '3.0.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -10,7 +10,7 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   // ================================================================ الإعدادات
-  var DEF = { ui: 'classic', accent: 'auto', cards: 'glass', bgScene: 'city', introSound: 'cine', eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
+  var DEF = { ui: 'classic', accent: 'auto', cards: 'glass', bgScene: 'city', hadith: true, pinned: [], introSound: 'cine', eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
               screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, autoUpdate: true, bgAdhan: true, bgSound: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
               reciterServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' };
   var S = (function () { try { var s = JSON.parse(localStorage.getItem('sastv') || '{}'); for (var k in DEF) if (!(k in s)) s[k] = DEF[k]; return s; } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
@@ -299,6 +299,8 @@
       clearDrawing();
     } else if (ev.type === 'restore' && ev.data && typeof ev.data === 'object') {
       if (!kioskPin(ev.pin)) { if (Date.now() >= pinBlockUntil) toast('🔒 الجهاز مقفل: الاسترجاع يحتاج الرمز'); } else restoreSettings(ev.data, true);
+    } else if (ev.type === 'pin' && ev.pkg) {
+      var on = togglePin(String(ev.pkg)); toast(on ? '📌 انثبّت في الصفحة الأولى' : 'انشال التثبيت');
     } else if (ev.type === 'paired') {
       toast('📱 انربط جوال جديد بالتلفزيون'); loadPairCode();
     } else if (ev.type === 'media') {
@@ -635,7 +637,11 @@
     return apps.filter(function (a) { return (S.kioskApps || []).indexOf(a.pkg) >= 0; });
   }
   function sortedApps() {
+    var pins = S.pinned || [];
     return shownApps().slice().sort(function (a, b) {
+      // المثبّتة أول (بترتيب التثبيت)، بعدها الأكثر استخداماً
+      var ia = pins.indexOf(a.pkg), ib = pins.indexOf(b.pkg);
+      if (ia >= 0 || ib >= 0) return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
       var ua = usage[a.pkg] || 0, ub = usage[b.pkg] || 0;
       if (ua !== ub) return ub - ua;
       var pa = PRIORITY.indexOf(a.pkg), pb = PRIORITY.indexOf(b.pkg);
@@ -657,6 +663,7 @@
       img.src = '/api/icon?pkg=' + encodeURIComponent(a.pkg);
       t.innerHTML = '<span>' + esc(a.label) + '</span>';
     }
+    if ((S.pinned || []).indexOf(a.pkg) >= 0) { t.classList.add('pinned'); t.appendChild(el('i', 'pin', '📌')); }
     t._act = function () { launchApp(a); };
     return t;
   }
@@ -668,7 +675,9 @@
   }
   function renderApps() {
     var fav = $('favApps'); fav.innerHTML = '';
-    sortedApps().slice(0, 10).forEach(function (a) { fav.appendChild(appTile(a)); });
+    var pinCount = shownApps().filter(function (a) { return (S.pinned || []).indexOf(a.pkg) >= 0; }).length;
+    $('favTitle').textContent = pinCount ? 'تطبيقاتي' : 'الأكثر استخداماً';
+    sortedApps().slice(0, Math.max(10, pinCount)).forEach(function (a) { fav.appendChild(appTile(a)); });
     if (S.kiosk && !shownApps().length) fav.appendChild(el('div', 'apps-empty', '🔒 وضع القفل: ما فيه تطبيقات مسموحة. تختارها من الإعدادات ← التطبيقات المسموحة'));
     var all = $('allApps'); all.innerHTML = '';
     shownApps().slice().sort(function (a, b) { return a.label.localeCompare(b.label, 'ar'); }).forEach(function (a) { all.appendChild(appTile(a)); });
@@ -938,7 +947,7 @@
       adhan: BOOL, remind: BOOL, iqama: BOOL, h24: BOOL, bgAdhan: BOOL, bgSound: BOOL, kahf: BOOL, prices: BOOL, bgAnim: BOOL, bgPhotos: BOOL, autoUpdate: BOOL,
       video: ['full', 'banner'], salawat: [0, 30, 45, 60, 90], theme: ['live', 'black'], bgCity: ['auto', 'riyadh', 'jeddah'],
       team: FAV_TEAMS, screensaver: [0, 5, 10, 20, 30],
-      ui: ['classic', 'apple', 'dark', 'cinema'], accent: ACCENTS, cards: CARDS, bgScene: SCENES, introSound: INTROS, eyeCare: BOOL, textSize: ['normal', 'large'], glass: ['auto', 'on', 'off'],
+      ui: ['classic', 'apple', 'dark', 'cinema'], accent: ACCENTS, cards: CARDS, bgScene: SCENES, hadith: BOOL, introSound: INTROS, eyeCare: BOOL, textSize: ['normal', 'large'], glass: ['auto', 'on', 'off'],
       brand: { text: 20, min: 1 }, welcomeMsg: { text: 80, min: 0 }, welcome: BOOL, autostart: BOOL
     };
   }
@@ -972,6 +981,7 @@
     if (k === 'team' || k === 'prices') { info.match = null; info.mAt = 0; renderTicker(); infoTick(); }
     if (k === 'ui' || k === 'accent' || k === 'cards' || k === 'textSize' || k === 'glass') applyTheme();
     if (k === 'introSound') playIntro(v);
+    if (k === 'hadith') { hadithIdx = -1; showHadith(); }
     save(); tick();
     if (current === 'settings') renderSettings();
     toast('⚙️ تغيّر إعداد من الجوال');
@@ -1500,6 +1510,8 @@
     { icon: 'sparkle', label: 'تأثير الزجاج', get: function () { return { auto: 'تلقائي حسب الجهاز', on: 'مفعّل', off: 'مقفل (أسرع)' }[S.glass] || 'تلقائي'; }, change: function (d) { S.glass = cycle(['auto', 'on', 'off'], S.glass, d); applyTheme(); } },
     { icon: 'moon2', label: 'المظهر', get: function () { return S.theme === 'black' ? 'أسود (OLED)' : 'خلفية حية'; }, change: function () { S.theme = S.theme === 'black' ? 'live' : 'black'; applyTheme(); } },
     { icon: 'info', label: 'موقع SASTV (الشرح والتحديثات)', action: function () { go('about'); } },
+    { icon: 'apps', label: 'تثبيت تطبيقات في الصفحة الأولى', get: function () { return (S.pinned || []).length + ' مثبّت'; }, action: function () { go('pinpick'); } },
+    { icon: 'quote', label: 'أحاديث مختارة في الصفحة الأولى', on: function () { return S.hadith; }, action: function () { S.hadith = !S.hadith; save(); hadithIdx = -1; showHadith(); renderSettings(); } },
     { icon: 'globe', label: 'صور الخلفية', get: function () { return SCENE_NAMES[S.bgScene] || SCENE_NAMES.city; }, change: function (d) { S.bgScene = cycle(SCENES, S.bgScene || 'city', d); tick(); } },
     { icon: 'city', label: 'مدينة الخلفية', get: function () { return { auto: 'تلقائي: ' + (bgCity() === 'jeddah' ? 'جدة' : 'الرياض'), riyadh: 'الرياض', jeddah: 'جدة' }[S.bgCity]; }, change: function (d) { S.bgCity = cycle(['auto', 'riyadh', 'jeddah'], S.bgCity, d); tick(); } },
     { icon: 'image', label: 'صور حقيقية من الإنترنت', on: function () { return S.bgPhotos; }, change: function () { S.bgPhotos = !S.bgPhotos; tick(); } },
@@ -1550,7 +1562,7 @@
     { id: 'overlay', icon: 'bell', name: 'الأذان فوق التطبيقات', items: ['الأذان وأنا في تطبيق ثاني', 'الصوت في التطبيقات الثانية', 'الأذان وفيه فيديو شغّال', 'الشريط فوق التطبيقات (صلاحية)', 'تجربة الأذان فوق تطبيق ثاني', 'أصوات الأذان والإقامة من جوالك'] },
     { id: 'look', icon: 'image', name: 'الشكل والألوان', items: ['شكل الواجهة', 'لون وثيم الواجهة', 'شكل البطاقات', 'المظهر', 'حجم الخط', 'راحة العين ليلاً', 'تأثير الزجاج'] },
     { id: 'bg', icon: 'globe', name: 'الخلفية والطقس', items: ['صور الخلفية', 'مدينة الخلفية', 'صور حقيقية من الإنترنت', 'صورة عشوائية ثانية', 'حركة المطر والغبار والنجوم', 'معاينة الطقس', 'معاينة وقت اليوم'] },
-    { id: 'brand', icon: 'star', name: 'الاسم والترحيب', items: ['اسم الواجهة والشعار', 'شاشة الترحيب عند التشغيل', 'نغمة الدخول', 'فتح الواجهة تلقائياً عند تشغيل التلفزيون', 'معاينة شاشة الترحيب'] },
+    { id: 'brand', icon: 'star', name: 'الصفحة الأولى والترحيب', items: ['اسم الواجهة والشعار', 'أحاديث مختارة في الصفحة الأولى', 'تثبيت تطبيقات في الصفحة الأولى', 'شاشة الترحيب عند التشغيل', 'نغمة الدخول', 'فتح الواجهة تلقائياً عند تشغيل التلفزيون', 'معاينة شاشة الترحيب'] },
     { id: 'phone', icon: 'phone', name: 'الجوال والتحكم', items: ['التحكم من الجوال (الريموت والرسائل والرفع)', 'التحكم من الجوال', 'رمز ربط الجوال', 'الجوالات المرتبطة (اضغط لفك الربط)'] },
     { id: 'lock', icon: 'lock', name: 'القفل والأمان', items: ['وضع القفل', 'التطبيقات المسموحة وهو مقفل', 'رمز القفل', 'القفل الكامل'] },
     { id: 'general', icon: 'sliders', name: 'عام', items: ['فريقك المفضل', 'أسعار الدولار والذهب', 'نظام الساعة', 'السكينة التلقائية بعد', 'موقع SASTV (الشرح والتحديثات)', 'نسخة احتياطية للإعدادات', 'تحديث التطبيق', 'تثبيت التحديثات تلقائياً', 'إعدادات التلفزيون', 'الإصدار'] }
@@ -1821,6 +1833,91 @@
   }
   hooks.kioskpick = { enter: renderKioskPick };
 
+  // ================================================================ تثبيت تطبيقات في الصفحة الأولى
+  function togglePin(pkg) {
+    var arr = (S.pinned || []).slice(), at = arr.indexOf(pkg);
+    if (at >= 0) arr.splice(at, 1); else if (arr.length < 20) arr.push(pkg);
+    S.pinned = arr; save(); renderApps();
+    return at < 0;
+  }
+  function renderPinPick() {
+    var box = $('pinList'); box.innerHTML = '';
+    var list = apps.filter(function (a) { return !a.demo; }).slice().sort(function (a, b) { return a.label.localeCompare(b.label, 'ar'); });
+    if (!list.length) { box.innerHTML = '<p class="muted">ما فيه تطبيقات (هذي الشاشة تشتغل داخل التلفزيون).</p>'; return; }
+    list.forEach(function (a, i) {
+      var on = (S.pinned || []).indexOf(a.pkg) >= 0;
+      var r = el('div', 'kiosk-app f' + (on ? ' on' : ''), '<img src="/api/icon?pkg=' + encodeURIComponent(a.pkg) + '" alt=""><b>' + esc(a.label) + '</b><span class="ck">' + (on ? '📌 مثبّت' : 'تثبيت') + '</span>');
+      if (!i) r.setAttribute('data-first', '1');
+      r._act = function () { var now = togglePin(a.pkg); r.classList.toggle('on', now); r.querySelector('.ck').textContent = now ? '📌 مثبّت' : 'تثبيت'; };
+      box.appendChild(r);
+    });
+  }
+  hooks.pinpick = { enter: renderPinPick };
+
+  // ================================================================ أحاديث مختارة في الصفحة الأولى
+  var HADITH = [
+    ['إنما الأعمال بالنيات', 'متفق عليه'],
+    ['الكلمة الطيبة صدقة', 'متفق عليه'],
+    ['من كان يؤمن بالله واليوم الآخر فليقل خيرًا أو ليصمت', 'متفق عليه'],
+    ['لا يؤمن أحدكم حتى يحب لأخيه ما يحب لنفسه', 'متفق عليه'],
+    ['تبسّمك في وجه أخيك لك صدقة', 'رواه الترمذي'],
+    ['الدين النصيحة', 'رواه مسلم'],
+    ['المسلم من سلم المسلمون من لسانه ويده', 'متفق عليه'],
+    ['خيركم من تعلّم القرآن وعلّمه', 'رواه البخاري'],
+    ['أحب الأعمال إلى الله أدومها وإن قلّ', 'متفق عليه'],
+    ['من دلّ على خير فله مثل أجر فاعله', 'رواه مسلم'],
+    ['اتق الله حيثما كنت، وأتبع السيئة الحسنة تمحها، وخالق الناس بخلق حسن', 'رواه الترمذي'],
+    ['ليس الشديد بالصُّرَعة، إنما الشديد الذي يملك نفسه عند الغضب', 'متفق عليه'],
+    ['خيركم خيركم لأهله', 'رواه الترمذي'],
+    ['من لا يَرحم لا يُرحم', 'متفق عليه'],
+    ['الطُّهور شطر الإيمان', 'رواه مسلم'],
+    ['يسّروا ولا تعسّروا، وبشّروا ولا تنفّروا', 'متفق عليه'],
+    ['من سلك طريقًا يلتمس فيه علمًا سهّل الله له به طريقًا إلى الجنة', 'رواه مسلم'],
+    ['كلمتان خفيفتان على اللسان، ثقيلتان في الميزان، حبيبتان إلى الرحمن: سبحان الله وبحمده، سبحان الله العظيم', 'متفق عليه'],
+    ['احرص على ما ينفعك، واستعن بالله ولا تعجز', 'رواه مسلم'],
+    ['إن الله رفيق يحب الرفق في الأمر كله', 'متفق عليه'],
+    ['لا تحقرنّ من المعروف شيئًا، ولو أن تلقى أخاك بوجه طلق', 'رواه مسلم'],
+    ['من سرّه أن يُبسط له في رزقه، أو يُنسأ له في أثره، فليصل رحمه', 'متفق عليه'],
+    ['ما نقصت صدقة من مال', 'رواه مسلم'],
+    ['إن الله لا ينظر إلى صوركم وأموالكم، ولكن ينظر إلى قلوبكم وأعمالكم', 'رواه مسلم'],
+    ['الدعاء هو العبادة', 'رواه أبو داود والترمذي'],
+    ['أقرب ما يكون العبد من ربه وهو ساجد، فأكثروا الدعاء', 'رواه مسلم'],
+    ['إن من أحبكم إليّ أحسنكم أخلاقًا', 'رواه البخاري'],
+    ['لا تغضب', 'رواه البخاري'],
+    ['إن الله كتب الإحسان على كل شيء', 'رواه مسلم'],
+    ['من صلّى البردين دخل الجنة', 'متفق عليه']
+  ];
+  var hadithIdx = -1, hadithT = 0;
+  function showHadith() {
+    var box = $('hadith'); if (!box) return;
+    clearTimeout(hadithT);
+    box.hidden = !S.hadith;
+    if (!S.hadith) return;
+    // يبدأ من حديث مختلف كل يوم، ويتغير كل ٥ دقائق
+    if (hadithIdx < 0) { var d = new Date(); hadithIdx = (d.getFullYear() * 400 + d.getMonth() * 31 + d.getDate()) % HADITH.length; }
+    else hadithIdx = (hadithIdx + 1) % HADITH.length;
+    var h = HADITH[hadithIdx];
+    box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
+    $('hadithText').textContent = '«' + h[0] + '»';
+    $('hadithSrc').textContent = 'حديث شريف • ' + h[1];
+    hadithT = setTimeout(showHadith, 5 * 60000);
+  }
+
+  // ================================================================ فحص ساعة التلفزيون
+  // لو الساعة غلط، الأذان والعدّاد يطلعون غلط: نقارنها بوقت الإنترنت وننبّه
+  var clockSkew = 0;
+  function checkClock() {
+    api('/api/clock').then(function (r) {
+      if (typeof r.skew !== 'number') return;
+      clockSkew = r.skew;
+      var m = Math.round(Math.abs(r.skew) / 60000), w = $('clockWarn');
+      if (m >= 2) {
+        w.textContent = '⚠️ ساعة التلفزيون ' + (r.skew > 0 ? 'متأخرة' : 'متقدمة') + ' ' + m + ' دقيقة، فأوقات الأذان بتطلع غلط. اضبطها من إعدادات التلفزيون ← التاريخ والوقت ← تلقائي';
+        w.hidden = false;
+      } else w.hidden = true;
+    }).catch(function () { });
+  }
+
   // إعدادات أولية من سكربت التجهيز
   function applySetup(o) {
     var src = (o && o.settings) || o, n = 0;
@@ -1871,6 +1968,8 @@
   loadApps(); initNet();
   setFocus($('tiles').children[0]);
   applyBrand();
+  showHadith();
+  setTimeout(checkClock, 8000); setInterval(checkClock, 3 * 3600000);
   if (S.welcome) showWelcome();
   setTimeout(function () { playIntro(S.introSound || 'cine'); }, 600);
   // الواجهة اشتغلت لين هنا بدون أخطاء: نبلّغ التلفزيون عشان ما يفتح وضع الأمان
