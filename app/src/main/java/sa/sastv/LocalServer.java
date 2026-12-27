@@ -97,7 +97,7 @@ public class LocalServer {
             String target = parts[1];
 
             int contentLength = 0, headers = 0;
-            String line, host = null, key = null, xsas = null, inm = null;
+            String line, host = null, key = null, xsas = null, inm = null, cookie = null;
             while ((line = readLine(in)) != null && !line.isEmpty()) {
                 if (++headers > 100) { client.close(); return; }
                 int c = line.indexOf(':');
@@ -108,6 +108,7 @@ public class LocalServer {
                 else if (hn.equals("x-sas-key")) key = hv;
                 else if (hn.equals("x-sastv")) xsas = hv;
                 else if (hn.equals("if-none-match")) inm = hv;
+                else if (hn.equals("cookie")) cookie = hv;
             }
             boolean loop = client.getInetAddress().isLoopbackAddress();
             // DNS rebinding: موقع خارجي يوجّه اسمه لعنوان التلفزيون. نقبل العنوان الرقمي والأسماء المحلية بس
@@ -118,11 +119,14 @@ public class LocalServer {
             }
             // «محلي» = متصفح SASTV نفسه بالمفتاح، مو أي تطبيق على التلفزيون
             boolean local = loop && key != null && same(key, KEY);
+            // جوال مربوط بالتلفزيون (أخذ المفتاح برمز الربط)
+            boolean paired = local || Pairing.paired(ctx, cookieValue(cookie, "sas_p"));
             // الرفع من الجوال: يُكتب على القرص مباشرة بدل الذاكرة
             if (method.equals("POST") && target.startsWith("/api/upload?")) {
                 if (!local && !Prefs.phone(ctx)) {
                     OutputStream o = client.getOutputStream(); phoneOff(o); o.flush(); client.close(); return;
                 }
+                if (!paired) { OutputStream o = client.getOutputStream(); needPair(o); o.flush(); client.close(); return; }
                 client.setSoTimeout(60000);
                 Map<String, String> uq = new HashMap<>();
                 for (String kv : target.substring(target.indexOf('?') + 1).split("&")) {
@@ -167,7 +171,7 @@ public class LocalServer {
             if (method.equals("GET") && !path.startsWith("/api/") && !path.startsWith("/media/") && inm != null && inm.equals(etag(ctx))) {
                 send(out, 304, null, new byte[0]); out.flush(); client.close(); return;
             }
-            route(method, path, query, new String(body, 0, read, UTF8), local, out);
+            route(method, path, query, new String(body, 0, read, UTF8), local, paired, out);
             out.flush();
             client.close();
         } catch (Exception e) {
@@ -176,12 +180,30 @@ public class LocalServer {
     }
 
     private void route(String method, String path, Map<String, String> q, String body,
-                       boolean local, OutputStream out) throws IOException {
+                       boolean local, boolean paired, OutputStream out) throws IOException {
 
         if (method.equals("OPTIONS")) { send(out, 204, null, new byte[0]); return; }
 
         // التحكم من الجوال مقفل من الإعدادات: الجوالات ما توصل لشي
         if (!local && !Prefs.phone(ctx)) { phoneOff(out); return; }
+
+        // الربط: الصفحات نفسها مفتوحة، لكن أي بيانات أو أوامر تحتاج جوال مربوط
+        if (path.equals("/api/pair")) {
+            if (!method.equals("POST")) { forbidden(out); return; }
+            String code = "";
+            try { code = new org.json.JSONObject(body).optString("code", ""); } catch (Exception ignored) { }
+            String token = Pairing.pair(ctx, code);
+            if (token == null) { json(out, "{\"ok\":false,\"error\":\"الرمز غلط\"}"); return; }
+            if (token.equals("!blocked")) { json(out, "{\"ok\":false,\"error\":\"محاولات كثيرة، جرّب بعد ٥ دقائق\"}"); return; }
+            byte[] d = "{\"ok\":true}".getBytes(UTF8);
+            writeHead(out, 200, "application/json; charset=utf-8", d.length, "no-store", null,
+                    "Set-Cookie: sas_p=" + token + "; Path=/; Max-Age=31536000; HttpOnly; SameSite=Strict\r\n");
+            out.write(d);
+            pushEvent("{\"type\":\"paired\"}");
+            return;
+        }
+        if (path.equals("/api/paired")) { json(out, "{\"ok\":" + paired + "}"); return; }
+        if (!paired && (path.startsWith("/api/") || path.startsWith("/media/"))) { needPair(out); return; }
 
         if (path.startsWith("/api/")) {
             switch (path) {
@@ -220,6 +242,15 @@ public class LocalServer {
                     json(out, setup == null ? "null" : setup);
                     return;
                 }
+                case "/api/pair/code":
+                    if (!local) { forbidden(out); return; }
+                    json(out, "{\"code\":\"" + Pairing.code(ctx) + "\",\"count\":" + Pairing.count(ctx) + "}");
+                    return;
+                case "/api/pair/reset":
+                    if (!local || !method.equals("POST")) { forbidden(out); return; }
+                    Pairing.reset(ctx);
+                    json(out, "{\"ok\":true,\"code\":\"" + Pairing.code(ctx) + "\"}");
+                    return;
                 case "/api/kiosk":
                     json(out, Kiosk.statusJson(ctx));
                     return;
@@ -617,22 +648,38 @@ public class LocalServer {
             + "X-Frame-Options: DENY\r\n"
             + "Referrer-Policy: no-referrer\r\n";
 
+    private static void needPair(OutputStream out) throws IOException {
+        byte[] d = "{\"ok\":false,\"pair\":true}".getBytes(UTF8);
+        writeHead(out, 401, "application/json; charset=utf-8", d.length, "no-store", null, null);
+        out.write(d);
+    }
+
+    static String cookieValue(String header, String name) {
+        if (header == null) return null;
+        for (String part : header.split(";")) {
+            String p = part.trim();
+            if (p.startsWith(name + "=")) return p.substring(name.length() + 1);
+        }
+        return null;
+    }
+
     private static void send(OutputStream out, int code, String type, byte[] data) throws IOException {
-        writeHead(out, code, type, data.length, "no-store", null);
+        writeHead(out, code, type, data.length, "no-store", null, null);
         out.write(data);
     }
 
     private static void sendAsset(OutputStream out, String type, byte[] data, String tag) throws IOException {
-        writeHead(out, 200, type, data.length, "no-cache", tag);
+        writeHead(out, 200, type, data.length, "no-cache", tag, null);
         out.write(data);
     }
 
-    private static void writeHead(OutputStream out, int code, String type, int len, String cache, String tag) throws IOException {
-        String status = code == 200 ? "OK" : code == 204 ? "No Content" : code == 304 ? "Not Modified" : code == 403 ? "Forbidden" : "Not Found";
+    private static void writeHead(OutputStream out, int code, String type, int len, String cache, String tag, String extra) throws IOException {
+        String status = code == 200 ? "OK" : code == 204 ? "No Content" : code == 304 ? "Not Modified" : code == 401 ? "Unauthorized" : code == 403 ? "Forbidden" : "Not Found";
         StringBuilder h = new StringBuilder("HTTP/1.1 ").append(code).append(' ').append(status).append("\r\n");
         if (type != null) h.append("Content-Type: ").append(type).append("\r\n");
         if (code != 304) h.append("Content-Length: ").append(len).append("\r\n");
         if (tag != null) h.append("ETag: ").append(tag).append("\r\n");
+        if (extra != null) h.append(extra);
         h.append(SECURITY).append("Cache-Control: ").append(cache).append("\r\n").append("Connection: close\r\n\r\n");
         out.write(h.toString().getBytes(UTF8));
     }

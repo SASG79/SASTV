@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '2.1.1';
+  var VERSION = '2.2.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -14,6 +14,30 @@
               screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, autoUpdate: true, bgAdhan: true, bgSound: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
               reciterServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' };
   var S = (function () { try { var s = JSON.parse(localStorage.getItem('sastv') || '{}'); for (var k in DEF) if (!(k in s)) s[k] = DEF[k]; return s; } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
+  // رمز القفل ينحفظ كبصمة SHA-256 بدل الرقم نفسه
+  function sha256(str) {
+    var K = [], H = [], i, j, w = [], b = unescape(encodeURIComponent(str)), l = b.length * 8;
+    function frac(x) { return ((x - Math.floor(x)) * 4294967296) | 0; }
+    for (var n = 2, c = 0; c < 64; n++) { for (j = 2; j * j <= n; j++) if (n % j === 0) break; if (j * j > n) { if (c < 8) H[c] = frac(Math.pow(n, 1 / 2)); K[c++] = frac(Math.pow(n, 1 / 3)); } }
+    b += '\x80'; while (b.length % 64 !== 56) b += '\x00';
+    for (i = 0; i < 8; i++) b += String.fromCharCode(i < 4 ? 0 : (l >>> (8 * (7 - i))) & 255);
+    function r(x, n) { return (x >>> n) | (x << (32 - n)); }
+    for (i = 0; i < b.length; i += 64) {
+      for (j = 0; j < 64; j++) {
+        if (j < 16) w[j] = (b.charCodeAt(i + j * 4) << 24) | (b.charCodeAt(i + j * 4 + 1) << 16) | (b.charCodeAt(i + j * 4 + 2) << 8) | b.charCodeAt(i + j * 4 + 3);
+        else { var s0 = r(w[j - 15], 7) ^ r(w[j - 15], 18) ^ (w[j - 15] >>> 3), s1 = r(w[j - 2], 17) ^ r(w[j - 2], 19) ^ (w[j - 2] >>> 10); w[j] = (w[j - 16] + s0 + w[j - 7] + s1) | 0; }
+      }
+      var a = H[0], bb = H[1], cc = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+      for (j = 0; j < 64; j++) {
+        var t1 = (h + (r(e, 6) ^ r(e, 11) ^ r(e, 25)) + ((e & f) ^ (~e & g)) + K[j] + w[j]) | 0, t2 = ((r(a, 2) ^ r(a, 13) ^ r(a, 22)) + ((a & bb) ^ (a & cc) ^ (bb & cc))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = cc; cc = bb; bb = a; a = (t1 + t2) | 0;
+      }
+      H[0] = (H[0] + a) | 0; H[1] = (H[1] + bb) | 0; H[2] = (H[2] + cc) | 0; H[3] = (H[3] + d) | 0; H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+    }
+    return H.map(function (x) { return ('00000000' + (x >>> 0).toString(16)).slice(-8); }).join('');
+  }
+  function pinHash(p) { return 'h1:' + sha256('sastv-pin:' + p); }
+  if (S.pin && String(S.pin).indexOf('h1:') !== 0) { S.pin = pinHash(String(S.pin)); try { localStorage.setItem('sastv', JSON.stringify(S)); } catch (e) { } }
   function save() { try { localStorage.setItem('sastv', JSON.stringify(S)); } catch (e) { } if (window.pushScheduleSoon) pushScheduleSoon(); if (window.pushBackupSoon) pushBackupSoon(); if (window.pushPrefsSoon) pushPrefsSoon(); applyTheme(); if (window.applyBrand) applyBrand(); }
   function applyTheme() {
     document.body.classList.toggle('theme-black', S.theme === 'black');
@@ -189,14 +213,30 @@
     var opt = body !== undefined ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
     return fetch(path, opt).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
   }
+  // ربط الجوالات: الرمز داخل رمز QR، فالمسح يربط الجوال مباشرة
+  function phoneLink(tab) { return net.url + '#' + (tab ? tab + '&' : '') + (net.code ? 'c=' + net.code : ''); }
+  function showPhoneLink() {
+    var codeTxt = net.code ? ' • رمز الربط ' + net.code : '';
+    $('phoneUrl').textContent = net.url + codeTxt;
+    $('urlGames').textContent = net.url + codeTxt;
+    renderQR($('qrGames'), phoneLink());
+  }
+  function loadPairCode() {
+    return api('/api/pair/code').then(function (p) { net.code = p.code; net.paired = p.count; showPhoneLink(); if (current === 'settings') renderSettings(); }).catch(function () { });
+  }
+  var resetAsk = 0;
+  function resetPairing() {
+    if (Date.now() - resetAsk > 5000) { resetAsk = Date.now(); toast('اضغط مرة ثانية خلال ٥ ثوانٍ لفك ربط كل الجوالات', 5000); return; }
+    resetAsk = 0;
+    api('/api/pair/reset', {}).then(function () { toast('✓ انفك ربط كل الجوالات، وطلع رمز ربط جديد'); loadPairCode(); }).catch(function () { });
+  }
   function initNet() {
     if (location.protocol.indexOf('http') !== 0) { $('phoneUrl').textContent = 'يعمل داخل التلفزيون'; return; }
     api('/api/info').then(function (info) {
       net.ok = true; net.ip = info.ip || location.hostname;
       net.url = 'http://' + net.ip + ':' + (info.port || 8080) + '/p';
-      $('phoneUrl').textContent = net.url;
-      $('urlGames').textContent = net.url;
-      renderQR($('qrGames'), net.url);
+      showPhoneLink();
+      loadPairCode();
       setInterval(pollEvents, 250);
       publish();
       loadMedia();
@@ -238,6 +278,8 @@
       clearDrawing();
     } else if (ev.type === 'restore' && ev.data && typeof ev.data === 'object') {
       if (!kioskPin(ev.pin)) { if (Date.now() >= pinBlockUntil) toast('🔒 الجهاز مقفل: الاسترجاع يحتاج الرمز'); } else restoreSettings(ev.data, true);
+    } else if (ev.type === 'paired') {
+      toast('📱 انربط جوال جديد بالتلفزيون'); loadPairCode();
     } else if (ev.type === 'media') {
       loadMedia(true);
     } else if (ev.type === 'setCity' && ev.city && !kioskPin(ev.pin)) {
@@ -746,7 +788,7 @@
   function pinOk(p) {
     if (!S.pin) return true;
     if (Date.now() < pinBlockUntil) { toast('🔒 محاولات كثيرة، جرّب بعد ' + Math.ceil((pinBlockUntil - Date.now()) / 60000) + ' دقيقة'); return false; }
-    if (typeof p === 'string' && p === S.pin) { pinFails = 0; return true; }
+    if (typeof p === 'string' && p && pinHash(p) === S.pin) { pinFails = 0; return true; }
     if (++pinFails >= 5) { pinFails = 0; pinBlockUntil = Date.now() + 5 * 60000; }
     return false;
   }
@@ -833,8 +875,8 @@
   hooks.upload = {
     enter: function () {
       if (!net.ok) { $('urlUpload').textContent = 'هذي الميزة تشتغل داخل التلفزيون'; return; }
-      $('urlUpload').textContent = net.url + '#media';
-      renderQR($('qrUpload'), net.url + '#media');
+      $('urlUpload').textContent = net.url + (net.code ? ' • رمز الربط ' + net.code : '');
+      renderQR($('qrUpload'), phoneLink('media'));
       renderUploadStatus(); loadMedia();
     }
   };
@@ -1037,7 +1079,7 @@
       var j = el('div', 'join');
       j.innerHTML = '<div class="qr" id="qrQuiz"></div><div style="flex:1"><div style="font-size:1.2rem;color:var(--muted)">امسح الرمز أو افتح الرابط واكتب اسمك:</div><div class="url">' + esc(net.url || 'متاح عند التشغيل على التلفزيون') + '</div><div class="players" id="qzPlayers" style="margin-top:1rem"></div></div>';
       s.appendChild(j);
-      if (net.url) renderQR(j.querySelector('#qrQuiz'), net.url);
+      if (net.url) renderQR(j.querySelector('#qrQuiz'), phoneLink());
       var opts = el('div', 'head');
       var cats = ['الكل', 'إسلامية', 'السعودية', 'علوم', 'منوعة'];
       var bCat = el('div', 'btn f', 'الفئة: ' + qz.cat);
@@ -1332,6 +1374,8 @@
     { icon: 'sparkle', label: 'تثبيت التحديثات تلقائياً', on: function () { return S.autoUpdate; }, change: function () { S.autoUpdate = !S.autoUpdate; } },
     { icon: 'tv', label: 'إعدادات التلفزيون', action: function () { launchApp({ pkg: 'settings', label: 'الإعدادات', demo: location.protocol.indexOf('http') !== 0 }); } },
     { icon: 'phone', label: 'التحكم من الجوال', get: function () { return net.url ? net.url.replace('http://', '') : 'غير متاح'; }, info: true },
+    { icon: 'lock', label: 'رمز ربط الجوال', get: function () { return net.code || '—'; }, info: true },
+    { icon: 'phone', label: 'الجوالات المرتبطة (اضغط لفك الربط)', get: function () { return net.paired != null ? String(net.paired) : '—'; }, action: function () { resetPairing(); } },
     { icon: 'info', label: 'الإصدار', get: function () { return 'SASTV ' + VERSION; }, info: true }
   ];
   function renderSettings() {
@@ -1526,7 +1570,7 @@
       setTimeout(function () {
         askPin('أعد كتابة الرمز للتأكيد', function (p2) {
           if (p1 !== p2) { toast('الرمزين مختلفين، جرّب مرة ثانية'); return; }
-          S.pin = p1; save(); toast('✓ تم حفظ رمز القفل'); if (current === 'settings') renderSettings();
+          S.pin = pinHash(p1); save(); toast('✓ تم حفظ رمز القفل'); if (current === 'settings') renderSettings();
           if (then) then();
         });
       }, 50);
@@ -1568,7 +1612,7 @@
       if (!(k in src) || k === 'customCity') return;
       var v = src[k];
       if (k === 'kioskApps') { if (Array.isArray(v)) { S.kioskApps = v.filter(function (p) { return typeof p === 'string' && /^[A-Za-z0-9_.]{3,120}$/.test(p); }).slice(0, 40); n++; } return; }
-      if (k === 'pin') { if (typeof v === 'string' && /^[0-9]{4,8}$/.test(v)) { S.pin = v; n++; } return; }
+      if (k === 'pin') { if (typeof v === 'string' && /^[0-9]{4,8}$/.test(v)) { S.pin = pinHash(v); n++; } return; }
       if (typeof v === typeof DEF[k] && !Array.isArray(v)) { S[k] = typeof v === 'string' ? v.slice(0, 120) : v; n++; }
     });
     if (S.kiosk && !S.pin) S.kiosk = false;

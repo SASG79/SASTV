@@ -111,7 +111,7 @@
 <script>
   // كل طلب للتلفزيون يرسل ترويسة X-SASTV: التلفزيون يرفض أي أمر بدونها (يحمي من المواقع الثانية)
   (function () { var f = window.fetch; window.fetch = function (u, o) { if (typeof u === 'string' && u.charAt(0) === '/') { o = o || {}; var h = {}, s = o.headers || {}; for (var k in s) h[k] = s[k]; h['X-SASTV'] = '1'; var n = {}; for (var p in o) n[p] = o[p]; n.headers = h; return f.call(window, u, n); } return f.apply(window, arguments); }; })();
-(function () {
+function sasMain() {
   var SHAPES = ['▲', '◆', '●', '■'];
   var main = document.getElementById('main');
   var pid = localStorage.getItem('sastv_pid');
@@ -615,6 +615,52 @@
   }
   render();
   poll();
+}
+
+// ------------------------------------------------ الربط بالتلفزيون
+// أول مرة: الرمز يجي من رمز QR (#c=123456) أو تكتبه بيدك، والتلفزيون يعطي الجوال مفتاح خاص يبقى سنة.
+(function () {
+  var main = document.getElementById('main');
+  var m = /(^#|[#&])c=(\d{6})/.exec(location.hash || '');
+  if (m) {
+    var rest = location.hash.replace(/(^#|&)c=\d{6}/, '').replace(/^#&/, '#');
+    history.replaceState(null, '', location.pathname + (rest === '#' ? '' : rest));
+  }
+  function pair(code) {
+    return fetch('/api/pair', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code: code }) })
+      .then(function (r) { return r.json(); });
+  }
+  function ask(err) {
+    main.innerHTML = '<div class="card"><h2>🔗 اربط جوالك بالتلفزيون</h2><p class="muted">اكتب رمز الربط اللي يطلع في التلفزيون (٦ أرقام)، أو امسح رمز QR من شاشة التلفزيون. تحتاجه مرة وحدة بس.</p>' +
+      (err ? '<p class="muted" style="color:#ff9b8f">' + err + '</p>' : '') +
+      '<input id="pc" inputmode="numeric" maxlength="6" placeholder="------" autocomplete="one-time-code" style="text-align:center;letter-spacing:.4em;font-size:1.6rem"><button class="gold" id="pgo">ربط</button></div>';
+    var pc = document.getElementById('pc'); pc.focus();
+    function go() {
+      var v = pc.value.replace(/\D/g, '');
+      if (v.length !== 6) { pc.focus(); return; }
+      pair(v).then(function (r) { if (r.ok) start(); else ask(r.error || 'الرمز غلط'); }).catch(function () { ask('تعذر الاتصال بالتلفزيون'); });
+    }
+    document.getElementById('pgo').onclick = go;
+    pc.onkeydown = function (e) { if (e.key === 'Enter') go(); };
+  }
+  var started = false;
+  function start() { if (started) return; started = true; main.innerHTML = ''; sasMain(); }
+  // لو التلفزيون فك ربط الجوالات، أول رد 401 يرجّعنا لشاشة الربط
+  var f = window.fetch;
+  window.fetch = function (u, o) {
+    return f(u, o).then(function (r) {
+      if (r.status === 401 && typeof u === 'string' && u.indexOf('/api/pair') !== 0 && started) { setTimeout(function () { location.reload(); }, 300); }
+      return r;
+    });
+  };
+  fetch('/api/paired', { cache: 'no-store' }).then(function (r) {
+    if (r.status === 403) return r.text().then(function (t) { document.open(); document.write(t); document.close(); throw 0; });
+    return r.json();
+  }).then(function (j) {
+    if (j.ok) return start();
+    if (m) return pair(m[2]).then(function (r) { if (r.ok) start(); else ask(r.error); });
+    ask();
+  }).catch(function (e) { if (e !== 0) ask('تعذر الاتصال بالتلفزيون'); });
 })();
 </script>
 </body>
