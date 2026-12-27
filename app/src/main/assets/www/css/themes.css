@@ -269,7 +269,7 @@ body.ui-cinema #home .row-title::before { background: linear-gradient(270deg, rg
 .hadith small { color: var(--gold2); font-size: .82rem; white-space: nowrap; }
 .hadith.in { animation: hadithIn .8s ease; }
 @keyframes hadithIn { from { opacity: 0; transform: translateY(.4rem); } to { opacity: 1; transform: none; } }
-body.ui-cinema .hadith { position: absolute; top: 8.4rem; left: 3rem; max-width: 34rem; border-radius: 1rem; text-align: right; justify-content: flex-start; flex-wrap: wrap; background: rgba(0,0,0,.35); text-shadow: 0 .1rem .6rem rgba(0,0,0,.5); }
+body.ui-cinema .hadith { position: static; align-self: flex-start; margin: .9rem 0 0; max-width: 100%; width: max-content; border-radius: 1rem; text-align: right; justify-content: flex-start; flex-wrap: wrap; background: rgba(0,0,0,.32); border: 1px solid rgba(255,255,255,.12); text-shadow: 0 .1rem .6rem rgba(0,0,0,.5); }
 body.ui-apple .hadith { background: rgba(255,255,255,.14); }
 .clock-warn { position: absolute; bottom: 2.9rem; left: 50%; transform: translateX(-50%); z-index: 6; max-width: 60rem; text-align: center; box-shadow: 0 .6rem 1.6rem rgba(0,0,0,.45); background: rgba(120, 24, 20, .92); border: 1px solid rgba(232, 69, 60, .6); color: #fff; border-radius: .9rem; padding: .6rem 1rem; font-size: 1rem; }
 .clock-warn[hidden] { display: none; }

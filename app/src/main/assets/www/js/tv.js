@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '3.0.1';
+  var VERSION = '3.0.2';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -49,6 +49,9 @@
   function applyTheme() {
     document.body.classList.toggle('theme-black', S.theme === 'black');
     ['classic', 'apple', 'dark', 'cinema'].forEach(function (u) { document.body.classList.toggle('ui-' + u, (S.ui || 'classic') === u); });
+    // في الشكل السينمائي الحديث تحت أوقات الصلاة، وفي غيره تحت التطبيقات
+    var hd = document.getElementById('hadith'), pt = document.getElementById('ptimes'), fa = document.getElementById('favApps');
+    if (hd && pt && fa) { var cine = (S.ui || 'classic') === 'cinema'; if (cine && hd.previousElementSibling !== pt) pt.parentNode.insertBefore(hd, pt.nextSibling); else if (!cine && hd.previousElementSibling !== fa) fa.parentNode.insertBefore(hd, fa.nextSibling); }
     document.body.setAttribute('data-accent', ACCENTS.indexOf(S.accent) >= 0 ? S.accent : 'auto');
     document.body.setAttribute('data-cards', CARDS.indexOf(S.cards) >= 0 ? S.cards : 'glass');
     document.documentElement.classList.toggle('text-large', S.textSize === 'large');
