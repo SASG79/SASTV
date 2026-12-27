@@ -23,7 +23,6 @@ import java.util.List;
 
 /**
  * طبقات تطلع فوق أي تطبيق: رسالة من الجوال، رسم بالإصبع من الجوال، وسطر التذكير.
- * فكرة الرسائل والرسم والتذكير مأخوذة من مشروع نور تي في (رخصة MIT).
  */
 final class Overlay {
     static final long MESSAGE_MS = 20000, DRAW_IDLE_MS = 15000, LINE_MS = 10000;

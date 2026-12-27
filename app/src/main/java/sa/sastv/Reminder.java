@@ -14,7 +14,6 @@ import java.util.Calendar;
 
 /**
  * سطر «صلّ على النبي ﷺ» كل فترة فوق أي تطبيق، ويوم الجمعة قبل المغرب تذكير بسورة الكهف قبله.
- * الفكرة من مشروع نور تي في (رخصة MIT).
  */
 public class Reminder extends BroadcastReceiver {
     static final String SHOW = "sa.sastv.REMINDER";

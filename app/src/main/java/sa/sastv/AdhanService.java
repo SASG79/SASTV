@@ -95,7 +95,7 @@ public class AdhanService extends Service {
         }
         MainActivity.runJs("window.SAS && SAS.onNativeAdhan && SAS.onNativeAdhan(" + JSONObject.quote(item.optString("key")) + "," + adhan + ",true)");
 
-        // فيه فيديو أو صوت شغّال والمستخدم اختار «تنبيه فقط»: نطلع الشريط بدون ما نقطع عليه (فكرة من نور تي في)
+        // فيه فيديو أو صوت شغّال والمستخدم اختار «تنبيه فقط»: نطلع الشريط بدون ما نقطع عليه
         boolean quiet = false;
         if (adhan && Prefs.quietOverVideo(this)) {
             AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
