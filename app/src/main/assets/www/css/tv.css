@@ -354,7 +354,7 @@ body[data-screen=home] .sc-credit, body[data-screen=sakina] .sc-credit { display
 .set { background: transparent; border: 1px solid transparent; border-radius: .85rem; padding: .6rem .8rem; font-size: 1.1rem; gap: .9rem; justify-content: flex-start; }
 .set .si { width: 2.2rem; height: 2.2rem; border-radius: .7rem; display: grid; place-items: center; background: rgba(255,255,255,.07); color: var(--gold2); font-size: 1.25rem; flex: none; }
 .set .sl { flex: 1; }
-.set .v { color: var(--text); background: rgba(255,255,255,.07); border-radius: 2rem; padding: .25rem .5rem; font-size: 1rem; gap: .5rem; }
+.set .v { color: var(--text); background: rgba(255,255,255,.07); border-radius: 2rem; padding: .25rem .5rem; font-size: 1rem; gap: .5rem; min-width: 12rem; justify-content: space-between; text-align: center; white-space: nowrap; }
 .set .v::before, .set .v::after { content: none !important; }
 .set .v em { font-style: normal; color: var(--muted); padding: 0 .25rem; }
 .set .v.info { background: transparent; color: var(--muted); direction: ltr; font-size: .95rem; }
@@ -363,7 +363,7 @@ body[data-screen=home] .sc-credit, body[data-screen=sakina] .sc-credit { display
 .sw i { position: absolute; top: .2rem; right: .2rem; width: 1.3rem; height: 1.3rem; border-radius: 50%; background: #fff; transition: right .2s; box-shadow: 0 .1rem .3rem rgba(0,0,0,.4); }
 .sw.on { background: var(--green); }
 .sw.on i { right: 1.6rem; }
-.set.focus { background: var(--glass-hi); transform: scale(1.02); }
+.set.focus { background: var(--glass-hi); }
 .set.focus .si { background: var(--gold); color: #1a1406; }
 .set.focus .v em { color: var(--gold2); }
 .set.info { opacity: .85; }
