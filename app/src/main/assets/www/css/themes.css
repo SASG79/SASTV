@@ -236,3 +236,19 @@ html body[data-cards="pill"]:not(.ui-cinema) .tile, html body[data-cards="pill"]
 html body[data-cards="pill"] .pt { border-radius: 2.2rem !important; }
 html body[data-cards="pill"] .set, html body[data-cards="pill"] .surah, html body[data-cards="pill"] .radio, html body[data-cards="pill"] .btn, html body[data-cards="pill"] .chip { border-radius: 999px !important; }
 html body[data-cards="pill"] .app { border-radius: 1.6rem; }
+
+/* ------------------------------------------------ الإعدادات: قائمة أقسام + قسم واحد */
+#setList.settings { display: grid !important; grid-template-columns: 19rem minmax(0, 1fr); gap: 1.4rem; align-items: start; max-width: 74rem; }
+.set-nav { display: flex; flex-direction: column; gap: .35rem; background: var(--glass); border: 1px solid var(--stroke); border-radius: var(--r); padding: .6rem; }
+.set-tab { display: flex; align-items: center; gap: .8rem; padding: .7rem .9rem; border-radius: .9rem; border: 1px solid transparent; font-size: 1.1rem; color: var(--muted); }
+.set-tab b { font-weight: 500; }
+.set-tab .si { width: 2.1rem; height: 2.1rem; border-radius: .7rem; display: grid; place-items: center; background: rgba(255,255,255,.06); color: var(--gold2); flex: none; }
+.set-tab.on { color: var(--text); background: rgba(var(--acc-rgb), .14); border-color: rgba(var(--acc-rgb), .35); }
+.set-tab.on b { font-weight: 700; }
+.set-tab.focus { color: var(--on-acc); background: var(--gold) !important; }
+.set-tab.focus .si { background: rgba(0,0,0,.12); color: var(--on-acc); }
+.set-panel { display: flex; flex-direction: column; gap: .2rem; background: var(--glass); border: 1px solid var(--stroke); border-radius: var(--r); padding: .7rem; max-height: calc(100vh - 13rem); overflow-y: auto; scrollbar-width: none; }
+.set-panel::-webkit-scrollbar { display: none; }
+.set-panel .set-title { display: flex; justify-content: space-between; align-items: baseline; font-size: 1.25rem; color: var(--gold2); padding: .3rem .8rem .7rem; font-weight: 700; }
+.set-panel .set-title small { font-size: .8rem; color: var(--muted); font-weight: 400; }
+.set-panel .set { padding: .75rem .9rem; font-size: 1.15rem; }

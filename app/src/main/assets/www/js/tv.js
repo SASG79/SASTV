@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '2.7.0';
+  var VERSION = '2.8.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -1498,13 +1498,40 @@
     { icon: 'phone', label: 'الجوالات المرتبطة (اضغط لفك الربط)', get: function () { return net.paired != null ? String(net.paired) : '—'; }, action: function () { resetPairing(); } },
     { icon: 'info', label: 'الإصدار', get: function () { return 'SASTV ' + VERSION; }, info: true }
   ];
+  // الإعدادات مقسّمة لأقسام: قائمة على اليمين، والقسم المختار بس يطلع (أسهل بالريموت)
+  var SET_CATS = [
+    { id: 'prayer', icon: 'pin', name: 'الصلاة والأذان', items: ['المدينة', 'البحث عن أي مدينة في العالم', 'طريقة الحساب', 'مذهب العصر', 'صوت الأذان', 'تنبيه قبل الأذان بـ١٠ دقائق', 'عدّاد الإقامة', 'سطر «صلّ على النبي ﷺ»', 'تذكير سورة الكهف يوم الجمعة', 'معاينة شاشة الأذان', 'تجربة صوت الأذان'] },
+    { id: 'overlay', icon: 'bell', name: 'الأذان فوق التطبيقات', items: ['الأذان وأنا في تطبيق ثاني', 'الصوت في التطبيقات الثانية', 'الأذان وفيه فيديو شغّال', 'الشريط فوق التطبيقات (صلاحية)', 'تجربة الأذان فوق تطبيق ثاني', 'أصوات الأذان والإقامة من جوالك'] },
+    { id: 'look', icon: 'image', name: 'الشكل والألوان', items: ['شكل الواجهة', 'لون وثيم الواجهة', 'شكل البطاقات', 'المظهر', 'حجم الخط', 'راحة العين ليلاً', 'تأثير الزجاج'] },
+    { id: 'bg', icon: 'globe', name: 'الخلفية والطقس', items: ['صور الخلفية', 'مدينة الخلفية', 'صور حقيقية من الإنترنت', 'صورة عشوائية ثانية', 'حركة المطر والغبار والنجوم', 'معاينة الطقس', 'معاينة وقت اليوم'] },
+    { id: 'brand', icon: 'star', name: 'الاسم والترحيب', items: ['اسم الواجهة والشعار', 'شاشة الترحيب عند التشغيل', 'نغمة الدخول', 'فتح الواجهة تلقائياً عند تشغيل التلفزيون', 'معاينة شاشة الترحيب'] },
+    { id: 'phone', icon: 'phone', name: 'الجوال والتحكم', items: ['التحكم من الجوال (الريموت والرسائل والرفع)', 'التحكم من الجوال', 'رمز ربط الجوال', 'الجوالات المرتبطة (اضغط لفك الربط)'] },
+    { id: 'lock', icon: 'lock', name: 'القفل والأمان', items: ['وضع القفل', 'التطبيقات المسموحة وهو مقفل', 'رمز القفل', 'القفل الكامل'] },
+    { id: 'general', icon: 'sliders', name: 'عام', items: ['فريقك المفضل', 'أسعار الدولار والذهب', 'نظام الساعة', 'السكينة التلقائية بعد', 'نسخة احتياطية للإعدادات', 'تحديث التطبيق', 'تثبيت التحديثات تلقائياً', 'إعدادات التلفزيون', 'الإصدار'] }
+  ];
+  var setCat = 'prayer';
+  function setIndex(label) { for (var i = 0; i < SETTINGS.length; i++) if (SETTINGS[i].label === label) return i; return -1; }
   function renderSettings() {
-    var box = $('setList'), fi = focused && focused.dataset ? focused.dataset.i : null;
+    var box = $('setList'), fi = focused && focused.dataset ? focused.dataset.i : null, fc = focused && focused.dataset ? focused.dataset.cat : null;
     box.innerHTML = '';
-    var card = null;
-    SETTINGS.forEach(function (s, i) {
-      if (s.group) { card = el('div', 'set-card', '<div class="set-title">' + s.group + '</div>'); box.appendChild(card); }
-      var val;
+    var nav = el('div', 'set-nav'), panel = el('div', 'set-panel');
+    box.appendChild(nav); box.appendChild(panel);
+    // أي إعداد ما انحط في قسم يروح لـ «عام» عشان ما يضيع
+    var placed = {};
+    SET_CATS.forEach(function (c) { c.items.forEach(function (l) { placed[l] = 1; }); });
+    SET_CATS.forEach(function (c) {
+      var n = el('div', 'set-tab f' + (c.id === setCat ? ' on' : ''), '<span class="si">' + icon(c.icon) + '</span><b>' + c.name + '</b>');
+      n.dataset.cat = c.id;
+      n._act = function () { openSetCat(c.id, true); };
+      nav.appendChild(n);
+    });
+    var cat = SET_CATS.filter(function (c) { return c.id === setCat; })[0] || SET_CATS[0];
+    var labels = cat.items.slice();
+    if (cat.id === 'general') SETTINGS.forEach(function (s) { if (!placed[s.label]) labels.push(s.label); });
+    panel.appendChild(el('div', 'set-title', '<span>' + cat.name + '</span><small>◀ ▶ تغيير القيمة • OK تشغيل • رجوع للأقسام</small>'));
+    labels.forEach(function (l) {
+      var i = setIndex(l); if (i < 0) return;
+      var s = SETTINGS[i], val;
       if (s.on) val = '<span class="sw' + (s.on() ? ' on' : '') + '"><i></i></span>';
       else if (s.action && s.get) val = '<span class="v info">' + esc(s.get()) + '</span>';
       else if (s.action) val = '<span class="go">' + icon('back') + '</span>';
@@ -1513,17 +1540,41 @@
       var row = el('div', 'set f' + (s.info ? ' info' : ''), '<span class="si">' + icon(s.icon) + '</span><span class="sl">' + s.label + '</span>' + val);
       row.dataset.i = i;
       row._act = function () { if (s.action) s.action(); else if (s.change) { s.change(1); save(); renderSettings(); } };
-      card.appendChild(row);
+      panel.appendChild(row);
     });
-    if (fi != null && current === 'settings') setFocus(box.querySelector('[data-i="' + fi + '"]'));
+    if (current === 'settings') {
+      if (fi != null && box.querySelector('[data-i="' + fi + '"]')) setFocus(box.querySelector('[data-i="' + fi + '"]'));
+      else if (fc) setFocus(box.querySelector('[data-cat="' + fc + '"]'));
+    }
     updateTileSubs();
   }
+  function openSetCat(id, enter) {
+    setCat = id; renderSettings();
+    var first = $('setList').querySelector('.set-panel .set.f:not(.info)') || $('setList').querySelector('.set-panel .set.f');
+    setFocus(enter && first ? first : $('setList').querySelector('[data-cat="' + id + '"]'));
+  }
   hooks.settings = {
-    enter: function () { checkOverlay(); renderSettings(); loadKiosk(); },
+    enter: function () { checkOverlay(); renderSettings(); loadKiosk(); var t = $('setList').querySelector('[data-cat="' + setCat + '"]'); if (t) setFocus(t); },
+    back: function () {
+      // من داخل القسم: الرجوع يرجّعك لقائمة الأقسام، ومن القائمة يطلع من الإعدادات
+      if (focused && focused.dataset && focused.dataset.i != null) { setFocus($('setList').querySelector('[data-cat="' + setCat + '"]')); return true; }
+      return false;
+    },
     key: function (k) {
+      var onTab = focused && focused.dataset && focused.dataset.cat;
+      if (onTab) {
+        if (k === 'up' || k === 'down') {
+          var tabs = [].slice.call($('setList').querySelectorAll('.set-tab')), ix = tabs.indexOf(focused) + (k === 'down' ? 1 : -1);
+          if (ix >= 0 && ix < tabs.length) { setCat = tabs[ix].dataset.cat; renderSettings(); setFocus($('setList').querySelector('[data-cat="' + setCat + '"]')); }
+          return true;
+        }
+        if (k === 'left' || k === 'ok') { openSetCat(focused.dataset.cat, true); return true; }
+        return true;
+      }
       if ((k === 'left' || k === 'right') && focused && focused.dataset.i != null) {
         var s = SETTINGS[focused.dataset.i];
         if (s.change) { s.change(k === 'left' ? 1 : -1); save(); renderSettings(); }
+        else if (k === 'right') setFocus($('setList').querySelector('[data-cat="' + setCat + '"]'));
         return true;
       }
       return false;
