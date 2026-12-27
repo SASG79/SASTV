@@ -25,8 +25,45 @@ public class MainActivity extends Activity {
     private static volatile MainActivity current;
     private static volatile boolean inFront;
 
-    /** هل واجهة SASTV هي اللي على الشاشة الحين؟ */
-    static boolean isInFront() { return inFront && current != null; }
+    /** هل واجهة SASTV هي اللي على الشاشة الحين؟ (في وضع الأمان نعتبرها لا، عشان الأذان يطلع من النظام نفسه) */
+    static boolean isInFront() { return inFront && current != null && !safeMode; }
+
+    // ------------------------------------------------ وضع الأمان
+    // كل تشغيل يزيد العدّاد، والواجهة تصفّره لما تشتغل صح (/api/ready).
+    // إذا ٣ تشغيلات ورا بعض ما اشتغلت فيها الواجهة، نفتح واجهة بسيطة (safe.html) بدل الرئيسية.
+    static final int SAFE_AFTER = 3;
+    private static volatile boolean safeMode;
+
+    static boolean isSafeMode() { return safeMode; }
+
+    private void checkSafeMode() {
+        android.content.SharedPreferences cp = getSharedPreferences("sastv_crash", MODE_PRIVATE);
+        int ver = 0;
+        try { ver = getPackageManager().getPackageInfo(getPackageName(), 0).versionCode; } catch (Exception ignored) { }
+        int fails = cp.getInt("fails", 0);
+        if (cp.getInt("ver", -1) != ver) fails = 0;   // نسخة جديدة: نعطيها فرصة من جديد
+        safeMode = fails >= SAFE_AFTER;
+        cp.edit().putInt("ver", ver).putInt("fails", safeMode ? fails : fails + 1).commit();
+    }
+
+    /** الواجهة اشتغلت صح */
+    static void markReady(android.content.Context c) {
+        c.getSharedPreferences("sastv_crash", MODE_PRIVATE).edit().putInt("fails", 0).commit();
+    }
+
+    /** زر «جرّب الواجهة الكاملة» في وضع الأمان */
+    static void leaveSafeMode(android.content.Context c) {
+        markReady(c);
+        safeMode = false;
+        final MainActivity a = current;
+        if (a != null) a.runOnUiThread(new Runnable() { @Override public void run() { a.loadUi(); } });
+    }
+
+    private void loadUi() {
+        if (web == null) return;
+        web.loadUrl("http://127.0.0.1:" + LocalServer.PORT + (safeMode ? "/safe.html" : "/index.html") + "#k=" + LocalServer.KEY);
+        web.requestFocus();
+    }
 
     /** ينفّذ أمر JavaScript في الواجهة إذا كانت موجودة */
     static void runJs(final String js) {
@@ -83,14 +120,16 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        checkSafeMode();
 
         if (server == null) {
             server = new LocalServer(getApplicationContext(), LocalServer.PORT);
             server.start();
         }
         Updater.get(getApplicationContext()); // يبدأ فحص التحديثات في الخلفية
-        AdhanScheduler.scheduleNext(getApplicationContext()); // يعيد ضبط منبّه الأذان القادم
-        Reminder.schedule(getApplicationContext());
+        // الأجزاء الإضافية ما توقف التشغيل لو فيها خلل
+        try { AdhanScheduler.scheduleNext(getApplicationContext()); } catch (Exception ignored) { } // يعيد ضبط منبّه الأذان القادم
+        try { Reminder.schedule(getApplicationContext()); } catch (Exception ignored) { }
         current = this;
         takeSetup(getIntent());
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -123,9 +162,7 @@ public class MainActivity extends Activity {
         // ننتظر قليلاً حتى يجهز الخادم ثم نحمّل الواجهة
         web.postDelayed(new Runnable() {
             @Override public void run() {
-                if (web == null) return;
-                web.loadUrl("http://127.0.0.1:" + LocalServer.PORT + "/index.html#k=" + LocalServer.KEY);
-                web.requestFocus();
+                loadUi();
             }
         }, 300);
     }

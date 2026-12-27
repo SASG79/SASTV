@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '2.2.0';
+  var VERSION = '2.3.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -1655,4 +1655,6 @@
   setFocus($('tiles').children[0]);
   applyBrand();
   if (S.welcome) showWelcome();
+  // الواجهة اشتغلت لين هنا بدون أخطاء: نبلّغ التلفزيون عشان ما يفتح وضع الأمان
+  setTimeout(function () { if ($('ptimes').children.length) api('/api/ready', {}).catch(function () { }); }, 4000);
 })();

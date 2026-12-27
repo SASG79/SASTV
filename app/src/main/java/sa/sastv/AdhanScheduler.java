@@ -27,6 +27,12 @@ public class AdhanScheduler {
         scheduleNext(ctx);
     }
 
+    /** الجدول المحفوظ كما هو (لواجهة وضع الأمان) */
+    public static String raw(Context ctx) {
+        String s = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null);
+        return s == null ? "null" : s;
+    }
+
     public static boolean soundOn(Context ctx) {
         try {
             String s = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null);

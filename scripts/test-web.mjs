@@ -13,7 +13,7 @@ for (const f of readdirSync(join(root, 'js')).filter((n) => n.endsWith('.js'))) 
   try { new vm.Script(readFileSync(join(root, 'js', f), 'utf8'), { filename: f }); ok(true, 'js/' + f); }
   catch (e) { ok(false, 'js/' + f + ': ' + e.message); }
 }
-for (const f of ['index.html', 'phone.html']) {
+for (const f of ['index.html', 'phone.html', 'safe.html']) {
   const html = readFileSync(join(root, f), 'utf8');
   const scripts = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
   try { scripts.forEach((s) => new vm.Script(s)); ok(true, f + ' (' + scripts.length + ' سكربت)'); }

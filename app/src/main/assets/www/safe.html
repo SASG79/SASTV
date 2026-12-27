@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SASTV — وضع الأمان</title>
+<style>
+/* صفحة مستقلة تماماً: ما تعتمد على ملفات الواجهة الرئيسية عشان تشتغل حتى لو فيها خلل */
+@font-face { font-family: 'Plex Ar'; src: url(fonts/ibm-plex-sans-arabic-arabic-500-normal.woff2) format('woff2'); font-weight: 400 700; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: radial-gradient(ellipse at 50% 0%, #1b2d52, #0a1220 70%); color: #f3efe4; font-family: 'Plex Ar', Tahoma, sans-serif; overflow: hidden; }
+body { display: flex; flex-direction: column; padding: 2.4rem 3.4rem; gap: 1.4rem; font-size: 1.15rem; }
+.top { display: flex; justify-content: space-between; align-items: flex-start; }
+.badge { display: inline-flex; align-items: center; gap: .6rem; background: rgba(240,180,41,.14); border: 1px solid rgba(240,180,41,.45); color: #ffd479; border-radius: 999px; padding: .45rem 1.1rem; font-size: 1rem; }
+h1 { margin: .7rem 0 0; font-size: 1.6rem; font-weight: 700; }
+.muted { color: #a3afc6; }
+.clock { font-size: 4.6rem; font-weight: 700; line-height: 1; text-align: left; direction: ltr; }
+.date { color: #a3afc6; text-align: left; margin-top: .4rem; }
+.next { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1); border-radius: 1.2rem; padding: 1.2rem 1.6rem; display: flex; justify-content: space-between; align-items: center; }
+.next b { font-size: 2.4rem; } .next .cd { font-size: 2.2rem; direction: ltr; font-variant-numeric: tabular-nums; }
+.times { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: .7rem; }
+.t { background: rgba(255,255,255,.04); border: 1px solid rgba(255,255,255,.08); border-radius: .9rem; padding: .8rem; text-align: center; }
+.t span { display: block; color: #a3afc6; font-size: .95rem; } .t b { font-size: 1.6rem; }
+.t.on { border-color: #f0b429; background: rgba(240,180,41,.12); }
+.actions { display: flex; gap: .9rem; flex-wrap: wrap; }
+button { font: inherit; color: inherit; background: rgba(255,255,255,.07); border: 2px solid transparent; border-radius: .9rem; padding: .8rem 1.4rem; cursor: pointer; }
+button.gold { background: #f0b429; color: #1a1406; font-weight: 700; }
+button:focus, button.f { outline: none; border-color: #fff; transform: scale(1.04); box-shadow: 0 .6rem 1.6rem rgba(0,0,0,.45); }
+#upd { min-height: 1.6em; }
+.apps { display: grid; grid-template-columns: repeat(6, 1fr); gap: .7rem; }
+.apps button { font-size: 1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.foot { margin-top: auto; color: #7d8aa3; font-size: .95rem; }
+</style>
+</head>
+<body>
+<div class="top">
+  <div>
+    <span class="badge">🛟 وضع الأمان</span>
+    <h1>الواجهة الكاملة واجهت مشكلة، فاشتغلت الواجهة البسيطة</h1>
+    <div class="muted">الأذان شغّال من النظام كالعادة. حدّث التطبيق أو جرّب الواجهة الكاملة من جديد.</div>
+  </div>
+  <div><div class="clock" id="clock">--:--</div><div class="date" id="date"></div></div>
+</div>
+
+<div class="next"><div><span class="muted">الصلاة القادمة</span><br><b id="nName">—</b></div><div class="cd" id="nCount">--:--:--</div></div>
+<div class="times" id="times"></div>
+
+<div class="actions">
+  <button class="gold" id="bUpd">⬇ البحث عن تحديث وتثبيته</button>
+  <button id="bFull">↻ جرّب الواجهة الكاملة</button>
+  <button id="bApps">📺 التطبيقات</button>
+</div>
+<div id="upd" class="muted"></div>
+<div class="apps" id="apps"></div>
+<div class="foot" id="foot">SASTV</div>
+
+<script src="js/net.js"></script>
+<script>
+(function () {
+  'use strict';
+  function $(id) { return document.getElementById(id); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+  function api(path, body) {
+    var o = body !== undefined ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {};
+    return fetch(path, o).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  }
+  function hm(d) { var h = d.getHours() % 12 || 12; return h + ':' + pad(d.getMinutes()) + (d.getHours() < 12 ? ' ص' : ' م'); }
+
+  // أوقات الصلاة من جدول الأذان المحفوظ في التلفزيون
+  var items = [];
+  api('/api/schedule/today').then(function (j) {
+    items = ((j && j.items) || []).filter(function (it) { return it.kind === 'adhan' && it.at; }).sort(function (a, b) { return a.at - b.at; });
+    tick();
+  }).catch(function () { });
+
+  function tick() {
+    var now = new Date();
+    $('clock').textContent = hm(now).replace(/ [صم]$/, '');
+    try { $('date').textContent = now.toLocaleDateString('ar-SA', { weekday: 'long', day: 'numeric', month: 'long' }); } catch (e) { }
+    var today = items.filter(function (it) { return new Date(it.at).toDateString() === now.toDateString(); });
+    var next = items.filter(function (it) { return it.at > now.getTime(); })[0];
+    var box = $('times'); box.innerHTML = '';
+    today.forEach(function (it) {
+      var d = document.createElement('div'); d.className = 't' + (next && it.at === next.at ? ' on' : '');
+      var n = document.createElement('span'); n.textContent = it.name || '';
+      var t = document.createElement('b'); t.textContent = hm(new Date(it.at));
+      d.appendChild(n); d.appendChild(t); box.appendChild(d);
+    });
+    if (next) {
+      var s = Math.max(0, Math.floor((next.at - now.getTime()) / 1000));
+      $('nName').textContent = next.name || '';
+      $('nCount').textContent = pad(Math.floor(s / 3600)) + ':' + pad(Math.floor(s / 60) % 60) + ':' + pad(s % 60);
+    } else if (!items.length) {
+      $('nName').textContent = 'افتح الواجهة الكاملة مرة لحساب الأوقات';
+    }
+  }
+  setInterval(tick, 1000); tick();
+
+  // التحديث
+  var watching = 0;
+  function watchUpdate() {
+    clearInterval(watching);
+    watching = setInterval(function () {
+      api('/api/update').then(function (u) {
+        var m = { checking: 'جاري البحث عن تحديث…', latest: 'عندك آخر نسخة (' + u.current + '). جرّب الواجهة الكاملة، وإذا رجعت المشكلة راسلنا.', available: 'فيه تحديث ' + u.latest + '، جاري التنزيل…', downloading: 'جاري التنزيل… ' + (u.progress || 0) + '٪', ready: 'اضغط «تثبيت» في النافذة اللي طلعت', needs_permission: 'اسمح لـ SASTV بتثبيت التطبيقات من النافذة اللي طلعت، ثم اضغط الزر مرة ثانية', error: 'تعذر التحديث: ' + (u.error || '') };
+        $('upd').textContent = m[u.state] || '';
+        if (u.state === 'available') api('/api/update/install').catch(function () { });
+        if (u.state === 'latest' || u.state === 'error' || u.state === 'ready') clearInterval(watching);
+      }).catch(function () { });
+    }, 1500);
+  }
+  $('bUpd').onclick = function () { $('upd').textContent = 'جاري البحث عن تحديث…'; api('/api/update/check').then(watchUpdate).catch(function () { $('upd').textContent = 'تعذر الاتصال'; }); };
+  $('bFull').onclick = function () { $('upd').textContent = 'جاري فتح الواجهة الكاملة…'; api('/api/safe', {}).catch(function () { location.replace('index.html'); }); };
+  $('bApps').onclick = function () {
+    api('/api/apps').then(function (list) {
+      var box = $('apps'); box.innerHTML = '';
+      list.slice(0, 18).forEach(function (a) {
+        var b = document.createElement('button'); b.textContent = a.label;
+        b.onclick = function () { api('/api/launch?pkg=' + encodeURIComponent(a.pkg)).catch(function () { }); };
+        box.appendChild(b);
+      });
+      if (box.firstChild) focus(box.firstChild);
+    }).catch(function () { $('upd').textContent = 'تعذر جلب التطبيقات'; });
+  };
+  api('/api/safe').then(function (s) { $('foot').textContent = 'SASTV ' + (s.version || '') + ' • وضع الأمان يشتغل لما الواجهة الكاملة ما تفتح ٣ مرات ورا بعض'; }).catch(function () { });
+
+  // التنقل بأسهم الريموت
+  var cur = null;
+  function focus(el) { if (cur) cur.classList.remove('f'); cur = el; el.classList.add('f'); el.focus(); }
+  function move(dx, dy) {
+    var all = [].slice.call(document.querySelectorAll('button')), r0 = cur.getBoundingClientRect(), best = null, bd = 1e9;
+    all.forEach(function (b) {
+      if (b === cur) return;
+      var r = b.getBoundingClientRect(), x = (r.left + r.right - r0.left - r0.right) / 2, y = (r.top + r.bottom - r0.top - r0.bottom) / 2;
+      if ((dx && Math.sign(x) !== dx) || (dy && Math.sign(y) !== dy) || (dx && Math.abs(x) < 4) || (dy && Math.abs(y) < 4)) return;
+      var d = dx ? Math.abs(x) + Math.abs(y) * 3 : Math.abs(y) + Math.abs(x) * 3;
+      if (d < bd) { bd = d; best = b; }
+    });
+    if (best) focus(best);
+  }
+  document.addEventListener('keydown', function (e) {
+    var k = e.key;
+    if (k === 'ArrowLeft') move(-1, 0); else if (k === 'ArrowRight') move(1, 0);
+    else if (k === 'ArrowUp') move(0, -1); else if (k === 'ArrowDown') move(0, 1);
+    else if (k === 'Enter' && cur) cur.click(); else return;
+    e.preventDefault();
+  });
+  window.SAS = { back: function () { focus($('bUpd')); } };
+  focus($('bUpd'));
+})();
+</script>
+</body>
+</html>

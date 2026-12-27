@@ -242,6 +242,21 @@ public class LocalServer {
                     json(out, setup == null ? "null" : setup);
                     return;
                 }
+                case "/api/ready":
+                    // الواجهة الرئيسية اشتغلت صح: نصفّر عدّاد وضع الأمان
+                    if (!local || !method.equals("POST")) { forbidden(out); return; }
+                    MainActivity.markReady(ctx);
+                    json(out, "{\"ok\":true}");
+                    return;
+                case "/api/schedule/today":
+                    if (!local) { forbidden(out); return; }
+                    json(out, AdhanScheduler.raw(ctx));
+                    return;
+                case "/api/safe":
+                    if (!local) { forbidden(out); return; }
+                    if (method.equals("POST")) { MainActivity.leaveSafeMode(ctx); json(out, "{\"ok\":true}"); return; }
+                    json(out, "{\"safe\":" + MainActivity.isSafeMode() + ",\"version\":\"" + esc(Updater.get(ctx).current()) + "\"}");
+                    return;
                 case "/api/pair/code":
                     if (!local) { forbidden(out); return; }
                     json(out, "{\"code\":\"" + Pairing.code(ctx) + "\",\"count\":" + Pairing.count(ctx) + "}");
