@@ -190,6 +190,22 @@ public class LocalServer {
                         json(out, backup);
                     }
                     return;
+                case "/api/setup": {
+                    // إعدادات سكربت التجهيز، تنقرأ مرة وحدة
+                    if (!local) { forbidden(out); return; }
+                    android.content.SharedPreferences sp = ctx.getSharedPreferences("sastv_setup", Context.MODE_PRIVATE);
+                    String setup = sp.getString("setup", null);
+                    sp.edit().remove("setup").apply();
+                    json(out, setup == null ? "null" : setup);
+                    return;
+                }
+                case "/api/kiosk":
+                    json(out, Kiosk.statusJson(ctx));
+                    return;
+                case "/api/kiosk/release":
+                    if (!local || !method.equals("POST")) { forbidden(out); return; }
+                    json(out, "{\"ok\":" + MainActivity.releaseOwner() + "}");
+                    return;
                 case "/api/prefs":
                     if (!local || !method.equals("POST")) { forbidden(out); return; }
                     Prefs.save(ctx, body);
@@ -322,7 +338,7 @@ public class LocalServer {
                     if (!method.equals("POST")) { forbidden(out); return; }
                     String pkg = q.get("pkg");
                     boolean ok = false;
-                    if (pkg != null && pkg.matches("[A-Za-z0-9_.]+") && !pkg.equals(ctx.getPackageName())) {
+                    if (pkg != null && pkg.matches("[A-Za-z0-9_.]+") && !pkg.equals(ctx.getPackageName()) && !Prefs.kiosk(ctx)) {
                         try {
                             Intent rm = new Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:" + pkg));
                             rm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -447,6 +463,8 @@ public class LocalServer {
 
     private boolean launch(String pkg) {
         if (pkg == null) return false;
+        // وضع القفل: ما ينفتح إلا المسموح، وإعدادات الجهاز مقفلة
+        if (Prefs.kiosk(ctx) && (pkg.equals("settings") || !Kiosk.allowed(ctx, pkg))) return false;
         try {
             Intent i;
             if (pkg.equals("settings")) {

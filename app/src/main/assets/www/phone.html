@@ -118,8 +118,10 @@
   var state = null, view = '', answeredQi = -1, myChoice = -1, failures = 0;
 
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  var lockPin = '';
   function send(obj) {
     obj.pid = pid;
+    if (lockPin && (obj.type === 'set' || obj.type === 'restore' || obj.type === 'setCity')) obj.pin = lockPin;
     return fetch('/api/input', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(obj) }).catch(function () {});
   }
   function buzz() { if (navigator.vibrate) navigator.vibrate(12); }
@@ -446,7 +448,10 @@
       if (view !== 'settings') return;
       if (!b || !b.settings) { main.innerHTML = '<div class="card"><p class="muted">افتح SASTV على التلفزيون أول، وبعدها ارجع هنا.</p></div>'; return; }
       var S = b.settings, L = b.labels || { cities: [], methods: [], teams: [] };
-      var h = '<div class="card"><h2>🏷️ الاسم والشعار والترحيب</h2>' +
+      var h = (L.locked ? '<div class="card" style="border-color:rgba(232,190,94,.5)"><h2>🔒 الجهاز في وضع القفل</h2><p class="muted">أي تغيير من الجوال يحتاج رمز القفل.</p>' +
+        '<input id="lp" inputmode="numeric" maxlength="8" placeholder="رمز القفل" value="' + esc(lockPin) + '" autocomplete="off"><button class="gold" id="lpOk">استخدم الرمز</button>' +
+        '<div class="set" style="margin-top:8px"><label>وضع القفل</label><button class="tog on" data-b="kiosk" aria-label="وضع القفل"></button></div></div>' : '') +
+        '<div class="card"><h2>🏷️ الاسم والشعار والترحيب</h2>' +
         '<div class="item" data-row="logo"><img id="lg" src="' + (L.logo ? esc(L.logo) : 'logo.svg') + '" alt="" style="width:52px;height:52px;object-fit:contain;border-radius:10px;background:#0b1220"><div class="t"><b>شعار الواجهة</b><small>صورة PNG أو JPG، الأفضل مربعة وخلفيتها شفافة</small><div class="bar"><i></i></div></div>' +
         (L.logo ? '<button class="mini del" id="lgDel">حذف</button>' : '') + '<button class="mini up" id="lgUp">' + (L.logo ? 'تغيير' : 'رفع') + '</button></div>' +
         '<label class="muted" for="bn" style="display:block;margin-top:12px">اسم الواجهة (يطلع فوق جنب الشعار)</label><input id="bn" maxlength="20" value="' + esc(S.brand || 'SASTV') + '">' +
@@ -470,6 +475,8 @@
       if (open) h += '</div>';
       main.innerHTML = h;
       document.getElementById('goCity').onclick = function () { tab = 'city'; view = ''; showCity(); };
+      var lpOk = document.getElementById('lpOk');
+      if (lpOk) lpOk.onclick = function () { lockPin = document.getElementById('lp').value.replace(/\D/g, ''); toastP(lockPin ? '✓ بيُرسل الرمز مع كل تغيير' : 'اكتب الرمز'); };
       document.getElementById('bnSave').onclick = function () {
         var bn = document.getElementById('bn').value.trim() || 'SASTV', wm = document.getElementById('wm').value.trim();
         send({ type: 'set', key: 'brand', value: bn }); send({ type: 'set', key: 'welcomeMsg', value: wm });
@@ -490,12 +497,14 @@
       };
       [].forEach.call(main.querySelectorAll('[data-s]'), function (el) {
         el.onchange = function () {
+          if (L.locked && !lockPin) { toastP('🔒 اكتب رمز القفل أول'); showSettings(true); return; }
           var v = el.value; if (el.getAttribute('data-t') === 'number') v = Number(v);
           send({ type: 'set', key: el.getAttribute('data-s'), value: v }); buzz(); toastP('✓ تغيّر على التلفزيون');
         };
       });
       [].forEach.call(main.querySelectorAll('[data-b]'), function (el) {
         el.onclick = function () {
+          if (L.locked && !lockPin) { toastP('🔒 اكتب رمز القفل أول'); return; }
           var on = !el.classList.contains('on'); el.classList.toggle('on', on);
           send({ type: 'set', key: el.getAttribute('data-b'), value: on }); buzz(); toastP(on ? '✓ تشغيل' : '✓ إيقاف');
         };
@@ -508,13 +517,15 @@
     if (view === 'apps') return;
     view = 'apps';
     main.innerHTML = '<div class="card"><p class="muted">جاري تحميل التطبيقات…</p></div>';
-    fetch('/api/apps', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (list) {
+    Promise.all([fetch('/api/apps', { cache: 'no-store' }).then(function (r) { return r.json(); }), fetch('/api/backup', { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; })]).then(function (res) {
+      var list = res[0], bk = res[1], locked = !!(bk && bk.labels && bk.labels.locked), allow = (bk && bk.settings && bk.settings.kioskApps) || [];
       if (view !== 'apps') return;
+      if (locked) list = (list || []).filter(function (a) { return allow.indexOf(a.pkg) >= 0; });
       list = (list || []).slice().sort(function (a, b) { return String(a.label).localeCompare(String(b.label), 'ar'); });
-      main.innerHTML = '<div class="card"><h2>📱 تطبيقات التلفزيون (' + list.length + ')</h2><p class="muted">«فتح» يشغّله على التلفزيون، و«حذف» يطلع نافذة تأكيد على التلفزيون نفسه.</p><div id="al">' +
+      main.innerHTML = '<div class="card"><h2>' + (locked ? '🔒 التطبيقات المسموحة (' : '📱 تطبيقات التلفزيون (') + list.length + ')</h2><p class="muted">' + (locked ? 'الجهاز في وضع القفل، فيطلع لك المسموح بس.' : '«فتح» يشغّله على التلفزيون، و«حذف» يطلع نافذة تأكيد على التلفزيون نفسه.') + '</p><div id="al">' +
         list.map(function (a) {
           return '<div class="app"><img src="/api/icon?pkg=' + encodeURIComponent(a.pkg) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><b>' + esc(a.label) + '</b>' +
-            '<button class="mini up" data-run="' + esc(a.pkg) + '">فتح</button><button class="mini del" data-rm="' + esc(a.pkg) + '" data-n="' + esc(a.label) + '">حذف</button></div>';
+            '<button class="mini up" data-run="' + esc(a.pkg) + '">فتح</button>' + (locked ? '' : '<button class="mini del" data-rm="' + esc(a.pkg) + '" data-n="' + esc(a.label) + '">حذف</button>') + '</div>';
         }).join('') + '</div></div>';
       [].forEach.call(main.querySelectorAll('[data-run]'), function (b) {
         b.onclick = function () { buzz(); fetch('/api/launch?pkg=' + encodeURIComponent(b.getAttribute('data-run')), { method: 'POST' }).then(function () { toastP('▶ يفتح على التلفزيون'); }); };

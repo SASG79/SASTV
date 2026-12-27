@@ -35,6 +35,43 @@ public class MainActivity extends Activity {
         a.runOnUiThread(new Runnable() { @Override public void run() { try { a.web.evaluateJavascript(js, null); } catch (Exception ignored) { } } });
     }
 
+    /** يطبّق وضع القفل بعد ما تتغير الإعدادات */
+    static void syncKiosk() {
+        final MainActivity a = current;
+        if (a == null) return;
+        a.runOnUiThread(new Runnable() { @Override public void run() { Kiosk.sync(a); } });
+    }
+
+    /** يلغي «مالك الجهاز» من الواجهة (بعد إدخال رمز القفل) */
+    static boolean releaseOwner() {
+        final MainActivity a = current;
+        if (a == null) return false;
+        final boolean[] ok = {false};
+        final Object lock = new Object();
+        a.runOnUiThread(new Runnable() { @Override public void run() { synchronized (lock) { ok[0] = Kiosk.release(a); lock.notifyAll(); } } });
+        synchronized (lock) { try { lock.wait(3000); } catch (InterruptedException ignored) { } }
+        return ok[0];
+    }
+
+    /** إعدادات أولية يرسلها سكربت التجهيز: am start ... --es setup64 <base64 JSON> */
+    private void takeSetup(android.content.Intent i) {
+        if (i == null) return;
+        String b64 = i.getStringExtra("setup64");
+        if (b64 == null || b64.length() > 20000) return;
+        try {
+            String json = new String(android.util.Base64.decode(b64, android.util.Base64.DEFAULT), "UTF-8");
+            new org.json.JSONObject(json);
+            getSharedPreferences("sastv_setup", MODE_PRIVATE).edit().putString("setup", json).apply();
+            if (web != null) web.evaluateJavascript("window.SAS && SAS.checkSetup && SAS.checkSetup()", null);
+        } catch (Exception ignored) { }
+    }
+
+    @Override
+    protected void onNewIntent(android.content.Intent intent) {
+        super.onNewIntent(intent);
+        takeSetup(intent);
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -49,6 +86,7 @@ public class MainActivity extends Activity {
         AdhanScheduler.scheduleNext(getApplicationContext()); // يعيد ضبط منبّه الأذان القادم
         Reminder.schedule(getApplicationContext());
         current = this;
+        takeSetup(getIntent());
         if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             try { requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 11); } catch (Exception ignored) { }
         }
@@ -109,6 +147,7 @@ public class MainActivity extends Activity {
         super.onResume();
         current = this;
         inFront = true;
+        Kiosk.sync(this);
         if (web != null) {
             web.onResume();
             web.evaluateJavascript("window.SAS && SAS.onResume && SAS.onResume()", null);
