@@ -94,7 +94,7 @@
 </head>
 <body>
 <header>
-  <img src="logo.svg" alt=""><b>SASTV</b>
+  <img id="hLogo" src="logo.svg" alt=""><b id="hName">SASTV</b>
   <span class="me" id="me"></span>
 </header>
 <nav class="tabs hidden" id="tabs">
@@ -392,6 +392,14 @@
     pc.addEventListener('mousedown', start); pc.addEventListener('mousemove', move); window.addEventListener('mouseup', end);
   }
 
+  // اسم وشعار الواجهة اللي اختاروه، يطلع فوق صفحة الجوال بعد
+  fetch('/api/backup', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (b) {
+    if (!b || !b.settings) return;
+    var nm = String(b.settings.brand || 'SASTV');
+    document.getElementById('hName').textContent = nm; document.title = nm + ' — لوحة التحكم';
+    if (b.labels && b.labels.logo) document.getElementById('hLogo').src = b.labels.logo;
+  }).catch(function () { });
+
   // ------------------------------------------------ تنبيه صغير في الجوال
   function toastP(t) {
     var d = document.getElementById('ptoast');
@@ -438,7 +446,15 @@
       if (view !== 'settings') return;
       if (!b || !b.settings) { main.innerHTML = '<div class="card"><p class="muted">افتح SASTV على التلفزيون أول، وبعدها ارجع هنا.</p></div>'; return; }
       var S = b.settings, L = b.labels || { cities: [], methods: [], teams: [] };
-      var h = '';
+      var h = '<div class="card"><h2>🏷️ الاسم والشعار والترحيب</h2>' +
+        '<div class="item" data-row="logo"><img id="lg" src="' + (L.logo ? esc(L.logo) : 'logo.svg') + '" alt="" style="width:52px;height:52px;object-fit:contain;border-radius:10px;background:#0b1220"><div class="t"><b>شعار الواجهة</b><small>صورة PNG أو JPG، الأفضل مربعة وخلفيتها شفافة</small><div class="bar"><i></i></div></div>' +
+        (L.logo ? '<button class="mini del" id="lgDel">حذف</button>' : '') + '<button class="mini up" id="lgUp">' + (L.logo ? 'تغيير' : 'رفع') + '</button></div>' +
+        '<label class="muted" for="bn" style="display:block;margin-top:12px">اسم الواجهة (يطلع فوق جنب الشعار)</label><input id="bn" maxlength="20" value="' + esc(S.brand || 'SASTV') + '">' +
+        '<label class="muted" for="wm" style="display:block;margin-top:12px">رسالة الترحيب</label><input id="wm" maxlength="80" placeholder="حيّاكم الله في بيتكم" value="' + esc(S.welcomeMsg || '') + '">' +
+        '<button class="gold" id="bnSave">حفظ الاسم والرسالة</button>' +
+        '<div class="set" style="margin-top:8px"><label>شاشة الترحيب عند التشغيل</label><button class="tog' + (S.welcome ? ' on' : '') + '" data-b="welcome" aria-label="شاشة الترحيب"></button></div>' +
+        '<div class="set"><label>فتح الواجهة عند تشغيل التلفزيون</label><button class="tog' + (S.autostart !== false ? ' on' : '') + '" data-b="autostart" aria-label="فتح تلقائي"></button></div>' +
+        '<p class="note">اسم البرنامج في قائمة تطبيقات التلفزيون يبقى SASTV، والاسم والشعار هنا يتغيرون داخل الواجهة وشاشة الترحيب.</p></div>';
       if (L.times && L.times.length) h += '<div class="card"><h2>📅 مواقيت اليوم' + (L.next ? ' • القادمة: ' + esc(L.next) : '') + '</h2><div class="times">' + L.times.map(function (t) { return '<div>' + esc(t.name) + '<b>' + esc(t.t) + '</b></div>'; }).join('') + '</div></div>';
       var open = false;
       SETS.forEach(function (r) {
@@ -454,6 +470,24 @@
       if (open) h += '</div>';
       main.innerHTML = h;
       document.getElementById('goCity').onclick = function () { tab = 'city'; view = ''; showCity(); };
+      document.getElementById('bnSave').onclick = function () {
+        var bn = document.getElementById('bn').value.trim() || 'SASTV', wm = document.getElementById('wm').value.trim();
+        send({ type: 'set', key: 'brand', value: bn }); send({ type: 'set', key: 'welcomeMsg', value: wm });
+        buzz(); toastP('✓ تغيّر الاسم والرسالة على التلفزيون');
+      };
+      document.getElementById('lgUp').onclick = function () {
+        pick('image/png,image/jpeg,image/webp', false, function (files) {
+          upload('logo', files[0], main.querySelector('[data-row="logo"]')).then(function (r) {
+            if (!r.ok) { alert(r.error || 'تعذر رفع الشعار'); return; }
+            toastP('✓ تغيّر الشعار'); setTimeout(function () { showSettings(true); }, 1500);
+          });
+        });
+      };
+      var lgDel = document.getElementById('lgDel');
+      if (lgDel) lgDel.onclick = function () {
+        if (!confirm('ترجع للشعار الأصلي؟')) return;
+        fetch('/api/media/delete?kind=logo', { method: 'POST' }).then(function () { toastP('✓ رجع الشعار الأصلي'); setTimeout(function () { showSettings(true); }, 1500); });
+      };
       [].forEach.call(main.querySelectorAll('[data-s]'), function (el) {
         el.onchange = function () {
           var v = el.value; if (el.getAttribute('data-t') === 'number') v = Number(v);

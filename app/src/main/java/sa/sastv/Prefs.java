@@ -31,4 +31,7 @@ final class Prefs {
     static int salawatMinutes(Context c) { return Math.max(0, get(c).optInt("salawat", 45)); }
 
     static boolean kahf(Context c) { return get(c).optBoolean("kahf", true); }
+
+    /** يفتح SASTV تلقائياً بعد تشغيل التلفزيون */
+    static boolean autostart(Context c) { return get(c).optBoolean("autostart", true); }
 }

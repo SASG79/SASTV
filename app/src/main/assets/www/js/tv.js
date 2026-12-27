@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '1.6.0';
+  var VERSION = '1.7.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -10,11 +10,11 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   // ================================================================ الإعدادات
-  var DEF = { phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
+  var DEF = { brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
               screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, autoUpdate: true, bgAdhan: true, bgSound: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
               reciterServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' };
   var S = (function () { try { var s = JSON.parse(localStorage.getItem('sastv') || '{}'); for (var k in DEF) if (!(k in s)) s[k] = DEF[k]; return s; } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
-  function save() { try { localStorage.setItem('sastv', JSON.stringify(S)); } catch (e) { } if (window.pushScheduleSoon) pushScheduleSoon(); if (window.pushBackupSoon) pushBackupSoon(); if (window.pushPrefsSoon) pushPrefsSoon(); applyTheme(); }
+  function save() { try { localStorage.setItem('sastv', JSON.stringify(S)); } catch (e) { } if (window.pushScheduleSoon) pushScheduleSoon(); if (window.pushBackupSoon) pushBackupSoon(); if (window.pushPrefsSoon) pushPrefsSoon(); applyTheme(); if (window.applyBrand) applyBrand(); }
   function applyTheme() { document.body.classList.toggle('theme-black', S.theme === 'black'); }
   applyTheme();
   var usage = (function () { try { return JSON.parse(localStorage.getItem('sastv_usage') || '{}'); } catch (e) { return {}; } })();
@@ -140,6 +140,7 @@
     if (k === 'ok') activate(focused); else move(k);
   }
   document.addEventListener('keydown', function (ev) {
+    if (welcomeOn) { ev.preventDefault(); hideWelcome(); return; }
     var ae = document.activeElement;
     if (ae && ae.tagName === 'INPUT') {
       if (ev.key === 'Enter' || ev.keyCode === 13) { ev.preventDefault(); ae.blur(); if (ae.id === 'cityQ') runCitySearch(); return; }
@@ -355,6 +356,7 @@
     api('/api/media/list').then(function (m) {
       media = m || { bg: [] };
       if (window.Scene && Scene.setUserPhotos) Scene.setUserPhotos((media.bg || []).map(function (b) { return b.url; }));
+      applyBrand(); pushBackupSoon();
       if (announce) toast('✓ وصلت ملفاتك من الجوال');
       if (current === 'settings') renderSettings();
       if (current === 'upload') renderUploadStatus();
@@ -678,7 +680,7 @@
   window.pushPrefsSoon = function () {
     if (!net.ok) return;
     clearTimeout(prefsT);
-    prefsT = setTimeout(function () { api('/api/prefs', { phone: !!S.phone, video: S.video, salawat: +S.salawat || 0, kahf: !!S.kahf }).catch(function () { }); }, 800);
+    prefsT = setTimeout(function () { api('/api/prefs', { autostart: S.autostart !== false, phone: !!S.phone, video: S.video, salawat: +S.salawat || 0, kahf: !!S.kahf }).catch(function () { }); }, 800);
   };
 
   // ================================================================ لوحة التحكم من الجوال: تغيير الإعدادات
@@ -689,13 +691,18 @@
       method: D.methods.map(function (m) { return m.id; }), asr: [1, 2],
       adhan: BOOL, remind: BOOL, iqama: BOOL, h24: BOOL, bgAdhan: BOOL, bgSound: BOOL, kahf: BOOL, prices: BOOL, bgAnim: BOOL, bgPhotos: BOOL, autoUpdate: BOOL,
       video: ['full', 'banner'], salawat: [0, 30, 45, 60, 90], theme: ['live', 'black'], bgCity: ['auto', 'riyadh', 'jeddah'],
-      team: FAV_TEAMS, screensaver: [0, 5, 10, 20, 30]
+      team: FAV_TEAMS, screensaver: [0, 5, 10, 20, 30],
+      brand: { text: 20, min: 1 }, welcomeMsg: { text: 80, min: 0 }, welcome: BOOL, autostart: BOOL
     };
   }
   function remoteSet(k, v) {
     var o = remoteOptions()[k];
     if (!o) return;
-    if (o === BOOL ? typeof v !== 'boolean' : o.indexOf(v) < 0) return;
+    if (o.text) {
+      if (typeof v !== 'string') return;
+      v = v.replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, o.text);
+      if (v.length < o.min) return;
+    } else if (o === BOOL ? typeof v !== 'boolean' : o.indexOf(v) < 0) return;
     if (S[k] === v) return;
     S[k] = v;
     if (k === 'city' || k === 'method' || k === 'asr') refreshTimes();
@@ -709,6 +716,7 @@
       cities: (S.customCity ? [{ id: 'custom', name: S.customCity.name + ' (بحث)' }] : []).concat(D.cities.map(function (c) { return { id: c.id, name: c.name }; })),
       methods: D.methods.map(function (m) { return { id: m.id, name: m.name }; }),
       teams: FAV_TEAMS.map(function (t) { return { id: t, name: t ? teamAr(t) : 'بدون' }; }),
+      logo: media && media.logo ? media.logo.url : '',
       next: (function () { try { return times ? nextPrayer(new Date()).p.name : ''; } catch (e) { return ''; } })(),
       times: D.prayers.map(function (p) { var d = times && times[p.key]; if (!d) return null; var f = fmt(d); return { name: p.name, t: f.t + (f.suf ? ' ' + f.suf : '') }; }).filter(Boolean)
     };
@@ -1217,6 +1225,11 @@
     { icon: 'cloud', label: 'معاينة الطقس', get: function () { return pv.w ? Scene.WEATHER[pv.w].ar : 'الطقس الحقيقي'; }, change: function (d) { pv.w = cycle(['', 'clear', 'partly', 'cloudy', 'rain', 'storm', 'dust', 'fog'], pv.w, d); Scene.preview(pv.w, pv.p); } },
     { icon: 'sunrise', label: 'معاينة وقت اليوم', get: function () { return pv.p ? Scene.PHASE[pv.p].label : 'حسب الساعة'; }, change: function (d) { pv.p = cycle(['', 'dawn', 'day', 'sunset', 'night'], pv.p, d); Scene.preview(pv.w, pv.p); } },
 
+    { group: 'الاسم والترحيب', icon: 'star', label: 'اسم الواجهة والشعار', get: function () { return S.brand || 'SASTV'; }, action: function () { toast('غيّر الاسم والشعار ورسالة الترحيب من الجوال ← تبويب الإعدادات', 7000); go('upload'); } },
+    { icon: 'sunrise', label: 'شاشة الترحيب عند التشغيل', on: function () { return S.welcome; }, change: function () { S.welcome = !S.welcome; } },
+    { icon: 'tv', label: 'فتح الواجهة تلقائياً عند تشغيل التلفزيون', on: function () { return S.autostart !== false; }, change: function () { S.autostart = S.autostart === false; } },
+    { icon: 'play', label: 'معاينة شاشة الترحيب', action: function () { showWelcome(); } },
+
     { group: 'التذكير والجوال', icon: 'heart', label: 'سطر «صلّ على النبي ﷺ»', get: function () { return S.salawat ? 'كل ' + S.salawat + ' دقيقة' : 'مقفل'; }, change: function (d) { S.salawat = cycle([0, 30, 45, 60, 90], S.salawat, d); } },
     { icon: 'quran', label: 'تذكير سورة الكهف يوم الجمعة', on: function () { return S.kahf; }, change: function () { S.kahf = !S.kahf; } },
     { icon: 'tv', label: 'الأذان وفيه فيديو شغّال', get: function () { return S.video === 'banner' ? 'تنبيه بدون صوت' : 'أذان كامل'; }, change: function () { S.video = S.video === 'banner' ? 'full' : 'banner'; } },
@@ -1387,6 +1400,30 @@
     key: handleKey
   };
 
+  // ================================================================ الاسم والشعار وشاشة الترحيب
+  function brandName() { return (S.brand || 'SASTV').trim() || 'SASTV'; }
+  window.applyBrand = function () {
+    var logo = media && media.logo ? media.logo.url : 'logo.svg';
+    var b = document.querySelector('#home .brand');
+    if (b) { b.querySelector('b').textContent = brandName(); b.querySelector('img').src = logo; }
+    $('wLogo').src = logo;
+    document.title = brandName();
+  };
+  var welcomeOn = false, welcomeT = null;
+  function showWelcome() {
+    var h = new Date().getHours();
+    $('wName').textContent = brandName();
+    $('wGreet').textContent = h < 12 ? 'صباح الخير ☀️' : h < 18 ? 'مساء الخير 🌤️' : 'مساء الخير 🌙';
+    $('wMsg').textContent = (S.welcomeMsg || '').trim() || 'حيّاكم الله في بيتكم';
+    var info = [];
+    try { info.push(hijriParts(new Date()).text); var n = nextPrayer(new Date()); var f = fmt(n.at); info.push('الصلاة القادمة: ' + n.p.name + ' ' + f.t + (f.suf ? ' ' + f.suf : '')); } catch (e) { }
+    $('wInfo').textContent = info.join('  •  ');
+    $('welcome').classList.add('show'); welcomeOn = true;
+    clearTimeout(welcomeT); welcomeT = setTimeout(hideWelcome, 7000);
+  }
+  function hideWelcome() { welcomeOn = false; clearTimeout(welcomeT); $('welcome').classList.remove('show'); }
+  $('welcome').addEventListener('click', hideWelcome);
+
   // ================================================================ البداية
   document.body.setAttribute('data-screen', 'home');
   fillIcons();
@@ -1395,4 +1432,6 @@
   updateTileSubs(); setInterval(tick, 1000);
   loadApps(); initNet();
   setFocus($('tiles').children[0]);
+  applyBrand();
+  if (S.welcome) showWelcome();
 })();
