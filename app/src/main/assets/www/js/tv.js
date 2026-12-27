@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '2.1.0';
+  var VERSION = '2.1.1';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -86,7 +86,7 @@
     // وضع القفل: الإعدادات تحتاج الرمز (ويبقى مفتوح ١٠ دقائق)
     if (id === 'settings' && S.kiosk && S.pin && Date.now() > unlockUntil) {
       askPin('أدخل رمز القفل عشان تفتح الإعدادات', function (p) {
-        if (p === S.pin) { unlockUntil = Date.now() + 10 * 60000; go('settings'); } else toast('🔒 الرمز غلط');
+        if (pinOk(p)) { unlockUntil = Date.now() + 10 * 60000; go('settings'); } else toast('🔒 الرمز غلط');
       });
       return;
     }
@@ -237,10 +237,10 @@
     } else if (ev.type === 'drawClear') {
       clearDrawing();
     } else if (ev.type === 'restore' && ev.data && typeof ev.data === 'object') {
-      if (S.kiosk && S.pin && ev.pin !== S.pin) toast('🔒 الجهاز مقفل: الاسترجاع يحتاج الرمز'); else restoreSettings(ev.data);
+      if (!kioskPin(ev.pin)) { if (Date.now() >= pinBlockUntil) toast('🔒 الجهاز مقفل: الاسترجاع يحتاج الرمز'); } else restoreSettings(ev.data, true);
     } else if (ev.type === 'media') {
       loadMedia(true);
-    } else if (ev.type === 'setCity' && ev.city && S.kiosk && S.pin && ev.pin !== S.pin) {
+    } else if (ev.type === 'setCity' && ev.city && !kioskPin(ev.pin)) {
       toast('🔒 الجهاز مقفل: تغيير المدينة يحتاج الرمز');
     } else if (ev.type === 'setCity' && ev.city) {
       setCustomCity(ev.city);
@@ -741,8 +741,18 @@
       brand: { text: 20, min: 1 }, welcomeMsg: { text: 80, min: 0 }, welcome: BOOL, autostart: BOOL
     };
   }
+  // فحص الرمز مع حماية من التخمين: ٥ محاولات غلط = قفل ٥ دقائق
+  var pinFails = 0, pinBlockUntil = 0;
+  function pinOk(p) {
+    if (!S.pin) return true;
+    if (Date.now() < pinBlockUntil) { toast('🔒 محاولات كثيرة، جرّب بعد ' + Math.ceil((pinBlockUntil - Date.now()) / 60000) + ' دقيقة'); return false; }
+    if (typeof p === 'string' && p === S.pin) { pinFails = 0; return true; }
+    if (++pinFails >= 5) { pinFails = 0; pinBlockUntil = Date.now() + 5 * 60000; }
+    return false;
+  }
+  function kioskPin(p) { return !(S.kiosk && S.pin) || pinOk(p); }
   function remoteSet(k, v, pin) {
-    if (S.kiosk && S.pin && pin !== S.pin) { toast('🔒 الجهاز مقفل: التغيير من الجوال يحتاج الرمز'); return; }
+    if (!kioskPin(pin)) { if (Date.now() >= pinBlockUntil) toast('🔒 الجهاز مقفل: التغيير من الجوال يحتاج الرمز'); return; }
     if (k === 'kiosk') {
       if (typeof v !== 'boolean' || (v && !S.pin)) return;
       S.kiosk = v; save(); renderApps(); if (current === 'settings') renderSettings();
@@ -784,14 +794,21 @@
     clearTimeout(backupT);
     backupT = setTimeout(function () { api('/api/backup', { app: 'SASTV', version: VERSION, at: Date.now(), settings: publicSettings(), usage: usage, labels: remoteLabels() }).catch(function () { }); }, 1200);
   };
-  function restoreSettings(b) {
-    var src = b.settings || b, n = 0;
+  // مفاتيح ما تنقبل من نسخة احتياطية: الرمز والقفل يتغيرون من التلفزيون نفسه بس
+  var NO_RESTORE = { pin: 1, kiosk: 1, kioskApps: 1, customCity: 1 };
+  function restoreSettings(b, fromPhone) {
+    var src = b.settings || b, n = 0, opts = remoteOptions();
     if (b.app && b.app !== 'SASTV') { toast('الملف مو نسخة SASTV'); return; }
     Object.keys(DEF).forEach(function (k) {
-      if (!(k in src)) return;
-      var v = src[k], t = typeof DEF[k];
-      if (k === 'customCity') return;
-      if (t === typeof v || (DEF[k] === '' && typeof v === 'string')) { S[k] = v; n++; }
+      if (!(k in src) || NO_RESTORE[k]) return;
+      var v = src[k], t = typeof DEF[k], o = opts[k];
+      if (Array.isArray(DEF[k]) !== Array.isArray(v)) return;
+      if (!(t === typeof v || (DEF[k] === '' && typeof v === 'string'))) return;
+      if (o && o !== BOOL && !o.text && o.indexOf(v) < 0) return;           // قيمة من القائمة بس
+      if (typeof v === 'string') v = v.replace(/[\u0000-\u001f]/g, ' ').slice(0, o && o.text ? o.text : 120);
+      if (k === 'reciterServer' && !/^https:\/\/[a-z0-9.-]+\.mp3quran\.net\//.test(v)) return;
+      if (Array.isArray(v)) v = v.filter(function (x) { return typeof x === 'string' || typeof x === 'number'; }).slice(0, 50);
+      S[k] = v; n++;
     });
     if (src.customCity && isFinite(+src.customCity.lat) && isFinite(+src.customCity.lng)) { setCustomCity(src.customCity); n++; if (src.city !== 'custom') S.city = src.city; }
     if (b.usage && typeof b.usage === 'object') { for (var p in b.usage) if (typeof b.usage[p] === 'number') usage[p] = b.usage[p]; try { localStorage.setItem('sastv_usage', JSON.stringify(usage)); } catch (e) { } }
@@ -1290,7 +1307,7 @@
     { icon: 'info', label: 'القفل الكامل', get: function () { return kioskInfo.owner ? 'متاح • إلغاؤه نهائياً' : 'يحتاج سكربت التجهيز'; }, action: function () {
       if (!kioskInfo.owner) { toast('القفل الكامل يتفعّل من سكربت التجهيز على جهاز بدون حسابات. الشرح في موقع SASTV', 8000); return; }
       askPin('أدخل الرمز عشان تلغي القفل الكامل نهائياً', function (p) {
-        if (p !== S.pin) { toast('🔒 الرمز غلط'); return; }
+        if (!pinOk(p)) { toast('🔒 الرمز غلط'); return; }
         api('/api/kiosk/release', {}).then(function (r) { S.kiosk = false; save(); loadKiosk(); toast(r.ok ? 'انلغى القفل الكامل. تقدر الحين تحذف التطبيق أو تعيد ضبط الجهاز' : 'تعذر الإلغاء'); }).catch(function () { });
       });
     } },

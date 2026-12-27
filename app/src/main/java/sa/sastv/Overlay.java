@@ -152,7 +152,7 @@ final class Overlay {
         DrawLayer(Context c) { super(c); if (Build.VERSION.SDK_INT >= 11) setLayerType(LAYER_TYPE_SOFTWARE, null); }
 
         void add(String seg) {
-            if (getWidth() == 0) { pending.add(seg); return; }
+            if (getWidth() == 0) { if (pending.size() < 500) pending.add(seg); return; }
             boolean cont = seg.startsWith("+");
             String[] parts = (cont ? seg.substring(1) : seg).trim().split(" ");
             if (parts.length < 2) return;

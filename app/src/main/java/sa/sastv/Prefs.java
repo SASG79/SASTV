@@ -13,13 +13,21 @@ final class Prefs {
     static void save(Context c, String body) {
         try { new JSONObject(body); } catch (Exception e) { return; }
         c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString(KEY, body).apply();
+        cache = null;
         Reminder.schedule(c);
         MainActivity.syncKiosk();
     }
 
+    // نسخة محفوظة في الذاكرة: كل طلب من الجوال يسأل عن الإعدادات، فما نقرأ ونفك JSON كل مرة
+    private static volatile JSONObject cache;
+
     private static JSONObject get(Context c) {
-        try { return new JSONObject(c.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY, "{}")); }
-        catch (Exception e) { return new JSONObject(); }
+        JSONObject o = cache;
+        if (o != null) return o;
+        try { o = new JSONObject(c.getSharedPreferences(FILE, Context.MODE_PRIVATE).getString(KEY, "{}")); }
+        catch (Exception e) { o = new JSONObject(); }
+        cache = o;
+        return o;
     }
 
     /** صفحة الجوال (الريموت والرسائل والرفع) مسموحة؟ */
@@ -50,8 +58,10 @@ final class Prefs {
     static void setKiosk(Context c, boolean on) {
         try {
             JSONObject o = get(c);
+            o = new JSONObject(o.toString());
             o.put("kiosk", on);
             c.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putString(KEY, o.toString()).apply();
+            cache = o;
         } catch (Exception ignored) { }
     }
 

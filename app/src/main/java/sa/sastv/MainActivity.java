@@ -123,6 +123,7 @@ public class MainActivity extends Activity {
         // ننتظر قليلاً حتى يجهز الخادم ثم نحمّل الواجهة
         web.postDelayed(new Runnable() {
             @Override public void run() {
+                if (web == null) return;
                 web.loadUrl("http://127.0.0.1:" + LocalServer.PORT + "/index.html#k=" + LocalServer.KEY);
                 web.requestFocus();
             }
@@ -148,7 +149,7 @@ public class MainActivity extends Activity {
     public boolean dispatchKeyEvent(KeyEvent event) {
         // زر الرجوع: نخلي الواجهة تتعامل معه (ترجع للرئيسية) بدل ما يقفل التطبيق
         if (event.getKeyCode() == KeyEvent.KEYCODE_BACK) {
-            if (event.getAction() == KeyEvent.ACTION_UP) {
+            if (event.getAction() == KeyEvent.ACTION_UP && web != null) {
                 web.evaluateJavascript("window.SAS && SAS.back && SAS.back()", null);
             }
             return true;
@@ -175,5 +176,18 @@ public class MainActivity extends Activity {
         super.onPause();
         inFront = false;
         if (web != null) web.evaluateJavascript("window.SAS && SAS.setBackground && SAS.setBackground(true)", null);
+    }
+
+    @Override
+    protected void onDestroy() {
+        // نفك المرجع الثابت والويب فيو عشان ما تبقى الشاشة القديمة في الذاكرة
+        if (current == this) current = null;
+        if (web != null) {
+            web.stopLoading();
+            web.setWebChromeClient(null);
+            web.destroy();
+            web = null;
+        }
+        super.onDestroy();
     }
 }

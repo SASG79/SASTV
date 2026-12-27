@@ -28,6 +28,19 @@ jobs:
         with:
           gradle-version: '8.7'
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      # تصغير ملفات الواجهة على نسخة البناء بس (المستودع يبقى مقروء).
+      # قبل تجهيز مفتاح التوقيع، وبنسخ مثبّتة وبدون سكربتات تثبيت، عشان أي حزمة npm ما توصل للمفتاح
+      - name: Minify web UI
+        run: |
+          npm i --no-save --no-audit --no-fund --no-package-lock --ignore-scripts esbuild@0.24.2 html-minifier-terser@7.2.0
+          node node_modules/esbuild/install.js
+          node scripts/minify.mjs app/src/main/assets/www
+          rm -rf node_modules
+
       # مفتاح التوقيع (اختياري لكن مهم للتحديثات): ضع ملف الـ keystore بصيغة base64 في أسرار المستودع
       - name: Prepare signing key
         env:
@@ -40,16 +53,6 @@ jobs:
           else
             echo "No KEYSTORE_BASE64 secret — building with debug key"
           fi
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      # تصغير ملفات الواجهة على نسخة البناء بس (المستودع يبقى مقروء)
-      - name: Minify web UI
-        run: |
-          npm i --no-save --no-audit --no-fund --no-package-lock esbuild@0.24 html-minifier-terser@7
-          node scripts/minify.mjs app/src/main/assets/www
 
       - name: Build APK
         env:

@@ -118,8 +118,14 @@ public class Updater {
     }
 
     /** ينزّل التحديث ثم يفتح نافذة التثبيت */
+    private final java.util.concurrent.atomic.AtomicBoolean busy = new java.util.concurrent.atomic.AtomicBoolean(false);
+
     public void install() {
-        if (apkUrl.isEmpty() || "downloading".equals(state)) return;
+        if (apkUrl.isEmpty() || !busy.compareAndSet(false, true)) return;
+        try { doInstall(); } finally { busy.set(false); }
+    }
+
+    private void doInstall() {
         if (Build.VERSION.SDK_INT >= 26 && !ctx.getPackageManager().canRequestPackageInstalls()) {
             state = "needs_permission";
             try {
@@ -145,18 +151,20 @@ public class Updater {
             c.setConnectTimeout(20000);
             c.setReadTimeout(30000);
             int total = c.getContentLength();
-            InputStream in = c.getInputStream();
-            OutputStream out = new FileOutputStream(apk);
-            byte[] buf = new byte[32768];
             long done = 0;
-            int n;
-            while ((n = in.read(buf)) > 0) {
-                out.write(buf, 0, n);
-                done += n;
-                if (total > 0) progress = (int) (done * 100 / total);
-            }
-            out.close();
-            in.close();
+            try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(apk)) {
+                byte[] buf = new byte[32768];
+                int n;
+                while ((n = in.read(buf)) > 0) {
+                    done += n;
+                    if (done > 200L * 1024 * 1024) throw new java.io.IOException("الملف كبير بشكل غير طبيعي");
+                    out.write(buf, 0, n);
+                    if (total > 0) progress = (int) (done * 100 / total);
+                }
+            } finally { c.disconnect(); }
+            if (total > 0 && done != total) { apk.delete(); throw new java.io.IOException("التنزيل ما كمل"); }
+            String bad = verify(apk);
+            if (bad != null) { apk.delete(); throw new java.io.IOException(bad); }
             state = "ready";
             progress = 100;
             Uri uri;
@@ -174,6 +182,23 @@ public class Updater {
             state = "error";
             error = String.valueOf(e.getMessage());
         }
+    }
+
+    /** يتأكد قبل التثبيت: نفس اسم الحزمة، ونسخة أحدث، ونفس التوقيع. يرجع null إذا كل شي سليم */
+    @SuppressWarnings("deprecation")
+    private String verify(File apk) {
+        try {
+            android.content.pm.PackageManager pm = ctx.getPackageManager();
+            PackageInfo np = pm.getPackageArchiveInfo(apk.getPath(), android.content.pm.PackageManager.GET_SIGNATURES);
+            PackageInfo cp = pm.getPackageInfo(ctx.getPackageName(), android.content.pm.PackageManager.GET_SIGNATURES);
+            if (np == null) return "ملف التحديث تالف";
+            if (!ctx.getPackageName().equals(np.packageName)) return "ملف التحديث مو لـ SASTV";
+            if (np.versionCode <= cp.versionCode) return "ملف التحديث مو أحدث من المثبّت";
+            // بعض الأجهزة ما ترجع توقيع ملف APK قبل تثبيته، وقتها مثبّت النظام نفسه يرفض أي توقيع مختلف
+            if (np.signatures != null && np.signatures.length > 0 && cp.signatures != null
+                    && !java.util.Arrays.equals(np.signatures, cp.signatures)) return "توقيع التحديث مختلف";
+            return null;
+        } catch (Exception e) { return "تعذر فحص التحديث"; }
     }
 
     static boolean newer(String a, String b) {
