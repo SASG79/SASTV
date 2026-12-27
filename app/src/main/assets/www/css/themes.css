@@ -112,3 +112,69 @@ body.ui-dark .wx-ic { font-size: 1.8rem; }
 body.ui-dark .wx-t { font-size: 1.8rem; font-weight: 500; direction: ltr; }
 body.ui-dark .wx-d { color: var(--muted); font-size: .95rem; }
 body.ui-dark #wxChip { display: none; }
+
+/* أزرار البطل: تظهر في السينمائية بس */
+.hero-actions, .hero-wx { display: none; }
+
+/* ------------------------------------------------ السينمائية ------------------------------------------------
+   مثل واجهات منصات الأفلام: قائمة نصية فوق، والصلاة القادمة عنوان كبير فوق خلفية الطقس كأنها بوستر،
+   وتحتها صف بطاقات التطبيقات. */
+body.ui-cinema {
+  --text: #ffffff;
+  --muted: rgba(255, 255, 255, .72);
+  --gold: #f0b429;
+  --gold2: #ffd479;
+  --accent: #e8453c;
+}
+body.ui-cinema #scene .sc-shade, body.ui-cinema #scene.has-photo .sc-shade {
+  background: linear-gradient(270deg, rgba(4,6,12,.92) 0%, rgba(4,6,12,.6) 34%, rgba(4,6,12,0) 62%), linear-gradient(0deg, rgba(4,6,12,.95) 0%, rgba(4,6,12,.4) 32%, rgba(4,6,12,0) 50%), linear-gradient(180deg, rgba(4,6,12,.7) 0%, rgba(4,6,12,0) 16%) !important;
+  opacity: 1 !important;
+}
+body.ui-cinema .sc-photo { filter: saturate(1.08) contrast(1.04); }
+body.ui-cinema #home { gap: 1rem; }
+
+/* الشريط العلوي: الشعار + قائمة نصية (البلاطات نفسها) */
+body.ui-cinema #home .topbar { position: relative; z-index: 3; }
+body.ui-cinema .brand b { color: var(--accent); font-size: 1.7rem; font-weight: 700; letter-spacing: .06em; }
+body.ui-cinema .brand .chip:not(.info-chip), body.ui-cinema .brand .sep, body.ui-cinema .wx-big { display: none; }
+body.ui-cinema .info-chip { background: none !important; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; color: var(--muted); }
+body.ui-cinema .clock { font-size: 1.8rem; font-weight: 500; }
+body.ui-cinema .dates { font-size: .9rem; }
+body.ui-cinema .tiles { position: absolute; top: 2.55rem; right: 25rem; left: 26rem; display: flex; gap: .4rem; justify-content: flex-start; z-index: 4; }
+body.ui-cinema .tile { height: auto; padding: .45rem .95rem; background: none !important; border: 0; border-radius: .6rem; box-shadow: none; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; overflow: visible; }
+body.ui-cinema .tile::after, body.ui-cinema .tile .ic, body.ui-cinema .tile small { display: none; }
+body.ui-cinema .tile b { font-size: 1.05rem; font-weight: 500; color: rgba(255,255,255,.8); white-space: nowrap; }
+body.ui-cinema .tile.focus { transform: none; box-shadow: none; background: rgba(255,255,255,.14) !important; }
+body.ui-cinema .tile.focus b { color: #fff; font-weight: 700; }
+
+/* البطل: الصلاة القادمة بخط كبير، والطقس والمدينة سطر تحته، وزرّين */
+body.ui-cinema .prayer-hero { display: flex; flex-direction: column; align-items: flex-start; gap: 1.2rem; margin-top: 4.5rem; max-width: 46rem; }
+body.ui-cinema .next-card { background: none !important; border: 0; padding: 0; -webkit-backdrop-filter: none; backdrop-filter: none; text-shadow: 0 .2rem 1.6rem rgba(0,0,0,.55); }
+body.ui-cinema .next-card .lbl { display: inline-block; align-self: flex-start; background: var(--accent); color: #fff; font-size: .85rem; font-weight: 700; padding: .2rem .7rem; border-radius: .35rem; text-shadow: none; letter-spacing: .02em; }
+body.ui-cinema .next-card .name { font-size: 6.2rem; font-weight: 700; line-height: 1.05; margin: .5rem 0 .2rem; color: #fff; }
+body.ui-cinema .next-card .count { font-size: 2.1rem; font-weight: 500; color: #fff; text-align: right; }
+body.ui-cinema .hero-wx { display: block; color: rgba(255,255,255,.88); font-size: 1.15rem; margin-top: .5rem; }
+body.ui-cinema .hero-actions { display: flex; gap: .8rem; margin-top: 1.3rem; }
+body.ui-cinema .hero-actions .btn { text-shadow: none; font-size: 1.15rem; padding: .7rem 1.6rem; border-radius: .6rem; font-weight: 700; }
+body.ui-cinema .hero-play { background: #fff; color: #111; border-color: #fff; }
+body.ui-cinema .hero-more { background: rgba(110,110,110,.55); color: #fff; border-color: transparent; }
+body.ui-cinema .hero-actions .btn.focus { transform: scale(1.06); box-shadow: 0 0 0 .16rem #fff, 0 .8rem 2rem rgba(0,0,0,.5); }
+body.ui-cinema .ptimes { display: flex; gap: .5rem; }
+body.ui-cinema .pt { background: rgba(0,0,0,.35) !important; border: 1px solid rgba(255,255,255,.12) !important; border-radius: .6rem; padding: .45rem .8rem; min-width: 5.6rem; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body.ui-cinema .pt .n { font-size: .82rem; color: var(--muted); }
+body.ui-cinema .pt .t { font-size: 1.3rem; font-weight: 500; }
+body.ui-cinema .pt.next { background: rgba(232,69,60,.25) !important; border-color: var(--accent) !important; box-shadow: none; }
+body.ui-cinema .pt.next .n { color: #ffb3ad; }
+
+/* صف التطبيقات كأنه «الأكثر مشاهدة» */
+body.ui-cinema .row-title { margin-top: auto; font-size: 1.2rem; font-weight: 700; color: #fff; }
+body.ui-cinema .apps-row { gap: .8rem; padding-bottom: .4rem; }
+body.ui-cinema .app { flex: 0 0 12.5rem; height: 7rem; border-radius: .5rem; border: 0; box-shadow: 0 .4rem 1rem rgba(0,0,0,.5); }
+body.ui-cinema .app.focus { transform: scale(1.1); box-shadow: 0 0 0 .14rem #fff, 0 1.2rem 2.4rem rgba(0,0,0,.6); }
+body.ui-cinema .hint { display: none; }
+
+/* الشاشات الثانية بالسينمائية: نفس الأسطح الداكنة بلمسة أحمر */
+body.ui-cinema .hic { background: rgba(232,69,60,.16); color: #ff8a82; }
+body.ui-cinema .btn.gold { background: #fff; color: #111; border-color: #fff; }
+body.ui-cinema .f.focus { box-shadow: 0 0 0 .16rem #fff, 0 1rem 2.4rem rgba(0,0,0,.55); }
+body.ui-cinema .tile.focus { box-shadow: none; }
