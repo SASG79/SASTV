@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '3.1.1';
+  var VERSION = '3.1.2';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -208,20 +208,29 @@
     // ضغط مطوّل على تطبيق: نفتح قائمة (تثبيت / حذف) بدل ما نشغّله
     if (k === 'ok' && focused && focused._app && !$('adhan').classList.contains('show')) {
       // التكرار التلقائي للزر يعني إنه ماسكه (أندرويد يبدأ التكرار بعد حوالي نص ثانية)
-      if (ev.repeat) { if (okHold && !okHold.long && okHold.el === focused) { clearTimeout(okHold.t); okHold.long = true; openAppMenu(focused._app); } return; }
+      if (ev.repeat) { okLong(); return; }
       if (okHold) return;
       var tgt = focused;
       okHold = { el: tgt, t: setTimeout(function () { if (okHold && okHold.el === tgt) { okHold.long = true; openAppMenu(tgt._app); } }, 650) };
       return;
     }
+    if (k === 'ok' && ev.repeat) return; // ماسك الزر: ما نكرر الضغط
     handleKey(k);
   });
   var okHold = null;
+  function okLong() {
+    if (okHold && !okHold.long && okHold.el === focused) { clearTimeout(okHold.t); okHold.long = true; openAppMenu(focused._app); }
+  }
   document.addEventListener('keyup', function (ev) {
     var k = KEYMAP[ev.key] || CODEMAP[ev.keyCode];
     if (k !== 'ok' || !okHold) return;
-    var h = okHold; okHold = null; clearTimeout(h.t);
-    if (!h.long && focused === h.el) handleKey('ok');
+    var h = okHold;
+    // ننتظر لحظة: إشارة الضغط المطوّل من أندرويد ممكن توصل بعد رفع الزر
+    setTimeout(function () {
+      if (okHold !== h) return;
+      okHold = null; clearTimeout(h.t);
+      if (!h.long && focused === h.el) handleKey('ok');
+    }, 120);
   });
   // بالماوس أو اللمس: الضغط المطوّل يفتح نفس القائمة
   document.addEventListener('contextmenu', function (ev) {
@@ -1783,7 +1792,8 @@
       if (!p) return;
       if (isAdhan) triggerAdhan(p, new Date()); else if (S.remind) toast('🔔 باقي ١٠ دقائق على أذان ' + p.name, 8000);
     },
-    key: handleKey
+    key: handleKey,
+    okLong: okLong
   };
 
   // ================================================================ وضع القفل ورمزه

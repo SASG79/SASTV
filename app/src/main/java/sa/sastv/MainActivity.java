@@ -191,6 +191,13 @@ public class MainActivity extends Activity {
             }
             return true;
         }
+        // ضغط مطوّل على OK: أول تكرار للزر يعني إنه ماسكه، نبلّغ الواجهة ونبلع التكرارات
+        // عشان ما يتكرر الضغط على عناصر القائمة وهو ماسك الزر
+        int kc = event.getKeyCode();
+        if ((kc == KeyEvent.KEYCODE_DPAD_CENTER || kc == KeyEvent.KEYCODE_ENTER) && event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() > 0) {
+            if (event.getRepeatCount() == 1 && web != null) web.evaluateJavascript("window.SAS && SAS.okLong && SAS.okLong()", null);
+            return true;
+        }
         return super.dispatchKeyEvent(event);
     }
 
