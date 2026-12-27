@@ -312,3 +312,7 @@ html body.ui-apple .am-btn.focus, html body.ui-apple .am-btn.focus * { color: #1
 .hx-exp { font-size: 1.25rem; line-height: 1.95; color: rgba(255,255,255,.88); margin: 0; white-space: pre-line; }
 .hx-hints { margin: 0; padding-inline-start: 1.4rem; font-size: 1.15rem; line-height: 1.9; color: rgba(255,255,255,.85); }
 .hx-src { display: block; margin-top: 1rem; color: rgba(255,255,255,.5); font-size: .9rem; text-align: center; }
+
+/* الحديث في الصفحة الأولى سطر واحد دائماً، والنص الكامل في شاشة الشرح */
+.hadith { flex-wrap: nowrap !important; }
+.hadith .hq { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

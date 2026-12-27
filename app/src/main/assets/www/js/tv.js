@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '3.2.1';
+  var VERSION = '3.2.2';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -1973,7 +1973,7 @@
     function take(j) {
       (j && j.data || []).forEach(function (h) {
         var t = hClean(h.title);
-        if (h.id && !seen[h.id] && t.length >= 12 && t.length <= 110) { seen[h.id] = 1; got.push({ id: String(h.id), t: t }); }
+        if (h.id && !seen[h.id] && t.length >= 12 && t.length <= 75) { seen[h.id] = 1; got.push({ id: String(h.id), t: t }); }
       });
       return j && j.meta ? +j.meta.last_page || 1 : 1;
     }
@@ -2007,12 +2007,14 @@
     clearTimeout(hadithT);
     box.hidden = !S.hadith;
     if (!S.hadith) return;
-    var list = hPool.length ? hPool : HADITH;
+    // في الصفحة الأولى نعرض القصيرة بس عشان ما تدفع صف التطبيقات لتحت
+    var shortP = hPool.filter(function (h) { return h.t.length <= 75; });
+    var list = shortP.length >= 20 ? shortP : HADITH;
     // يبدأ من حديث مختلف كل يوم، ويتغير كل ٥ دقائق
     if (hadithIdx < 0) { var d = new Date(); hadithIdx = (Math.floor(d.getTime() / 864e5) * 37) % list.length; }
     else hadithIdx = (hadithIdx + 1) % list.length;
     var h = list[hadithIdx];
-    hCur = hPool.length ? { id: h.id, t: h.t } : { id: null, t: h[0], a: h[1] };
+    hCur = h.id ? { id: h.id, t: h.t } : { id: null, t: h[0], a: h[1] };
     box.classList.remove('in'); void box.offsetWidth; box.classList.add('in');
     $('hadithText').textContent = '«' + hCur.t + '»';
     var cur = hCur;
