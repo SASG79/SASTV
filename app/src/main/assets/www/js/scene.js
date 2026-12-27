@@ -345,6 +345,10 @@
       var temp = st.real && st.real.cityId === lastOpts.weatherCity && st.real.temp != null && !st.preview ? ' ' + st.real.temp + '°' : '';
       chip.textContent = icon + temp + ' ' + Wt.ar;
     }
+    try {
+      var W2 = WEATHER[w], realT = st.real && st.real.cityId === lastOpts.weatherCity && !st.preview ? st.real.temp : null;
+      window.dispatchEvent(new CustomEvent('sas-weather', { detail: { w: w, ar: W2.ar, icon: W2.icon[phase === 'night' ? 'night' : 'day'], temp: realT, phase: phase } }));
+    } catch (e) { }
   }
 
   window.Scene = {

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '1.9.0';
+  var VERSION = '2.0.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -10,13 +10,14 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   // ================================================================ الإعدادات
-  var DEF = { eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
+  var DEF = { ui: 'classic', eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
               screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, autoUpdate: true, bgAdhan: true, bgSound: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
               reciterServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' };
   var S = (function () { try { var s = JSON.parse(localStorage.getItem('sastv') || '{}'); for (var k in DEF) if (!(k in s)) s[k] = DEF[k]; return s; } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
   function save() { try { localStorage.setItem('sastv', JSON.stringify(S)); } catch (e) { } if (window.pushScheduleSoon) pushScheduleSoon(); if (window.pushBackupSoon) pushBackupSoon(); if (window.pushPrefsSoon) pushPrefsSoon(); applyTheme(); if (window.applyBrand) applyBrand(); }
   function applyTheme() {
     document.body.classList.toggle('theme-black', S.theme === 'black');
+    ['classic', 'apple', 'dark'].forEach(function (u) { document.body.classList.toggle('ui-' + u, (S.ui || 'classic') === u); });
     document.documentElement.classList.toggle('text-large', S.textSize === 'large');
     // تأثير الزجاج يتقفل تلقائياً في الأجهزة الضعيفة (٤ أنوية أو أقل، أو أندرويد قديم)
     var weak = (navigator.hardwareConcurrency || 2) <= 4 || /Android [4-7]\./.test(navigator.userAgent);
@@ -302,6 +303,16 @@
     return { p: list[0], at: computeDay(tomorrow).fajr };
   }
   var fired = {};
+  var UI_NAMES = { classic: 'SASTV الكلاسيكية', apple: 'بأسلوب أبل', dark: 'الداكنة' };
+  // الطقس الكبير (يظهر في واجهة أبل والداكنة)
+  window.addEventListener('sas-weather', function (e) {
+    var d = e.detail || {}, box = $('wxBig');
+    if (!box) return;
+    box.querySelector('.wx-ic').textContent = d.icon || '';
+    box.querySelector('.wx-t').textContent = d.temp != null ? d.temp + '°' : '';
+    box.querySelector('.wx-d').textContent = d.ar || '';
+    document.body.setAttribute('data-wx', d.w || 'clear');
+  });
   // راحة العين: من بعد العشاء بنص ساعة لين الفجر، الشاشة تخفت وتدفى
   function applyEyeCare(now) {
     var night = false;
@@ -725,7 +736,7 @@
       adhan: BOOL, remind: BOOL, iqama: BOOL, h24: BOOL, bgAdhan: BOOL, bgSound: BOOL, kahf: BOOL, prices: BOOL, bgAnim: BOOL, bgPhotos: BOOL, autoUpdate: BOOL,
       video: ['full', 'banner'], salawat: [0, 30, 45, 60, 90], theme: ['live', 'black'], bgCity: ['auto', 'riyadh', 'jeddah'],
       team: FAV_TEAMS, screensaver: [0, 5, 10, 20, 30],
-      eyeCare: BOOL, textSize: ['normal', 'large'], glass: ['auto', 'on', 'off'],
+      ui: ['classic', 'apple', 'dark'], eyeCare: BOOL, textSize: ['normal', 'large'], glass: ['auto', 'on', 'off'],
       brand: { text: 20, min: 1 }, welcomeMsg: { text: 80, min: 0 }, welcome: BOOL, autostart: BOOL
     };
   }
@@ -1260,7 +1271,8 @@
     { icon: 'phone', label: 'أصوات الأذان والإقامة من جوالك', get: function () { var n = ['adhan', 'adhan_fajr', 'iqama'].filter(function (k) { return media[k]; }).length; return n ? n + ' مرفوع ✓' : 'الأصوات الافتراضية'; }, action: function () { go('upload'); } },
     { icon: 'mosque', label: 'معاينة شاشة الأذان', action: function () { var p = D.prayers[2]; triggerAdhan(p, new Date()); } },
 
-    { group: 'الخلفية', icon: 'moon', label: 'راحة العين ليلاً', get: function () { return S.eyeCare ? 'تلقائي بعد العشاء' : 'مقفل'; }, change: function () { S.eyeCare = !S.eyeCare; applyEyeCare(new Date()); } },
+    { group: 'الخلفية', icon: 'image', label: 'شكل الواجهة', get: function () { return UI_NAMES[S.ui] || UI_NAMES.classic; }, change: function (d) { S.ui = cycle(['classic', 'apple', 'dark'], S.ui || 'classic', d); applyTheme(); } },
+    { icon: 'moon', label: 'راحة العين ليلاً', get: function () { return S.eyeCare ? 'تلقائي بعد العشاء' : 'مقفل'; }, change: function () { S.eyeCare = !S.eyeCare; applyEyeCare(new Date()); } },
     { icon: 'sliders', label: 'حجم الخط', get: function () { return S.textSize === 'large' ? 'كبير' : 'عادي'; }, change: function () { S.textSize = S.textSize === 'large' ? 'normal' : 'large'; applyTheme(); } },
     { icon: 'sparkle', label: 'تأثير الزجاج', get: function () { return { auto: 'تلقائي حسب الجهاز', on: 'مفعّل', off: 'مقفل (أسرع)' }[S.glass] || 'تلقائي'; }, change: function (d) { S.glass = cycle(['auto', 'on', 'off'], S.glass, d); applyTheme(); } },
     { icon: 'moon2', label: 'المظهر', get: function () { return S.theme === 'black' ? 'أسود (OLED)' : 'خلفية حية'; }, change: function () { S.theme = S.theme === 'black' ? 'live' : 'black'; applyTheme(); } },

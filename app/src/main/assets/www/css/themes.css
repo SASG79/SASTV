@@ -1,0 +1,114 @@
+/* =====================================================================
+   أشكال الواجهة: الكلاسيكية (الافتراضية) • بأسلوب أبل • الداكنة
+   الخلفية في الثلاثة تتبع وقت اليوم والطقس الحقيقي.
+   ===================================================================== */
+
+/* الطقس الكبير: مخفي في الكلاسيكية */
+.wx-big { display: none; }
+
+/* ------------------------------------------------ بأسلوب أبل ------------------------------------------------
+   الفكرة: الخلفية والطقس هم البطل، والواجهة أيقونات كبيرة مدوّرة تطفو فوقها.
+   الاسم يطلع تحت الأيقونة لما توقف عليها، والتركيز بتكبير وظل بدون إطار. */
+body.ui-apple {
+  --glass: rgba(255, 255, 255, .13);
+  --glass-hi: rgba(255, 255, 255, .24);
+  --stroke: rgba(255, 255, 255, .14);
+  --text: #ffffff;
+  --muted: rgba(255, 255, 255, .7);
+  --gold: #ffd36e;
+  --gold2: #ffe3a3;
+}
+body.ui-apple #scene.has-photo .sc-shade { background: linear-gradient(180deg, rgba(0,0,0,.42) 0%, rgba(0,0,0,0) 30%, rgba(0,0,0,0) 55%, rgba(0,0,0,.6) 100%) !important; }
+body.ui-apple .sc-photo { filter: none; }
+@supports ((backdrop-filter: blur(4px)) or (-webkit-backdrop-filter: blur(4px))) {
+  body.ui-apple .tile, body.ui-apple .pt, body.ui-apple .chip, body.ui-apple .list, body.ui-apple .surah, body.ui-apple .set, body.ui-apple .radio, body.ui-apple .player, body.ui-apple .wx-big {
+    -webkit-backdrop-filter: blur(30px) saturate(1.6); backdrop-filter: blur(30px) saturate(1.6);
+  }
+}
+body.ui-apple .f.focus { box-shadow: 0 1.6rem 3rem rgba(0, 0, 0, .55); transform: scale(1.08); }
+
+/* الشريط العلوي: ساعة كبيرة نحيفة، والطقس جنبها */
+body.ui-apple #home .topbar { align-items: flex-start; }
+body.ui-apple .clock { font-size: 4.6rem; font-weight: 400; letter-spacing: -.03em; text-shadow: 0 .2rem 1.2rem rgba(0,0,0,.35); }
+body.ui-apple .dates { color: rgba(255,255,255,.85); text-shadow: 0 .1rem .6rem rgba(0,0,0,.5); }
+body.ui-apple .brand b { font-size: 1.3rem; color: #fff; letter-spacing: .02em; }
+body.ui-apple .brand .chip:not(.info-chip) { display: none; }
+body.ui-apple .brand .sep { display: none; }
+body.ui-apple .wx-big { display: flex; align-items: center; gap: .8rem; margin-inline-start: auto; margin-inline-end: 2rem; padding: .6rem 1.4rem .6rem 1.2rem; border-radius: 1.6rem; background: var(--glass); border: 1px solid var(--stroke); }
+body.ui-apple .wx-ic { font-size: 2.6rem; line-height: 1; }
+body.ui-apple .wx-t { font-size: 2.4rem; font-weight: 400; direction: ltr; }
+body.ui-apple .wx-d { font-size: 1.05rem; color: var(--muted); max-width: 8rem; line-height: 1.3; }
+
+/* الصلاة: نص كبير فوق الخلفية، والأوقات حبوب صغيرة */
+body.ui-apple .prayer-hero { display: flex; align-items: flex-end; justify-content: space-between; gap: 2rem; margin-top: auto; }
+body.ui-apple .next-card { background: none !important; border: 0; padding: 0; -webkit-backdrop-filter: none; backdrop-filter: none; text-shadow: 0 .2rem 1.4rem rgba(0,0,0,.5); }
+body.ui-apple .next-card .lbl { color: rgba(255,255,255,.85); font-size: 1.1rem; }
+body.ui-apple .next-card .name { font-size: 3.6rem; font-weight: 700; color: #fff; }
+body.ui-apple .next-card .count { font-size: 2rem; color: #fff; font-weight: 400; text-align: right; }
+body.ui-apple .ptimes { display: flex; gap: .6rem; }
+body.ui-apple .pt { border-radius: 1.2rem; padding: .6rem 1rem; min-width: 6.4rem; border: 1px solid var(--stroke); }
+body.ui-apple .pt .n { font-size: .9rem; color: var(--muted); }
+body.ui-apple .pt .t { font-size: 1.45rem; font-weight: 500; }
+body.ui-apple .pt .s, body.ui-apple .pt small { font-size: .7rem; }
+body.ui-apple .pt.next { background: rgba(255,255,255,.92) !important; color: #111 !important; border-color: transparent; box-shadow: 0 .6rem 1.6rem rgba(0,0,0,.35); }
+body.ui-apple .pt.next .n, body.ui-apple .pt.next .t { color: #111 !important; }
+body.ui-apple .pt.past { opacity: .55; }
+
+/* الأقسام: أيقونات مدوّرة ملوّنة، والاسم تحتها عند التركيز */
+body.ui-apple .tiles { gap: 1.6rem; margin-top: 1.2rem; }
+body.ui-apple .tile { height: 8.2rem; border-radius: 1.6rem; border: 0; padding: 0; align-items: center; justify-content: center; overflow: visible; -webkit-backdrop-filter: none !important; backdrop-filter: none !important; box-shadow: 0 .6rem 1.4rem rgba(0,0,0,.3); }
+body.ui-apple .tile::after { border-radius: 1.6rem; background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,0) 50%); }
+body.ui-apple .tile:nth-child(1) { background: linear-gradient(160deg, #1f9d8a, #0d5f57) !important; }
+body.ui-apple .tile:nth-child(2) { background: linear-gradient(160deg, #7b5cd6, #4a2f9a) !important; }
+body.ui-apple .tile:nth-child(3) { background: linear-gradient(160deg, #3b6fd8, #1c3f8f) !important; }
+body.ui-apple .tile:nth-child(4) { background: linear-gradient(160deg, #f0803c, #b8471a) !important; }
+body.ui-apple .tile:nth-child(5) { background: linear-gradient(160deg, #6b7785, #3a434f) !important; }
+body.ui-apple .tile:nth-child(6) { background: linear-gradient(160deg, #8e8e93, #4a4a4f) !important; }
+body.ui-apple .tile .ic { position: static; width: auto; height: auto; background: none !important; color: #fff !important; font-size: 3.2rem; }
+body.ui-apple .tile b { position: absolute; top: calc(100% + .7rem); left: 0; right: 0; text-align: center; font-size: 1.1rem; font-weight: 500; opacity: 0; transition: opacity .2s; text-shadow: 0 .1rem .6rem rgba(0,0,0,.6); }
+body.ui-apple .tile small { display: none; }
+body.ui-apple .tile.focus b { opacity: 1; }
+body.ui-apple .row-title { margin-top: 1.6rem; color: rgba(255,255,255,.85); text-shadow: 0 .1rem .6rem rgba(0,0,0,.5); }
+body.ui-apple .app { border-radius: 1.4rem; border: 0; box-shadow: 0 .5rem 1.2rem rgba(0,0,0,.35); }
+body.ui-apple .hint { text-shadow: 0 .1rem .6rem rgba(0,0,0,.6); }
+
+/* الشاشات الثانية بأسلوب أبل */
+body.ui-apple .hic { background: rgba(255,255,255,.16); color: #fff; border-radius: 1rem; }
+body.ui-apple .btn.gold { background: #fff; color: #111; }
+body.ui-apple .set.focus, body.ui-apple .surah.focus, body.ui-apple .list .it.focus { background: rgba(255,255,255,.9) !important; color: #111 !important; }
+body.ui-apple .set.focus *, body.ui-apple .surah.focus * { color: #111 !important; }
+
+/* ------------------------------------------------ الداكنة ------------------------------------------------
+   أسطح داكنة صلبة مع لمسة أزرق، والخلفية تتبع الطقس لكن خافتة. */
+body.ui-dark {
+  --text: #e8e8ea;
+  --muted: #9a9aa2;
+  --gold: #5b9cff;
+  --gold2: #8fbaff;
+  --glass: rgba(22, 23, 27, .86);
+  --glass-hi: rgba(44, 46, 54, .95);
+  --stroke: rgba(255, 255, 255, .07);
+  --ring: #5b9cff;
+}
+body.ui-dark #scene { filter: brightness(.42) saturate(.75); }
+body.ui-dark.eye-night #scene { filter: brightness(.3) saturate(.65); }
+body.ui-dark .tile, body.ui-dark .pt, body.ui-dark .next-card, body.ui-dark .chip, body.ui-dark .list, body.ui-dark .surah, body.ui-dark .cat, body.ui-dark .set, body.ui-dark .radio, body.ui-dark .city-res, body.ui-dark .kiosk-app, body.ui-dark .player, body.ui-dark .ticker span {
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important; background-color: var(--glass) !important; border-color: var(--stroke) !important;
+}
+body.ui-dark .next-card { background: linear-gradient(150deg, rgba(91,156,255,.16), rgba(22,23,27,.9) 60%) !important; border-color: rgba(91,156,255,.3) !important; }
+body.ui-dark .next-card .lbl, body.ui-dark .next-card .count { color: var(--gold2); }
+body.ui-dark .pt.next { background: rgba(91,156,255,.14) !important; border-color: rgba(91,156,255,.6) !important; box-shadow: inset 0 -.25rem 0 var(--gold); }
+body.ui-dark .pt.next .n { color: var(--gold2); }
+body.ui-dark .pt.next .t { color: #fff; }
+body.ui-dark .tile .ic { background: rgba(91,156,255,.12); color: var(--gold2); }
+body.ui-dark .tile.focus .ic { background: var(--gold); color: #fff; }
+body.ui-dark .tile.focus, body.ui-dark .set.focus, body.ui-dark .surah.focus { background-color: var(--glass-hi) !important; }
+body.ui-dark .f.focus { box-shadow: 0 0 0 .16rem var(--ring), 0 1rem 2.4rem rgba(0,0,0,.6); }
+body.ui-dark .btn.gold { background: var(--gold); color: #fff; border-color: var(--gold); }
+body.ui-dark .hic { background: rgba(91,156,255,.14); color: var(--gold2); }
+body.ui-dark .brand b { color: #fff; }
+body.ui-dark .wx-big { display: flex; align-items: center; gap: .5rem; margin-inline-start: auto; margin-inline-end: 1.6rem; color: var(--text); }
+body.ui-dark .wx-ic { font-size: 1.8rem; }
+body.ui-dark .wx-t { font-size: 1.8rem; font-weight: 500; direction: ltr; }
+body.ui-dark .wx-d { color: var(--muted); font-size: .95rem; }
+body.ui-dark #wxChip { display: none; }
