@@ -177,12 +177,14 @@
     tabuk:   { name: 'تبوك', cats: ['Tabuk Province'] },
     empty:   { name: 'الربع الخالي', cats: ["Ar-Rub' Al-Khali (Saudi Arabia)"] }
   };
+  // تصنيفات الصورة نفسها: نستبعد صور الكائنات والعينات (أصداف، حشرات، نباتات…) اللي تنحط في تصنيف المنطقة
+  var LM_BAD_CAT = /(shell|mollus|gastropod|specimen|species|taxon|holotype|insect|beetle|butterfl|moth|spider|scorpion|lizard|reptile|snake|fossil|herbari|botan|flora|fauna|animal|bird|coin|museum|artefact|artifact|manuscript|document|people|portrait|interior)/i;
   var LM_BAD = /(indoor|interior|museum|college|minister|delegation|campaign|launch|inscription|betyl|sword|nissan|hotel|pool|resort|graveyard|school|bakery|usace|cameron|personnel|\bfig\b|pomegranate|apple|prickly|banknote|\bmap\b|logo|flag|diagram|\bplan\b|stamp|poster|portrait|meeting|conference|street circuit|formula|stadium)/i;
   var commonsQueue = Promise.resolve();
   // طلب واحد كل ثانية تقريباً: ويكيميديا ترفض الطلبات الكثيرة بنفس الوقت
   function commons(params) {
     var run = commonsQueue.then(function () {
-      var q = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=' + (document.body.classList.contains('lite') ? 1280 : 1920) + '&iiextmetadatafilter=LicenseShortName|Artist&' + params;
+      var q = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=' + (document.body.classList.contains('lite') ? 1280 : 1920) + '&iiextmetadatafilter=LicenseShortName|Artist|Categories&' + params;
       return fetch(q).then(function (r) { return r.json(); });
     });
     commonsQueue = run.then(function () { return new Promise(function (ok) { setTimeout(ok, 1100); }); }, function () { return new Promise(function (ok) { setTimeout(ok, 1100); }); });
@@ -192,7 +194,7 @@
     var out = [], pages = (j && j.query && j.query.pages) || {};
     Object.keys(pages).forEach(function (id) {
       var pg = pages[id], ii = pg.imageinfo && pg.imageinfo[0];
-      if (!ii || ii.mime !== 'image/jpeg' || ii.width < 1600 || ii.width < ii.height * 1.3 || ii.width > ii.height * 2.3 || LM_BAD.test(pg.title)) return;
+      if (!ii || ii.mime !== 'image/jpeg' || ii.width < 1600 || ii.width < ii.height * 1.3 || ii.width > ii.height * 2.3 || LM_BAD.test(pg.title) || LM_BAD_CAT.test((ii.extmetadata && ii.extmetadata.Categories && ii.extmetadata.Categories.value) || '')) return;
       var md = ii.extmetadata || {}, lic = md.LicenseShortName ? md.LicenseShortName.value : '';
       if (!FREE.test(lic)) return;
       out.push({ src: ii.thumburl || ii.url, artist: strip(md.Artist && md.Artist.value) || 'Wikimedia Commons', lic: lic });
@@ -214,13 +216,13 @@
 
   // DOMParser ينتج مستند خامل: الصور والسكربتات اللي داخل نص ويكيميديا ما تشتغل
   function strip(html) { var t = ''; try { t = new DOMParser().parseFromString(String(html || ''), 'text/html').body.textContent || ''; } catch (e) { t = String(html || '').replace(/<[^>]*>/g, ''); } return t.replace(/\s+/g, ' ').trim().slice(0, 60); }
-  function cacheGet(k) { try { var c = JSON.parse(localStorage.getItem('sastv_ph_' + k) || 'null'); return c && Date.now() - c.at < 7 * 864e5 ? c.list : null; } catch (e) { return null; } }
-  function cacheSet(k, list) { try { localStorage.setItem('sastv_ph_' + k, JSON.stringify({ at: Date.now(), list: list })); } catch (e) { } }
+  function cacheGet(k) { try { var c = JSON.parse(localStorage.getItem('sastv_ph2_' + k) || 'null'); return c && Date.now() - c.at < 7 * 864e5 ? c.list : null; } catch (e) { return null; } }
+  function cacheSet(k, list) { try { localStorage.setItem('sastv_ph2_' + k, JSON.stringify({ at: Date.now(), list: list })); } catch (e) { } }
 
   function searchCommons(q) {
     var url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=50' +
       '&gsrsearch=' + encodeURIComponent(q + ' filetype:bitmap') +
-      '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=' + (document.body.classList.contains('lite') ? 1280 : 1920) + '&iiextmetadatafilter=LicenseShortName|Artist';
+      '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=' + (document.body.classList.contains('lite') ? 1280 : 1920) + '&iiextmetadatafilter=LicenseShortName|Artist|Categories';
     return fetch(url).then(function (r) { return r.json(); }).then(function (j) {
       var out = [], pages = (j.query && j.query.pages) || {};
       Object.keys(pages).forEach(function (id) {
