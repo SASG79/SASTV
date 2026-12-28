@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '3.2.2';
+  var VERSION = '3.2.3';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -1964,6 +1964,8 @@
   var hPool = [], hDet = {}, hCur = null;
   try { var hp = JSON.parse(localStorage.getItem('sastv_hpool') || 'null'); if (hp && hp.items && hp.items.length) hPool = hp.items; } catch (e) { }
   try { hDet = JSON.parse(localStorage.getItem('sastv_hdet') || '{}') || {}; } catch (e) { hDet = {}; }
+  // الراوي لكل حديث نحفظه دائماً (صغير)، فبعد أول دورة ما نطلب شي من الموسوعة إلا لما تفتح الشرح
+  var hAttr = {}; try { hAttr = JSON.parse(localStorage.getItem('sastv_hattr') || '{}') || {}; } catch (e) { hAttr = {}; }
   function heJson(path) { return fetch(HE + path).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function hClean(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
   function refreshHadithPool() {
@@ -1996,8 +1998,9 @@
     return heJson('hadeeths/one/?language=ar&id=' + encodeURIComponent(id)).then(function (j) {
       var d = { h: hClean(j.hadeeth), a: hClean(j.attribution), g: hClean(j.grade), e: String(j.explanation || '').trim(), n: (j.hints || []).map(hClean).filter(Boolean).slice(0, 8), r: String(j.reference || '').trim() };
       hDet[id] = d;
-      var ks = Object.keys(hDet); if (ks.length > 40) delete hDet[ks[0]];
+      var ks = Object.keys(hDet); if (ks.length > 30) delete hDet[ks[0]];
       try { localStorage.setItem('sastv_hdet', JSON.stringify(hDet)); } catch (e) { }
+      if (d.a && hAttr[id] !== d.a) { hAttr[id] = d.a; try { localStorage.setItem('sastv_hattr', JSON.stringify(hAttr)); } catch (e) { } }
       return d;
     });
   }
@@ -2019,11 +2022,12 @@
     $('hadithText').textContent = '«' + hCur.t + '»';
     var cur = hCur;
     if (cur.id) {
-      var known = hDet[cur.id];
-      $('hadithSrc').textContent = 'حديث شريف' + (known && known.a ? ' • ' + known.a : '');
+      var known = hAttr[cur.id] || (hDet[cur.id] && hDet[cur.id].a);
+      $('hadithSrc').textContent = 'حديث شريف' + (known ? ' • ' + known : '');
       if (!known) hadithDetail(cur.id).then(function (dd) { if (hCur === cur && dd.a) $('hadithSrc').textContent = 'حديث شريف • ' + dd.a; }).catch(function () { });
     } else $('hadithSrc').textContent = 'حديث شريف • ' + cur.a;
-    hadithT = setTimeout(showHadith, 5 * 60000);
+    // ما نغيّر الحديث والتلفزيون في الخلفية (يوتيوب شغّال مثلاً)، فما نطلب شي ما أحد يشوفه
+    hadithT = setTimeout(function next() { if (document.hidden) { hadithT = setTimeout(next, 60000); return; } showHadith(); }, 5 * 60000);
   }
   // شاشة الحديث: النص كامل، والراوي، والدرجة، والشرح المبسّط، والفوائد
   function openHadith() { if (hCur) go('hadithx'); }
