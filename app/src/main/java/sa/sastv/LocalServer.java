@@ -97,7 +97,7 @@ public class LocalServer {
             String target = parts[1];
 
             int contentLength = 0, headers = 0;
-            String line, host = null, key = null, xsas = null, inm = null, cookie = null;
+            String line, host = null, key = null, xsas = null, inm = null, cookie = null, range = null;
             while ((line = readLine(in)) != null && !line.isEmpty()) {
                 if (++headers > 100) { client.close(); return; }
                 int c = line.indexOf(':');
@@ -109,6 +109,7 @@ public class LocalServer {
                 else if (hn.equals("x-sastv")) xsas = hv;
                 else if (hn.equals("if-none-match")) inm = hv;
                 else if (hn.equals("cookie")) cookie = hv;
+                else if (hn.equals("range")) range = hv;
             }
             boolean loop = client.getInetAddress().isLoopbackAddress();
             // DNS rebinding: موقع خارجي يوجّه اسمه لعنوان التلفزيون. نقبل العنوان الرقمي والأسماء المحلية بس
@@ -171,6 +172,12 @@ public class LocalServer {
             if (!paired && loop && (method.equals("GET") || method.equals("HEAD"))
                     && (path.equals("/api/icon") || path.startsWith("/media/"))) paired = true;
             OutputStream out = client.getOutputStream();
+            // وسيط الصور والطقس والإذاعة للتلفزيونات القديمة (شهادات Let's Encrypt): للتلفزيون نفسه بس
+            if (path.equals("/px") && loop && (method.equals("GET") || method.equals("HEAD"))) {
+                client.setSoTimeout(0);
+                Proxy.serve(ctx, query.get("u"), range, method.equals("HEAD"), out);
+                out.flush(); client.close(); return;
+            }
             // ملفات الواجهة ما تتغير إلا بالتحديث: نرجّع 304 بدل ما نرسلها كل مرة
             if (method.equals("GET") && !path.startsWith("/api/") && !path.startsWith("/media/") && inm != null && inm.equals(etag(ctx))) {
                 send(out, 304, null, new byte[0]); out.flush(); client.close(); return;

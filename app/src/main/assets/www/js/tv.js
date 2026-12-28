@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '3.2.4';
+  var VERSION = '3.2.5';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -822,7 +822,7 @@
   }
   function playRadio(r, quiet) {
     playing = null; playingRadio = r; radioRetry = 0;
-    audio.src = r.url;
+    audio.src = window.px ? px(r.url) : r.url;
     var p = audio.play(); if (p && p.catch) p.catch(function () { if (!r.backup) toast('تعذر تشغيل الإذاعة، تأكد من الاتصال بالإنترنت'); });
     // من زر الواجهة: تشغيل هادئ بدون شريط التشغيل، والزر نفسه يتقلب تشغيل/إيقاف
     if (quiet) $('player').classList.remove('show'); else $('player').classList.add('show');
@@ -837,7 +837,7 @@
   var radioRetry = 0;
   audio.addEventListener('error', function () {
     if (playingRadio && playingRadio.backup && radioRetry === 0) {
-      radioRetry = 1; audio.src = playingRadio.backup;
+      radioRetry = 1; audio.src = window.px ? px(playingRadio.backup) : playingRadio.backup;
       var p = audio.play(); if (p && p.catch) p.catch(function () { toast('تعذر تشغيل الإذاعة، تأكد من الاتصال بالإنترنت'); });
     }
   });

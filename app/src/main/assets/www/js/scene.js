@@ -252,7 +252,7 @@
       credit.textContent = cr || '';
     };
     im.onerror = function () { if (!cr) return; photoTimer = Date.now() - PHOTO_EVERY + 60000; if (!root.classList.contains('has-photo')) useDrawing(); }; // نجرب صورة ثانية بعد دقيقة
-    im.src = src;
+    im.src = window.px ? px(src) : src;
   }
   function useDrawing() { photo.style.backgroundImage = ''; root.classList.remove('has-photo'); credit.textContent = ''; }
 
@@ -297,7 +297,7 @@
       var src = item.src, im = new Image();
       im.onload = function () { if (st.photoKey === key) { photo.classList.toggle('baked', !!item.baked); showPhoto(src, ''); } };
       im.onerror = tryLocal;
-      im.src = src;
+      im.src = window.px ? px(src) : src;
     })();
     function online() {
       if (!onlinePhotos) return useDrawing();
