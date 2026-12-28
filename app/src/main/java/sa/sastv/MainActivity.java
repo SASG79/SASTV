@@ -137,7 +137,8 @@ public class MainActivity extends Activity {
         }
 
         web = new WebView(this);
-        web.setBackgroundColor(Color.parseColor("#0b1220"));
+        // شفاف لين ترسم الصفحة، عشان تبقى شاشة البداية (الأيقونة) ظاهرة بدل شاشة فاضية
+        web.setBackgroundColor(Color.TRANSPARENT);
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
@@ -151,6 +152,10 @@ public class MainActivity extends Activity {
             // المتصفح ما يطلع من واجهة SASTV لأي موقع ثاني
             @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
                 return url == null || !url.startsWith("http://127.0.0.1:" + LocalServer.PORT + "/");
+            }
+            @Override public void onPageFinished(WebView v, String url) {
+                v.setBackgroundColor(Color.parseColor("#0b1220"));
+                getWindow().setBackgroundDrawable(null); // ما نحتاج خلفية النافذة بعد ما ترسم الواجهة
             }
         });
         web.setWebChromeClient(new WebChromeClient());
