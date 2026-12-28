@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '3.3.7';
+  var VERSION = '3.4.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -42,12 +42,17 @@
   if (S.pin && String(S.pin).indexOf('h1:') !== 0) { S.pin = pinHash(String(S.pin)); try { localStorage.setItem('sastv', JSON.stringify(S)); } catch (e) { } }
   function save() { try { localStorage.setItem('sastv', JSON.stringify(S)); } catch (e) { } if (window.pushScheduleSoon) pushScheduleSoon(); if (window.pushBackupSoon) pushBackupSoon(); if (window.pushPrefsSoon) pushPrefsSoon(); applyTheme(); if (window.applyBrand) applyBrand(); }
   // ألوان التمييز (تتعرّف قبل applyTheme لأنه ينادى من البداية)
-  var ACCENTS = ['auto', 'najd', 'neon', 'taif', 'mint', 'khuzama', 'nafud', 'ward', 'ula', 'ghaima', 'sas', 'oled'];
-  var ACCENT_NAMES = { auto: 'تلقائي حسب الشكل', najd: 'ليل نجد', neon: 'موج نيون', taif: 'سماء الطائف', mint: 'نعناع حساوي', khuzama: 'خزامى', nafud: 'رمال النفود', ward: 'ورد طائفي', ula: 'فيروز العُلا', ghaima: 'غيمة', sas: 'ذهب SAS', oled: 'ليل حالك OLED' };
+  // ألوان واضحة ومختلفة عن بعض، تظهر في: التحديد، الصلاة القادمة، الأزرار، اسم الواجهة
+  var ACCENTS = ['auto', 'sas', 'najd', 'ula', 'mint', 'khuzama', 'ward', 'nafud'];
+  var ACCENT_NAMES = { auto: 'افتراضي حسب الشكل', sas: 'ذهبي', najd: 'أزرق', ula: 'فيروزي', mint: 'أخضر', khuzama: 'بنفسجي', ward: 'وردي', nafud: 'رملي' };
   var SCENES = ['city', 'saudi', 'alula', 'diriyah', 'edge', 'abha', 'taif', 'jeddah', 'redsea', 'ahsa', 'tabuk', 'empty'];
   var SCENE_NAMES = { city: 'مدينتي (الرياض أو جدة)', saudi: 'معالم السعودية (متنوعة)', alula: 'العُلا', diriyah: 'الدرعية', edge: 'حافة العالم وطويق', abha: 'أبها وعسير', taif: 'الطائف', jeddah: 'جدة التاريخية والكورنيش', redsea: 'البحر الأحمر', ahsa: 'الأحساء', tabuk: 'تبوك', empty: 'الربع الخالي' };
-  var CARDS = ['glass', 'soft', 'glow', 'pill'];
-  var CARD_NAMES = { glass: 'زجاج ناعم', soft: 'حواف هادئة', glow: 'إطار مضيء', pill: 'كبسولة' };
+  var CARDS = ['glass', 'pill', 'soft'];
+  var CARD_NAMES = { glass: 'ناعمة', pill: 'دائرية', soft: 'حادة' };
+  // الألوان والزوايا القديمة تتحول لأقرب خيار جديد
+  S.accent = { neon: 'najd', taif: 'najd', ghaima: 'auto', oled: 'auto' }[S.accent] || S.accent;
+  if (ACCENTS.indexOf(S.accent) < 0) S.accent = 'auto';
+  if (CARDS.indexOf(S.cards) < 0) S.cards = 'glass';
   function applyTheme() {
     document.body.classList.toggle('theme-black', S.theme === 'black');
     ['classic', 'apple', 'dark', 'cinema'].forEach(function (u) { document.body.classList.toggle('ui-' + u, (S.ui || 'cinema') === u); });
@@ -1541,12 +1546,12 @@
     { icon: 'mosque', label: 'معاينة شاشة الأذان', action: function () { var p = D.prayers[2]; triggerAdhan(p, new Date()); } },
 
     { group: 'الخلفية', icon: 'image', label: 'شكل الواجهة', get: function () { return UI_NAMES[S.ui] || UI_NAMES.cinema; }, change: function (d) { S.ui = cycle(['cinema', 'apple'], S.ui || 'cinema', d); applyTheme(); } },
-    { icon: 'star', label: 'لون وثيم الواجهة', get: function () { return ACCENT_NAMES[S.accent] || ACCENT_NAMES.auto; }, change: function (d) { S.accent = cycle(ACCENTS, S.accent || 'auto', d); applyTheme(); } },
-    { icon: 'apps', label: 'شكل البطاقات', get: function () { return CARD_NAMES[S.cards] || CARD_NAMES.glass; }, change: function (d) { S.cards = cycle(CARDS, S.cards || 'glass', d); applyTheme(); } },
+    { icon: 'star', label: 'لون الواجهة', get: function () { return ACCENT_NAMES[S.accent] || ACCENT_NAMES.auto; }, change: function (d) { S.accent = cycle(ACCENTS, S.accent || 'auto', d); applyTheme(); } },
+    { icon: 'apps', label: 'زوايا البطاقات', get: function () { return CARD_NAMES[S.cards] || CARD_NAMES.glass; }, change: function (d) { S.cards = cycle(CARDS, S.cards || 'glass', d); applyTheme(); } },
     { icon: 'moon', label: 'راحة العين ليلاً', get: function () { return S.eyeCare ? 'تلقائي بعد العشاء' : 'مقفل'; }, change: function () { S.eyeCare = !S.eyeCare; applyEyeCare(new Date()); } },
     { icon: 'sliders', label: 'حجم الخط', get: function () { return S.textSize === 'large' ? 'كبير' : 'عادي'; }, change: function () { S.textSize = S.textSize === 'large' ? 'normal' : 'large'; applyTheme(); } },
-    { icon: 'sparkle', label: 'تأثير الزجاج', get: function () { return { auto: 'تلقائي حسب الجهاز', on: 'مفعّل', off: 'مقفل (أسرع)' }[S.glass] || 'تلقائي'; }, change: function (d) { S.glass = cycle(['auto', 'on', 'off'], S.glass, d); applyTheme(); } },
-    { icon: 'moon2', label: 'المظهر', get: function () { return S.theme === 'black' ? 'أسود (OLED)' : 'خلفية حية'; }, change: function () { S.theme = S.theme === 'black' ? 'live' : 'black'; applyTheme(); } },
+    { icon: 'sparkle', label: 'المؤثرات', get: function () { return { auto: 'تلقائي حسب الجهاز', on: 'كاملة', off: 'خفيفة (أسرع)' }[S.glass] || 'تلقائي'; }, change: function (d) { S.glass = cycle(['auto', 'on', 'off'], S.glass, d); applyTheme(); } },
+    { icon: 'moon2', label: 'لون الخلفية', get: function () { return S.theme === 'black' ? 'أسود (لشاشات OLED)' : 'صور حية'; }, change: function () { S.theme = S.theme === 'black' ? 'live' : 'black'; applyTheme(); } },
     { icon: 'info', label: 'موقع SASTV (الشرح والتحديثات)', action: function () { go('about'); } },
     { icon: 'apps', label: 'تثبيت تطبيقات في الصفحة الأولى', get: function () { return (S.pinned || []).length + ' مثبّت'; }, action: function () { go('pinpick'); } },
     { icon: 'quote', label: 'أحاديث مختارة في الصفحة الأولى', on: function () { return S.hadith; }, action: function () { S.hadith = !S.hadith; save(); hadithIdx = -1; showHadith(); renderSettings(); } },
@@ -1598,7 +1603,7 @@
   var SET_CATS = [
     { id: 'prayer', icon: 'pin', name: 'الصلاة والأذان', items: ['المدينة', 'البحث عن أي مدينة في العالم', 'طريقة الحساب', 'مذهب العصر', 'صوت الأذان', 'تنبيه قبل الأذان بـ١٠ دقائق', 'عدّاد الإقامة', 'سطر «صلّ على النبي ﷺ»', 'تذكير سورة الكهف يوم الجمعة', 'معاينة شاشة الأذان', 'تجربة صوت الأذان'] },
     { id: 'overlay', icon: 'bell', name: 'الأذان فوق التطبيقات', items: ['الأذان وأنا في تطبيق ثاني', 'الصوت في التطبيقات الثانية', 'الأذان وفيه فيديو شغّال', 'الشريط فوق التطبيقات (صلاحية)', 'تجربة الأذان فوق تطبيق ثاني', 'أصوات الأذان والإقامة من جوالك'] },
-    { id: 'look', icon: 'image', name: 'الشكل والألوان', items: ['شكل الواجهة', 'لون وثيم الواجهة', 'شكل البطاقات', 'المظهر', 'حجم الخط', 'راحة العين ليلاً', 'تأثير الزجاج'] },
+    { id: 'look', icon: 'image', name: 'الشكل والألوان', items: ['شكل الواجهة', 'لون الواجهة', 'زوايا البطاقات', 'لون الخلفية', 'حجم الخط', 'راحة العين ليلاً', 'المؤثرات'] },
     { id: 'bg', icon: 'globe', name: 'الخلفية والطقس', items: ['صور الخلفية', 'مدينة الخلفية', 'صور حقيقية من الإنترنت', 'صورة عشوائية ثانية', 'حركة المطر والغبار والنجوم', 'معاينة الطقس', 'معاينة وقت اليوم'] },
     { id: 'brand', icon: 'star', name: 'الصفحة الأولى والترحيب', items: ['اسم الواجهة والشعار', 'أحاديث مختارة في الصفحة الأولى', 'تثبيت تطبيقات في الصفحة الأولى', 'شاشة الترحيب عند التشغيل', 'نغمة الدخول', 'فتح الواجهة تلقائياً عند تشغيل التلفزيون', 'معاينة شاشة الترحيب'] },
     { id: 'phone', icon: 'phone', name: 'الجوال والتحكم', items: ['التحكم من الجوال (الريموت والرسائل والرفع)', 'التحكم من الجوال', 'رمز ربط الجوال', 'الجوالات المرتبطة (اضغط لفك الربط)'] },
@@ -1625,6 +1630,10 @@
     var labels = cat.items.slice();
     if (cat.id === 'general') SETTINGS.forEach(function (s) { if (!placed[s.label]) labels.push(s.label); });
     panel.appendChild(el('div', 'set-title', '<span>' + cat.name + '</span><small>◀ ▶ تغيير القيمة • OK تشغيل • رجوع للأقسام</small>'));
+    // معاينة حية: تشوف أثر اللون والزوايا والخط فوراً بدون ما تطلع من الإعدادات
+    if (cat.id === 'look') panel.appendChild(el('div', 'look-prev', '<div class="lp-top"><b>' + esc(brandName()) + '</b><span>' + esc(UI_NAMES[S.ui] || '') + '</span></div>' +
+      '<div class="lp-main"><div class="lp-next"><em>الصلاة القادمة</em><strong>العصر</strong><span>01:24:10</span></div><div class="lp-btns"><i class="lp-btn on">▶ إذاعة القرآن</i><i class="lp-btn">الأذكار</i></div></div>' +
+      '<div class="lp-apps"><i></i><i class="on"></i><i></i><i></i></div>'));
     labels.forEach(function (l) {
       var i = setIndex(l); if (i < 0) return;
       var s = SETTINGS[i], val;

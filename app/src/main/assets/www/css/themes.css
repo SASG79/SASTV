@@ -213,7 +213,6 @@ html body[data-accent="oled"] { --gold: #ffffff; --gold2: #e6e6e6; --acc-rgb: 25
 html body[data-accent="oled"]:not(.ui-apple) { --glass: rgba(0, 0, 0, .72); --glass-hi: rgba(0, 0, 0, .9); --stroke: rgba(255, 255, 255, .22); --card: rgba(0, 0, 0, .7); --line: rgba(255, 255, 255, .2); }
 /* البطاقات تاخذ لون الثيم في الكلاسيكية والداكنة */
 html body[data-accent]:not([data-accent="auto"]):not(.ui-apple):not(.ui-cinema) .tile, html body[data-accent]:not([data-accent="auto"]):not(.ui-apple):not(.ui-cinema) .pt, html body[data-accent]:not([data-accent="auto"]):not(.ui-apple) .set, html body[data-accent]:not([data-accent="auto"]):not(.ui-apple) .surah, html body[data-accent]:not([data-accent="auto"]):not(.ui-apple) .cat, html body[data-accent]:not([data-accent="auto"]):not(.ui-apple) .radio, html body[data-accent]:not([data-accent="auto"]):not(.ui-apple) .list { background: var(--glass) !important; border-color: var(--stroke) !important; }
-html body[data-accent]:not([data-accent="auto"]):not(.ui-cinema) .next-card { background: linear-gradient(140deg, rgba(var(--acc-rgb), .22), rgba(var(--tint), .82) 65%) !important; border-color: rgba(var(--acc-rgb), .4) !important; }
 html body[data-accent]:not([data-accent="auto"]) .next-card .count, html body[data-accent]:not([data-accent="auto"]) .next-card .lbl { color: var(--gold2); }
 html body[data-accent]:not([data-accent="auto"]):not(.ui-cinema) .pt.next { background: rgba(var(--acc-rgb), .16) !important; border-color: rgba(var(--acc-rgb), .6) !important; }
 html body[data-accent="oled"] { background: #000; }
@@ -353,3 +352,61 @@ body.ui-apple .next-card { text-align: right; }
 html body.ui-apple .next-card, html body.lite.ui-apple .next-card { background: none !important; box-shadow: none !important; border: 0 !important; }
 /* الحديث يبدأ من اليمين مثل باقي العناصر */
 body.ui-apple #home .hadith { align-self: flex-start; margin-inline-start: 0; margin-inline-end: auto; }
+
+/* ===================================================================== 3.4: لون الواجهة وزوايا البطاقات بشكل واضح
+   «افتراضي» يبقى على ألوان الشكل نفسه. أي لون ثاني يظهر في: اسم الواجهة، الصلاة القادمة، زر الإذاعة،
+   التحديد (الإطار حول العنصر المختار)، وخط «الأكثر استخداماً» ومصدر الحديث. */
+html body:not([data-accent="auto"]) .brand b { color: var(--gold) !important; }
+html body:not([data-accent="auto"]) .next-card .count { color: var(--gold) !important; }
+html body.ui-cinema:not([data-accent="auto"]) .next-card .lbl { background: var(--gold); color: var(--on-acc); }
+html body.ui-cinema:not([data-accent="auto"]) .hero-play { background: var(--gold); border-color: var(--gold); color: var(--on-acc); }
+html body:not([data-accent="auto"]) .f.focus:not(.set):not(.set-tab):not(.tile) { box-shadow: 0 0 0 .2rem var(--gold), 0 .8rem 2rem rgba(0,0,0,.5) !important; }
+html body.ui-cinema:not([data-accent="auto"]) .tile.focus { background: rgba(var(--acc-rgb), .28) !important; }
+html body.ui-apple:not([data-accent="auto"]) .pt.next { background: var(--gold) !important; }
+html body.ui-apple:not([data-accent="auto"]) .pt.next * { color: var(--on-acc) !important; }
+html body:not([data-accent="auto"]) .hadith small { color: var(--gold2); }
+html body:not([data-accent="auto"]) .set-tab.on, html body:not([data-accent="auto"]) .set-tab.focus { background: var(--gold) !important; color: var(--on-acc) !important; }
+/* أبل: بدون مربع ملوّن ورا الصلاة القادمة (كان يطلع غريب) */
+html body.ui-apple .next-card { background: none !important; border: 0 !important; box-shadow: none !important; }
+/* السينمائية والألوان: ما نلوّن البطاقات نفسها عشان الواجهة تبقى نظيفة */
+html body.ui-cinema[data-accent] .set, html body.ui-cinema[data-accent] .surah, html body.ui-apple[data-accent] .set { border-color: var(--stroke); }
+
+/* زوايا البطاقات: ناعمة (الافتراضي) • دائرية • حادة — تنطبق على التطبيقات والأزرار وأوقات الصلاة والحديث */
+html body { --rc: .9rem; }
+html body[data-cards="pill"] { --rc: 1.9rem; }
+html body[data-cards="soft"] { --rc: .2rem; }
+html body .app, html body .pt, html body .hero-actions .btn, html body .hadith, html body .am-btn, html body.ui-apple .tile { border-radius: var(--rc) !important; }
+html body.ui-cinema .tile { border-radius: calc(var(--rc) * .6) !important; }
+html body[data-cards="pill"] .hero-actions .btn, html body[data-cards="pill"] .hadith { border-radius: 999px !important; }
+
+/* معاينة حية في «الشكل والألوان» */
+.look-prev { margin: .2rem 0 .6rem; padding: .9rem 1.1rem; border-radius: var(--rc); background: linear-gradient(135deg, rgba(20,30,50,.95), rgba(8,12,22,.95)); border: 1px solid rgba(255,255,255,.12); display: flex; flex-direction: column; gap: .7rem; }
+body.theme-black .look-prev { background: #000; }
+.lp-top { display: flex; justify-content: space-between; align-items: center; font-size: .9rem; color: rgba(255,255,255,.6); }
+.lp-top b { font-size: 1.2rem; letter-spacing: .05em; color: var(--accent, #e50914); }
+body.ui-apple .lp-top b { color: #fff; }
+html body:not([data-accent="auto"]) .lp-top b { color: var(--gold); }
+.lp-main { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+.lp-next { display: flex; flex-direction: column; line-height: 1.25; }
+.lp-next em { font-style: normal; font-size: .75rem; font-weight: 700; padding: .1rem .5rem; border-radius: .3rem; align-self: flex-start; background: var(--accent, #e50914); color: #fff; }
+body.ui-apple .lp-next em { background: none; color: rgba(255,255,255,.8); padding: 0; }
+html body:not([data-accent="auto"]) .lp-next em { background: var(--gold); color: var(--on-acc); }
+html body.ui-apple:not([data-accent="auto"]) .lp-next em { background: none; color: var(--gold); }
+.lp-next strong { font-size: 2.2rem; color: #fff; }
+.lp-next span { font-size: 1.2rem; color: #fff; }
+html body:not([data-accent="auto"]) .lp-next span { color: var(--gold); }
+.lp-btns { display: flex; gap: .5rem; }
+.lp-btn { font-style: normal; font-size: .95rem; font-weight: 700; padding: .45rem 1rem; border-radius: var(--rc); background: rgba(120,120,120,.5); color: #fff; }
+.lp-btn.on { background: #fff; color: #111; }
+html body:not([data-accent="auto"]) .lp-btn.on { background: var(--gold); color: var(--on-acc); }
+html body[data-cards="pill"] .lp-btn { border-radius: 999px; }
+.lp-apps { display: flex; gap: .6rem; }
+.lp-apps i { flex: 1; height: 2.6rem; border-radius: var(--rc); background: rgba(255,255,255,.14); }
+.lp-apps i.on { box-shadow: 0 0 0 .18rem #fff; background: rgba(255,255,255,.3); }
+html body:not([data-accent="auto"]) .lp-apps i.on { box-shadow: 0 0 0 .18rem var(--gold); }
+.text-large .look-prev { font-size: 1.15em; }
+
+/* أبل: صفوف الإعدادات داكنة وواضحة (كانت رمادية فاتحة والكلام باهت) */
+html body.ui-apple .set-panel .set:not(.focus) { background: rgba(28, 30, 38, .85) !important; border: 1px solid rgba(255,255,255,.08) !important; color: #fff; }
+html body.ui-apple .set-panel .set:not(.focus) .v { background: rgba(255,255,255,.1); color: #fff; }
+html body:not([data-accent="auto"]) .set-panel .set.focus .si { background: var(--gold) !important; color: var(--on-acc) !important; }
