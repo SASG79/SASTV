@@ -18,7 +18,7 @@ final class Media {
     static final String[] SOUNDS = {"adhan", "adhan_fajr", "iqama"};
     static final long MAX_SOUND = 25L * 1024 * 1024;
     static final long MAX_IMAGE = 12L * 1024 * 1024;
-    static final int MAX_BG = 12;
+    static final int MAX_BG = 10;
 
     private Media() { }
 

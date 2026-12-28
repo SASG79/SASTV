@@ -309,7 +309,7 @@ function sasMain() {
           '<button class="mini up" data-up="' + s.k + '">' + (f ? 'تغيير' : 'رفع') + '</button></div>';
       });
       h += '<p class="note">الأصوات اللي ترفعها تبقى في تلفزيونك فقط. ارفع تسجيلات تملكها أو مسموح لك باستخدامها.</p></div>';
-      h += '<div class="card"><h2>🖼 صور الخلفية</h2><p class="muted">صورك تصير خلفية التلفزيون بدل الصور الجاهزة، وتتبدل كل ٢٠ دقيقة مع لمسة الطقس. (حتى ' + m.maxBg + ' صور)</p>' +
+      h += '<div class="card"><h2>🖼 صور الخلفية</h2><p class="muted">ارفع حتى ' + m.maxBg + ' صور، وتصير هي خلفية التلفزيون (خيار «صوري الخاصة» في صور الخلفية) وتتبدل كل ٢٠ دقيقة. تقدر ترجع للخلفيات الجاهزة من الإعدادات بأي وقت.</p>' +
         '<div class="item" data-row="bg"><div class="t"><b>' + m.bg.length + ' من ' + m.maxBg + '</b><small>الأفضل صور عرضية</small><div class="bar"><i></i></div></div><button class="mini up" data-up="bg">إضافة صور</button></div>' +
         '<div class="thumbs">' + m.bg.map(function (b) { return '<div style="background-image:url(\'' + esc(b.url) + '\')"><button data-delbg="' + esc(b.name) + '">✕</button></div>'; }).join('') + '</div></div>';
       main.innerHTML = h;
@@ -439,7 +439,7 @@ function sasMain() {
     { k: 'kahf', l: 'تذكير الكهف يوم الجمعة' },
     { h: '🎨 الشكل' },
     { k: 'ui', l: 'شكل الواجهة', opts: function () { return [{ id: 'cinema', name: 'السينمائية' }, { id: 'apple', name: 'بأسلوب أبل' }]; } },
-    { k: 'bgScene', l: 'صور الخلفية', opts: function () { return [['city', 'مدينتي (الرياض أو جدة)'], ['saudi', 'معالم السعودية (متنوعة)'], ['alula', 'العُلا'], ['diriyah', 'الدرعية'], ['edge', 'حافة العالم وطويق'], ['abha', 'أبها وعسير'], ['taif', 'الطائف'], ['jeddah', 'جدة التاريخية والكورنيش'], ['redsea', 'البحر الأحمر'], ['ahsa', 'الأحساء'], ['tabuk', 'تبوك'], ['empty', 'الربع الخالي']].map(function (a) { return { id: a[0], name: a[1] }; }); } },
+    { k: 'bgScene', l: 'صور الخلفية', opts: function () { return [['city', 'مدينتي (الرياض أو جدة)'], ['saudi', 'معالم السعودية (متنوعة)'], ['alula', 'العُلا'], ['abha', 'أبها وعسير'], ['redsea', 'البحر الأحمر'], ['empty', 'الربع الخالي'], ['mine', 'صوري الخاصة (من الرفع)']].map(function (a) { return { id: a[0], name: a[1] }; }); } },
     { k: 'accent', l: 'لون الواجهة', opts: function () { return [['auto', 'افتراضي حسب الشكل'], ['sas', 'ذهبي'], ['najd', 'أزرق'], ['ula', 'فيروزي'], ['mint', 'أخضر'], ['khuzama', 'بنفسجي'], ['ward', 'وردي'], ['nafud', 'رملي']].map(function (a) { return { id: a[0], name: a[1] }; }); } },
     { k: 'cards', l: 'زوايا البطاقات', opts: function () { return [['glass', 'ناعمة'], ['pill', 'دائرية'], ['soft', 'حادة']].map(function (a) { return { id: a[0], name: a[1] }; }); } },
     { k: 'introSound', l: 'نغمة الدخول', opts: function () { return [['cine', 'سينمائية'], ['sas', 'توقيع SASTV'], ['soft', 'هادئة'], ['bell', 'جرس'], ['off', 'بدون']].map(function (a) { return { id: a[0], name: a[1] }; }); } },

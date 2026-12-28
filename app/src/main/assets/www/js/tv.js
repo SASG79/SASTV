@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '3.6.0';
+  var VERSION = '3.7.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -45,8 +45,11 @@
   // ألوان واضحة ومختلفة عن بعض، تظهر في: التحديد، الصلاة القادمة، الأزرار، اسم الواجهة
   var ACCENTS = ['auto', 'sas', 'najd', 'ula', 'mint', 'khuzama', 'ward', 'nafud'];
   var ACCENT_NAMES = { auto: 'افتراضي حسب الشكل', sas: 'ذهبي', najd: 'أزرق', ula: 'فيروزي', mint: 'أخضر', khuzama: 'بنفسجي', ward: 'وردي', nafud: 'رملي' };
-  var SCENES = ['city', 'saudi', 'alula', 'diriyah', 'edge', 'abha', 'taif', 'jeddah', 'redsea', 'ahsa', 'tabuk', 'empty'];
-  var SCENE_NAMES = { city: 'مدينتي (الرياض أو جدة)', saudi: 'معالم السعودية (متنوعة)', alula: 'العُلا', diriyah: 'الدرعية', edge: 'حافة العالم وطويق', abha: 'أبها وعسير', taif: 'الطائف', jeddah: 'جدة التاريخية والكورنيش', redsea: 'البحر الأحمر', ahsa: 'الأحساء', tabuk: 'تبوك', empty: 'الربع الخالي' };
+  // ٦ خلفيات جاهزة + «صوري» (حتى ١٠ صور ترفعها من الجوال)
+  var SCENES = ['city', 'saudi', 'alula', 'abha', 'redsea', 'empty', 'mine'];
+  var SCENE_NAMES = { city: 'مدينتي (الرياض أو جدة)', saudi: 'معالم السعودية (متنوعة)', alula: 'العُلا', abha: 'أبها وعسير', redsea: 'البحر الأحمر', empty: 'الربع الخالي', mine: 'صوري الخاصة' };
+  // الخلفيات اللي انشالت تروح لـ«معالم السعودية» لأنها فيها كلها
+  if (SCENES.indexOf(S.bgScene) < 0) S.bgScene = 'saudi';
   var CARDS = ['glass', 'pill', 'soft'];
   var CARD_NAMES = { glass: 'ناعمة', pill: 'دائرية', soft: 'حادة' };
   // الألوان والزوايا القديمة تتحول لأقرب خيار جديد
@@ -593,7 +596,7 @@
       $('cityChip').innerHTML = icon('pin') + esc(city().name);
       renderPrayers(now);
     }
-    if (window.Scene) Scene.update({ now: now, times: times, bgCity: bgCity(), weatherCity: city(), animate: S.bgAnim && !document.body.classList.contains('lite'), photos: S.bgPhotos, scene: S.bgScene });
+    if (window.Scene) Scene.update({ now: now, times: times, bgCity: bgCity(), weatherCity: city(), animate: S.bgAnim && !document.body.classList.contains('lite'), photos: S.bgPhotos, scene: S.bgScene === 'mine' ? 'city' : S.bgScene });
     var c = fmt(now, false);
     $('clock').innerHTML = c.t + (c.suf ? '<small>' + c.suf + '</small>' : '');
     $('skClock').textContent = c.t;
@@ -650,11 +653,21 @@
   }
   // ملفات المستخدم المرفوعة من الجوال
   var media = { bg: [] };
+  // صورك تُستخدم بس إذا اخترت «صوري الخاصة»
+  function syncUserPhotos() {
+    if (window.Scene && Scene.setUserPhotos) Scene.setUserPhotos(S.bgScene === 'mine' ? (media.bg || []).map(function (b) { return b.url; }) : []);
+  }
+  var lastBgCount = -1;
   function loadMedia(announce) {
     if (!net.ok) return;
     api('/api/media/list').then(function (m) {
       media = m || { bg: [] };
-      if (window.Scene && Scene.setUserPhotos) Scene.setUserPhotos((media.bg || []).map(function (b) { return b.url; }));
+      var n = (media.bg || []).length;
+      // قبل 3.7 كانت الصور المرفوعة تصير الخلفية تلقائياً، فنحافظ على هذا للي عنده صور
+      if (lastBgCount < 0 && n && !S.bgMineSet) { S.bgMineSet = true; if (S.bgScene !== 'mine') { S.bgScene = 'mine'; save(); } }
+      if (lastBgCount >= 0 && n > lastBgCount && S.bgScene !== 'mine') { S.bgScene = 'mine'; save(); toast('🖼 صارت صورك هي الخلفية'); }
+      lastBgCount = n;
+      syncUserPhotos();
       applyBrand(); pushBackupSoon();
       if (announce) toast('✓ وصلت ملفاتك من الجوال');
       if (current === 'settings') renderSettings();
@@ -1078,6 +1091,7 @@
     if (k === 'city' && v === 'auto') detectCity(true);
     if (k === 'team' || k === 'prices') { info.match = null; info.mAt = 0; renderTicker(); infoTick(); }
     if (k === 'bgScene' && S.theme === 'black') S.theme = 'live';
+    if (k === 'bgScene') syncUserPhotos();
     if (k === 'ui' || k === 'accent' || k === 'cards' || k === 'textSize' || k === 'glass' || k === 'theme' || k === 'bgScene') applyTheme();
     if (k === 'introSound') playIntro(v);
     if (k === 'adhanVoice') previewAdhan();
@@ -1613,7 +1627,7 @@
     { icon: 'info', label: 'موقع SASTV (الشرح والتحديثات)', action: function () { go('about'); } },
     { icon: 'apps', label: 'تثبيت تطبيقات في الصفحة الأولى', get: function () { return (S.pinned || []).length + ' مثبّت'; }, action: function () { go('pinpick'); } },
     { icon: 'quote', label: 'أحاديث مختارة في الصفحة الأولى', on: function () { return S.hadith; }, action: function () { S.hadith = !S.hadith; save(); hadithIdx = -1; showHadith(); renderSettings(); } },
-    { icon: 'globe', label: 'صور الخلفية', get: function () { return SCENE_NAMES[S.bgScene] || SCENE_NAMES.city; }, change: function (d) { S.bgScene = cycle(SCENES, S.bgScene || 'city', d); if (S.theme === 'black') { S.theme = 'live'; applyTheme(); } tick(); } },
+    { icon: 'globe', label: 'صور الخلفية', get: function () { return S.bgScene === 'mine' ? 'صوري الخاصة (' + (media.bg || []).length + ' من 10)' : (SCENE_NAMES[S.bgScene] || SCENE_NAMES.city); }, change: function (d) { S.bgScene = cycle(SCENES, S.bgScene || 'city', d); if (S.theme === 'black') { S.theme = 'live'; applyTheme(); } syncUserPhotos(); if (S.bgScene === 'mine' && !(media.bg || []).length) toast('ما رفعت صور للحين — ارفع حتى ١٠ صور من الجوال (صفحة الرفع)', 7000); tick(); } },
     { icon: 'city', label: 'مدينة الخلفية', get: function () { return { auto: 'تلقائي: ' + (bgCity() === 'jeddah' ? 'جدة' : 'الرياض'), riyadh: 'الرياض', jeddah: 'جدة' }[S.bgCity]; }, change: function (d) { S.bgCity = cycle(['auto', 'riyadh', 'jeddah'], S.bgCity, d); tick(); } },
     { icon: 'image', label: 'صور حقيقية من الإنترنت', on: function () { return S.bgPhotos; }, change: function () { S.bgPhotos = !S.bgPhotos; tick(); } },
     { icon: 'shuffle', label: 'صورة عشوائية ثانية', action: function () { Scene.nextPhoto(); toast('جاري تغيير الصورة…'); } },
