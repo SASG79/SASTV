@@ -7,6 +7,7 @@ import android.content.Intent;
 import android.content.pm.ResolveInfo;
 import android.provider.Settings;
 import android.text.TextUtils;
+import android.view.KeyEvent;
 import android.view.accessibility.AccessibilityEvent;
 
 import java.util.HashSet;
@@ -52,6 +53,21 @@ public class HomeKeeper extends AccessibilityService {
         Intent go = new Intent(this, MainActivity.class);
         go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         try { startActivity(go); } catch (Exception ignored) { }
+    }
+
+    /**
+     * زر Home نفسه: نمسكه قبل النظام ونفتح SASTV مباشرة.
+     * (لو تركنا النظام يفتح واجهته الأصلية، أندرويد يأخّر رجوع أي تطبيق ٥ ثواني بعد زر Home)
+     */
+    @Override protected boolean onKeyEvent(KeyEvent e) {
+        if (e.getKeyCode() != KeyEvent.KEYCODE_HOME || !Prefs.homeKeep(this)) return false;
+        if (e.getAction() == KeyEvent.ACTION_UP && !e.isCanceled()) {
+            lastJump = System.currentTimeMillis();
+            Intent go = new Intent(this, MainActivity.class).putExtra("home", true);
+            go.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            try { startActivity(go); } catch (Exception ignored) { }
+        }
+        return true;
     }
 
     @Override public void onInterrupt() { }

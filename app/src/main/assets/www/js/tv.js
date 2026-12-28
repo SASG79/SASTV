@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '3.8.0';
+  var VERSION = '3.8.1';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -1879,6 +1879,8 @@
   // واجهة يستدعيها تطبيق أندرويد
   window.SAS = {
     back: function () { handleKey('back'); },
+    // زر Home وهو داخل SASTV: يرجع للصفحة الأولى
+    home: function () { if ($('adhan').classList.contains('show')) return; if (current !== 'home') go('home'); },
     onResume: function () { loadApps(); lastInput = Date.now(); checkOverlay(); checkHome(); },
     setBackground: function (b) { inBackground = !!b; },
     onNativeIqama: function () { },

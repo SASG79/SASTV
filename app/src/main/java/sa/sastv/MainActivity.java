@@ -113,6 +113,8 @@ public class MainActivity extends Activity {
     protected void onNewIntent(android.content.Intent intent) {
         super.onNewIntent(intent);
         takeSetup(intent);
+        if (intent != null && (intent.getBooleanExtra("home", false) || intent.hasCategory(android.content.Intent.CATEGORY_HOME)))
+            runJs("window.SAS && SAS.home && SAS.home()");
     }
 
     @SuppressLint("SetJavaScriptEnabled")
