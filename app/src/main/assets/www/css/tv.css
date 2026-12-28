@@ -451,6 +451,7 @@ body.theme-black .game, body.theme-black .tile { box-shadow: none; }
 .welcome { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; text-align: center;
   background: radial-gradient(ellipse at center, rgba(16,28,46,.97), rgba(4,8,16,.995)); opacity: 0; pointer-events: none; transition: opacity .7s; }
 .welcome.show { opacity: 1; pointer-events: auto; }
+.welcome.instant { transition: none; }
 .welcome img { height: 9rem; max-width: 22rem; object-fit: contain; transform: scale(.9); transition: transform 1.2s cubic-bezier(.2,.8,.2,1); filter: drop-shadow(0 10px 30px rgba(232,190,94,.25)); }
 .welcome.show img { transform: scale(1); }
 .welcome h1 { font-size: 4.2rem; color: var(--gold); letter-spacing: .15rem; margin: .4rem 0 0; }

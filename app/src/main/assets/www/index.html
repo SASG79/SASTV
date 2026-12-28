@@ -51,6 +51,20 @@
 
 <div class="eye-veil" id="eyeVeil"></div>
 <div class="welcome" id="welcome"><img id="wLogo" src="logo.svg" alt=""><h1 id="wName">SASTV</h1><p class="w-greet" id="wGreet"></p><p class="w-msg" id="wMsg"></p><small id="wInfo"></small></div>
+<script>
+/* شاشة الترحيب تطلع فوراً مع فتح الصفحة، قبل ما تحمّل باقي الواجهة (مهم في التلفزيونات البطيئة) */
+(function () {
+  try {
+    var s = JSON.parse(localStorage.getItem('sastv') || '{}');
+    if (s.welcome === false) return;
+    var h = new Date().getHours();
+    document.getElementById('wName').textContent = String(s.brand || 'SASTV').trim() || 'SASTV';
+    document.getElementById('wGreet').textContent = h < 12 ? 'صباح الخير ☀️' : h < 18 ? 'مساء الخير 🌤️' : 'مساء الخير 🌙';
+    document.getElementById('wMsg').textContent = String(s.welcomeMsg || '').trim() || 'حيّاكم الله في بيتكم';
+    document.getElementById('welcome').classList.add('show', 'instant');
+  } catch (e) { }
+})();
+</script>
 <div class="phone-msg" id="phoneMsg"></div>
 <canvas class="phone-draw" id="phoneDraw"></canvas>
 

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '3.3.4';
+  var VERSION = '3.3.5';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -2116,7 +2116,7 @@
     $('welcome').classList.add('show'); welcomeOn = true;
     clearTimeout(welcomeT); welcomeT = setTimeout(hideWelcome, 7000);
   }
-  function hideWelcome() { welcomeOn = false; clearTimeout(welcomeT); $('welcome').classList.remove('show'); }
+  function hideWelcome() { welcomeOn = false; clearTimeout(welcomeT); $('welcome').classList.remove('show', 'instant'); }
   $('welcome').addEventListener('click', hideWelcome);
 
   // ================================================================ البداية
@@ -2130,7 +2130,7 @@
   applyBrand();
   showHadith();
   setTimeout(checkClock, 8000); setInterval(checkClock, 3 * 3600000);
-  if (S.welcome) showWelcome();
+  if (S.welcome) showWelcome(); else hideWelcome();
   setTimeout(function () { playIntro(S.introSound || 'cine'); }, 600);
   // الواجهة اشتغلت لين هنا بدون أخطاء: نبلّغ التلفزيون عشان ما يفتح وضع الأمان
   setTimeout(function () { if ($('ptimes').children.length) api('/api/ready', {}).catch(function () { }); }, 4000);
