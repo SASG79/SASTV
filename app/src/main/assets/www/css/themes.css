@@ -429,3 +429,8 @@ html body .app.app-ic .ai b { font-size: 1.5rem; font-weight: 800; color: var(--
 html body .app.app-ic span { width: auto; flex: 1 1 auto; min-width: 0; padding: 0; background: none !important; text-align: right; font-size: .95rem; font-weight: 600; line-height: 1.25;
   white-space: normal; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-shadow: none; }
 html body .app.app-ic .letter { display: none; }
+html body .app.app-ic { background-color: rgba(10, 16, 30, .62) !important; border: 1px solid rgba(255,255,255,.1); }
+html body.ui-apple .app.app-ic { background-color: rgba(40, 42, 52, .55) !important; border-color: rgba(255,255,255,.14); }
+html body.ui-apple .app.app-ic.focus { background-color: rgba(255,255,255,.92) !important; }
+html body.ui-apple .app.app-ic.focus span { color: #111; }
+html body.ui-cinema .app.app-ic { background-color: rgba(24, 24, 28, .78) !important; }
