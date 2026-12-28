@@ -432,7 +432,7 @@ body.has-player .screen:not(#home):not(#sakina):not(#quiz):not(#xo):not(#memory)
 .opts.two .opt { font-size: 2rem; justify-content: center; }
 /* الوضع الأسود (مناسب لشاشات OLED وللسهر) */
 body.theme-black { background: #000 !important; }
-body.theme-black #scene { display: none !important; }
+body.theme-black #scene, body.theme-black .sc-credit { display: none !important; }
 body.theme-black { --glass: rgba(255,255,255,.045); --glass-hi: rgba(255,255,255,.11); --stroke: rgba(255,255,255,.08); --card: rgba(255,255,255,.04); }
 body.theme-black .game, body.theme-black .tile { box-shadow: none; }
 /* رسالة ورسم من الجوال */

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '3.4.0';
+  var VERSION = '3.4.1';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -1022,7 +1022,8 @@
     S[k] = v;
     if (k === 'city' || k === 'method' || k === 'asr') refreshTimes();
     if (k === 'team' || k === 'prices') { info.match = null; info.mAt = 0; renderTicker(); infoTick(); }
-    if (k === 'ui' || k === 'accent' || k === 'cards' || k === 'textSize' || k === 'glass') applyTheme();
+    if (k === 'bgScene' && S.theme === 'black') S.theme = 'live';
+    if (k === 'ui' || k === 'accent' || k === 'cards' || k === 'textSize' || k === 'glass' || k === 'theme' || k === 'bgScene') applyTheme();
     if (k === 'introSound') playIntro(v);
     if (k === 'hadith') { hadithIdx = -1; showHadith(); }
     save(); tick();
@@ -1551,11 +1552,11 @@
     { icon: 'moon', label: 'راحة العين ليلاً', get: function () { return S.eyeCare ? 'تلقائي بعد العشاء' : 'مقفل'; }, change: function () { S.eyeCare = !S.eyeCare; applyEyeCare(new Date()); } },
     { icon: 'sliders', label: 'حجم الخط', get: function () { return S.textSize === 'large' ? 'كبير' : 'عادي'; }, change: function () { S.textSize = S.textSize === 'large' ? 'normal' : 'large'; applyTheme(); } },
     { icon: 'sparkle', label: 'المؤثرات', get: function () { return { auto: 'تلقائي حسب الجهاز', on: 'كاملة', off: 'خفيفة (أسرع)' }[S.glass] || 'تلقائي'; }, change: function (d) { S.glass = cycle(['auto', 'on', 'off'], S.glass, d); applyTheme(); } },
-    { icon: 'moon2', label: 'لون الخلفية', get: function () { return S.theme === 'black' ? 'أسود (لشاشات OLED)' : 'صور حية'; }, change: function () { S.theme = S.theme === 'black' ? 'live' : 'black'; applyTheme(); } },
+    { icon: 'moon2', label: 'لون الخلفية', get: function () { return S.theme === 'black' ? 'أسود بدون صور' : 'صور حية'; }, change: function () { S.theme = S.theme === 'black' ? 'live' : 'black'; applyTheme(); } },
     { icon: 'info', label: 'موقع SASTV (الشرح والتحديثات)', action: function () { go('about'); } },
     { icon: 'apps', label: 'تثبيت تطبيقات في الصفحة الأولى', get: function () { return (S.pinned || []).length + ' مثبّت'; }, action: function () { go('pinpick'); } },
     { icon: 'quote', label: 'أحاديث مختارة في الصفحة الأولى', on: function () { return S.hadith; }, action: function () { S.hadith = !S.hadith; save(); hadithIdx = -1; showHadith(); renderSettings(); } },
-    { icon: 'globe', label: 'صور الخلفية', get: function () { return SCENE_NAMES[S.bgScene] || SCENE_NAMES.city; }, change: function (d) { S.bgScene = cycle(SCENES, S.bgScene || 'city', d); tick(); } },
+    { icon: 'globe', label: 'صور الخلفية', get: function () { return SCENE_NAMES[S.bgScene] || SCENE_NAMES.city; }, change: function (d) { S.bgScene = cycle(SCENES, S.bgScene || 'city', d); if (S.theme === 'black') { S.theme = 'live'; applyTheme(); } tick(); } },
     { icon: 'city', label: 'مدينة الخلفية', get: function () { return { auto: 'تلقائي: ' + (bgCity() === 'jeddah' ? 'جدة' : 'الرياض'), riyadh: 'الرياض', jeddah: 'جدة' }[S.bgCity]; }, change: function (d) { S.bgCity = cycle(['auto', 'riyadh', 'jeddah'], S.bgCity, d); tick(); } },
     { icon: 'image', label: 'صور حقيقية من الإنترنت', on: function () { return S.bgPhotos; }, change: function () { S.bgPhotos = !S.bgPhotos; tick(); } },
     { icon: 'shuffle', label: 'صورة عشوائية ثانية', action: function () { Scene.nextPhoto(); toast('جاري تغيير الصورة…'); } },
