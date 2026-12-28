@@ -338,3 +338,15 @@ body.ui-apple .row-title { margin-top: 2rem; }
 body.ui-apple .next-card { flex-shrink: 0; min-width: 14rem; }
 body.ui-apple .prayer-hero { gap: 1.4rem; }
 body.ui-apple .hadith { margin-top: .4rem; }
+
+/* أبل بالعربي: الترتيب من اليمين — الساعة والتاريخ ثم الطقس، والاسم في الطرف الثاني */
+body.ui-apple #home .topbar { justify-content: flex-start; }
+body.ui-apple .clockbox { order: -2; text-align: right; }
+body.ui-apple .wx-big { order: -1; margin-inline-start: 2rem; margin-inline-end: 0; }
+body.ui-apple .brand { order: 0; margin-inline-start: auto; }
+/* الصلاة القادمة يمين، وأوقات الصلاة جنبها مباشرة */
+body.ui-apple .prayer-hero { justify-content: flex-start; }
+body.ui-apple .next-card { text-align: right; }
+html body.ui-apple .next-card, html body.lite.ui-apple .next-card { background: none !important; box-shadow: none !important; border: 0 !important; }
+/* الحديث يبدأ من اليمين مثل باقي العناصر */
+body.ui-apple #home .hadith { align-self: flex-start; margin-inline-start: 0; margin-inline-end: auto; }
