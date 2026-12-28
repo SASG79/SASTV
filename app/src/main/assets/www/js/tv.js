@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '3.7.0';
+  var VERSION = '3.8.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -10,7 +10,7 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   // ================================================================ الإعدادات
-  var DEF = { adhanVoice: 'madinah', ui: 'cinema', accent: 'auto', cards: 'glass', bgScene: 'city', hadith: true, pinned: [], introSound: 'cine', eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'auto', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
+  var DEF = { homeKeep: true, adhanVoice: 'madinah', ui: 'cinema', accent: 'auto', cards: 'glass', bgScene: 'city', hadith: true, pinned: [], introSound: 'cine', eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'auto', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
               screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, autoUpdate: true, bgAdhan: true, bgSound: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
               reciterServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' };
   var S = (function () { try { var s = JSON.parse(localStorage.getItem('sastv') || '{}'); for (var k in DEF) if (!(k in s)) s[k] = DEF[k]; return s; } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
@@ -334,7 +334,7 @@
       pushBackupSoon();
       pushPrefsSoon();
       pushSchedule();
-      checkOverlay();
+      checkOverlay(); checkHome();
       setInterval(pushSchedule, 6 * 3600000);
     }).catch(function () { $('phoneUrl').textContent = 'غير متاح'; });
   }
@@ -1045,7 +1045,7 @@
   window.pushPrefsSoon = function () {
     if (!net.ok) return;
     clearTimeout(prefsT);
-    prefsT = setTimeout(function () { api('/api/prefs', { kiosk: !!S.kiosk, kioskApps: S.kioskApps || [], autostart: S.autostart !== false, phone: !!S.phone, video: S.video, salawat: +S.salawat || 0, kahf: !!S.kahf, adhanVoice: S.adhanVoice }).catch(function () { }); }, 800);
+    prefsT = setTimeout(function () { api('/api/prefs', { kiosk: !!S.kiosk, kioskApps: S.kioskApps || [], autostart: S.autostart !== false, phone: !!S.phone, video: S.video, salawat: +S.salawat || 0, kahf: !!S.kahf, adhanVoice: S.adhanVoice, homeKeep: S.homeKeep !== false }).catch(function () { }); }, 800);
   };
 
   // ================================================================ لوحة التحكم من الجوال: تغيير الإعدادات
@@ -1611,6 +1611,7 @@
     { icon: 'hourglass', label: 'عدّاد الإقامة', on: function () { return S.iqama; }, change: function () { S.iqama = !S.iqama; } },
     { icon: 'tv', label: 'الأذان وأنا في تطبيق ثاني', on: function () { return S.bgAdhan; }, change: function () { S.bgAdhan = !S.bgAdhan; toast(S.bgAdhan ? 'بيطلع الأذان فوق يوتيوب ونتفليكس وغيرها' : 'الأذان بيطلع داخل SASTV بس'); } },
     { icon: 'speaker', label: 'الصوت في التطبيقات الثانية', get: function () { return S.bgSound ? 'مع صوت' : 'بدون صوت (إشعار بس)'; }, change: function () { S.bgSound = !S.bgSound; } },
+    { icon: 'tv', label: 'SASTV واجهة رئيسية (زر Home)', get: function () { return homeOk === null ? '—' : !homeOk ? 'غير مفعّل، اضغط للتفعيل' : S.homeKeep !== false ? 'مفعّل ✓' : 'موقّف'; }, action: homeAction },
     { icon: 'bell', label: 'الشريط فوق التطبيقات (صلاحية)', get: function () { return overlayOk === null ? '—' : overlayOk ? 'مسموح ✓' : 'غير مسموح، اضغط للسماح'; }, action: overlayAction },
     { icon: 'play', label: 'تجربة الأذان فوق تطبيق ثاني', action: function () { if (!S.bgAdhan) { toast('شغّل «الأذان وأنا في تطبيق ثاني» أول'); return; } testBackgroundAdhan(); } },
     { icon: 'play', label: 'تجربة صوت الأذان', action: function () { if ($('adhanAudio').paused) { playAdhanSound(false); toast('تشغيل تجربة الأذان، واضغط مرة ثانية للإيقاف'); } else { $('adhanAudio').pause(); } } },
@@ -1680,7 +1681,7 @@
     { id: 'brand', icon: 'star', name: 'الصفحة الأولى والترحيب', items: ['اسم الواجهة والشعار', 'أحاديث مختارة في الصفحة الأولى', 'تثبيت تطبيقات في الصفحة الأولى', 'شاشة الترحيب عند التشغيل', 'نغمة الدخول', 'فتح الواجهة تلقائياً عند تشغيل التلفزيون', 'معاينة شاشة الترحيب'] },
     { id: 'phone', icon: 'phone', name: 'الجوال والتحكم', items: ['التحكم من الجوال (الريموت والرسائل والرفع)', 'التحكم من الجوال', 'رمز ربط الجوال', 'الجوالات المرتبطة (اضغط لفك الربط)'] },
     { id: 'lock', icon: 'lock', name: 'القفل والأمان', items: ['وضع القفل', 'التطبيقات المسموحة وهو مقفل', 'رمز القفل', 'القفل الكامل'] },
-    { id: 'general', icon: 'sliders', name: 'عام', items: ['فريقك المفضل', 'أسعار الدولار والذهب', 'نظام الساعة', 'السكينة التلقائية بعد', 'موقع SASTV (الشرح والتحديثات)', 'نسخة احتياطية للإعدادات', 'تحديث التطبيق', 'تثبيت التحديثات تلقائياً', 'إعدادات التلفزيون', 'الإصدار'] }
+    { id: 'general', icon: 'sliders', name: 'عام', items: ['SASTV واجهة رئيسية (زر Home)', 'فريقك المفضل', 'أسعار الدولار والذهب', 'نظام الساعة', 'السكينة التلقائية بعد', 'موقع SASTV (الشرح والتحديثات)', 'نسخة احتياطية للإعدادات', 'تحديث التطبيق', 'تثبيت التحديثات تلقائياً', 'إعدادات التلفزيون', 'الإصدار'] }
   ];
   var setCat = 'prayer';
   function setIndex(label) { for (var i = 0; i < SETTINGS.length; i++) if (SETTINGS[i].label === label) return i; return -1; }
@@ -1731,7 +1732,7 @@
     setFocus(enter && first ? first : $('setList').querySelector('[data-cat="' + id + '"]'));
   }
   hooks.settings = {
-    enter: function () { checkOverlay(); renderSettings(); loadKiosk(); var t = $('setList').querySelector('[data-cat="' + setCat + '"]'); if (t) setFocus(t); },
+    enter: function () { checkOverlay(); checkHome(); renderSettings(); loadKiosk(); var t = $('setList').querySelector('[data-cat="' + setCat + '"]'); if (t) setFocus(t); },
     back: function () {
       // من داخل القسم: الرجوع يرجّعك لقائمة الأقسام، ومن القائمة يطلع من الإعدادات
       if (focused && focused.dataset && focused.dataset.i != null) { setFocus($('setList').querySelector('[data-cat="' + setCat + '"]')); return true; }
@@ -1780,6 +1781,20 @@
   function checkOverlay() {
     if (!net.ok) return;
     api('/api/overlay').then(function (r) { var ch = overlayOk !== r.granted; overlayOk = r.granted; if (ch && current === 'settings') renderSettings(); }).catch(function () { });
+  }
+  // SASTV واجهة رئيسية: خدمة صغيرة في «إمكانية الوصول» ترجّع SASTV بعد زر Home
+  var homeOk = null;
+  function checkHome() {
+    if (!net.ok) return;
+    api('/api/home').then(function (r) { var ch = homeOk !== r.enabled; homeOk = r.enabled; if (ch && current === 'settings') renderSettings(); }).catch(function () { });
+  }
+  function homeAction() {
+    if (!net.ok) { toast('هذي الميزة تشتغل داخل التلفزيون'); return; }
+    if (homeOk) { S.homeKeep = !S.homeKeep; save(); pushPrefsSoon(); renderSettings(); toast(S.homeKeep ? '🏠 SASTV هو الواجهة الرئيسية' : 'زر Home يرجع لواجهة التلفزيون الأصلية'); return; }
+    S.homeKeep = true; save(); pushPrefsSoon();
+    api('/api/home/request').then(function () {
+      toast('من القائمة اختر «SASTV واجهة رئيسية» وفعّلها، ثم ارجع', 12000);
+    }).catch(function () { });
   }
   function overlayAction() {
     if (!net.ok) { toast('هذي الميزة تشتغل داخل التلفزيون'); return; }
@@ -1864,7 +1879,7 @@
   // واجهة يستدعيها تطبيق أندرويد
   window.SAS = {
     back: function () { handleKey('back'); },
-    onResume: function () { loadApps(); lastInput = Date.now(); checkOverlay(); },
+    onResume: function () { loadApps(); lastInput = Date.now(); checkOverlay(); checkHome(); },
     setBackground: function (b) { inBackground = !!b; },
     onNativeIqama: function () { },
     checkSetup: function () { checkSetup(); },

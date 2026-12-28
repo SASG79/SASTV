@@ -376,6 +376,23 @@ public class LocalServer {
                     AdhanScheduler.save(ctx, body);
                     json(out, "{\"ok\":true}");
                     return;
+                case "/api/home": {
+                    if (!local) { forbidden(out); return; }
+                    json(out, "{\"enabled\":" + HomeKeeper.enabled(ctx) + "}");
+                    return;
+                }
+                case "/api/home/request": {
+                    if (!local) { forbidden(out); return; }
+                    boolean opened = false;
+                    try {
+                        Intent ai = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                        ai.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                        ctx.startActivity(ai);
+                        opened = true;
+                    } catch (Exception ignored) { }
+                    json(out, "{\"opened\":" + opened + "}");
+                    return;
+                }
                 case "/api/overlay":
                     if (!local) { forbidden(out); return; }
                     json(out, "{\"granted\":" + AdhanService.canOverlay(ctx) + "}");

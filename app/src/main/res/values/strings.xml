@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">SASTV</string>
+    <string name="home_keeper_name">SASTV واجهة رئيسية</string>
+    <string name="home_keeper_desc">يخلي SASTV هو الواجهة الرئيسية: لما تضغط زر Home ترجع لـ SASTV بدل واجهة التلفزيون الأصلية. ما يقرأ أي محتوى من الشاشة.</string>
 </resources>

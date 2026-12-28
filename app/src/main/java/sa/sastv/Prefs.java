@@ -45,6 +45,9 @@ final class Prefs {
         return v.matches("madinah|classic|azeez|chime") ? v : "madinah";
     }
 
+    /** SASTV واجهة رئيسية (يرجع بعد زر Home) */
+    static boolean homeKeep(Context c) { return get(c).optBoolean("homeKeep", true); }
+
     static boolean kahf(Context c) { return get(c).optBoolean("kahf", true); }
 
     /** وضع القفل مفعّل؟ */
