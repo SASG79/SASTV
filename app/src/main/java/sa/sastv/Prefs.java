@@ -39,6 +39,12 @@ final class Prefs {
     /** كل كم دقيقة يطلع «صلّ على النبي ﷺ»، و٠ = مقفل */
     static int salawatMinutes(Context c) { return Math.max(0, get(c).optInt("salawat", 45)); }
 
+    /** المؤذن المختار: madinah / classic / azeez / chime */
+    static String adhanVoice(Context c) {
+        String v = get(c).optString("adhanVoice", "madinah");
+        return v.matches("madinah|classic|azeez|chime") ? v : "madinah";
+    }
+
     static boolean kahf(Context c) { return get(c).optBoolean("kahf", true); }
 
     /** وضع القفل مفعّل؟ */

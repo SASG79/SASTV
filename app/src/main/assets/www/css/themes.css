@@ -410,3 +410,6 @@ html body:not([data-accent="auto"]) .lp-apps i.on { box-shadow: 0 0 0 .18rem var
 html body.ui-apple .set-panel .set:not(.focus) { background: rgba(28, 30, 38, .85) !important; border: 1px solid rgba(255,255,255,.08) !important; color: #fff; }
 html body.ui-apple .set-panel .set:not(.focus) .v { background: rgba(255,255,255,.1); color: #fff; }
 html body:not([data-accent="auto"]) .set-panel .set.focus .si { background: var(--gold) !important; color: var(--on-acc) !important; }
+
+/* حقوق تسجيل الأذان أسفل شاشة الأذان */
+#adhan .adhan-credit { position: absolute; bottom: 1.2rem; left: 0; right: 0; text-align: center; font-size: .8rem; color: rgba(255,255,255,.45); }

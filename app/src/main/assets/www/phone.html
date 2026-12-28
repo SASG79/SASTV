@@ -428,6 +428,7 @@ function sasMain() {
     { k: 'method', l: 'طريقة الحساب', opts: function (L) { return L.methods; } },
     { k: 'asr', l: 'حساب العصر', opts: function () { return [{ id: 1, name: 'الجمهور' }, { id: 2, name: 'الحنفي' }]; } },
     { k: 'adhan', l: 'صوت الأذان في الواجهة' },
+    { k: 'adhanVoice', l: 'المؤذن', opts: function () { return [['madinah', 'المسجد النبوي'], ['classic', 'أذان كلاسيكي'], ['azeez', 'عاقب عزيز'], ['chime', 'جرس فقط']].map(function (a) { return { id: a[0], name: a[1] }; }); } },
     { k: 'bgAdhan', l: 'الأذان فوق التطبيقات' },
     { k: 'bgSound', l: 'صوت الأذان فوق التطبيقات' },
     { k: 'video', l: 'الأذان وفيه فيديو شغّال', opts: function () { return [{ id: 'full', name: 'أذان كامل' }, { id: 'banner', name: 'تنبيه بدون صوت' }]; } },

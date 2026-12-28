@@ -83,7 +83,7 @@ public class AdhanService extends Service {
         if (iqama) {
             showBanner(title, sub, true);
             ui.removeCallbacks(autoStop);
-            if (AdhanScheduler.soundOn(this)) { playFile("iqama", null); ui.postDelayed(autoStop, 3 * 60 * 1000); }
+            if (AdhanScheduler.soundOn(this)) { playFile("iqama", new String[]{"www/audio/iqama.mp3", "www/audio/chime.mp3"}); ui.postDelayed(autoStop, 3 * 60 * 1000); }
             else ui.postDelayed(autoStop, 30000);
             return START_NOT_STICKY;
         }
@@ -188,9 +188,10 @@ public class AdhanService extends Service {
     // ------------------------------------------------------------ الصوت
 
     private void playAdhan(boolean fajr) {
-        playFile(fajr ? "adhan_fajr" : "adhan", fajr
-                ? new String[]{"www/audio/adhan_fajr.mp3", "www/audio/adhan.mp3", "www/audio/chime.mp3"}
-                : new String[]{"www/audio/adhan.mp3", "www/audio/chime.mp3"});
+        String v = Prefs.adhanVoice(this);
+        playFile(fajr ? "adhan_fajr" : "adhan", "chime".equals(v)
+                ? new String[]{"www/audio/chime.mp3"}
+                : new String[]{"www/audio/adhan_" + v + ".mp3", "www/audio/chime.mp3"});
     }
 
     /** يشغّل صوت المستخدم المرفوع أولاً (للفجر: أذان الفجر ثم الأذان العادي)، وإلا ملفات التطبيق */
