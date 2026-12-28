@@ -413,3 +413,9 @@ html body:not([data-accent="auto"]) .set-panel .set.focus .si { background: var(
 
 /* حقوق تسجيل الأذان أسفل شاشة الأذان */
 #adhan .adhan-credit { position: absolute; bottom: 1.2rem; left: 0; right: 0; text-align: center; font-size: .8rem; color: rgba(255,255,255,.45); }
+
+/* السينمائية: شريط المعلومات (مباريات فريقك والأسعار) أعلى اليسار تحت التاريخ، بدون رابط الجوال */
+html body.ui-cinema .hint { display: flex; position: absolute; top: 6.2rem; left: 2.6rem; right: auto; margin: 0; z-index: 4; pointer-events: none; }
+html body.ui-cinema .hint > span:first-child { display: none; }
+html body.ui-cinema .hint .ticker { flex-direction: column; align-items: flex-end; gap: .45rem; font-size: .9rem; }
+html body.ui-cinema .hint .ticker span { background: rgba(0,0,0,.45); border-color: rgba(255,255,255,.12); text-shadow: none; }

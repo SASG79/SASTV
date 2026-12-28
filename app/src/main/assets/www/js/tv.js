@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '3.8.1';
+  var VERSION = '3.9.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -948,8 +948,9 @@
     'Al Diriyah': 'الدرعية', 'Al Wehda': 'الوحدة', 'Al Raed': 'الرائد', 'Abha': 'أبها', 'Al Faisaly': 'الفيصلي', 'Al Akhdoud': 'الأخدود'
   };
   var FAV_TEAMS = ['', 'Al Hilal', 'Al Nassr', 'Al Ittihad', 'Al Ahli', 'Al Shabab', 'Al Ettifaq', 'Al Taawoun', 'Al Fateh', 'Al Qadsiah', 'Al Khaleej',
-    'Al Fayha', 'Al Riyadh', 'Al Kholood', 'Al Okhdood', 'Damac', 'Al Hazem', 'Al Najma', 'Neom SC'];
+    'Al Fayha', 'Al Riyadh', 'Al Kholood', 'Al Hazem', 'Neom SC', 'Al Faisaly', 'Al Diriyah', 'Abha'];
   function teamAr(n) { return TEAMS[n] || n; }
+  if (S.team && FAV_TEAMS.indexOf(S.team) < 0) S.team = '';
   var info = { usd: null, eur: null, gold: null, match: null, at: 0, mAt: 0 };
   try { var ic = JSON.parse(localStorage.getItem('sastv_info') || 'null'); if (ic) info = ic; } catch (e) { }
   function saveInfo() { try { localStorage.setItem('sastv_info', JSON.stringify(info)); } catch (e) { } }
@@ -964,37 +965,65 @@
       return au.then(function (g) { var oz = +(g.data && g.data.amount); if (oz > 0) info.gold = oz * sar / 31.1035; }).catch(function () { });
     }).then(function () { saveInfo(); renderTicker(); }).catch(function () { });
   }
+  // مباريات فريقك من ESPN: آخر نتيجة + المباراة القادمة + النتيجة المباشرة وقت المباراة
+  var ESPN = 'https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/';
+  function espnTeams() {
+    try { var c = JSON.parse(localStorage.getItem('sastv_espn_teams') || 'null'); if (c && Date.now() - c.at < 7 * 864e5) return Promise.resolve(c.list); } catch (e) { }
+    return fetch(ESPN + 'teams').then(function (r) { return r.json(); }).then(function (j) {
+      var list = ((((j.sports || [])[0] || {}).leagues || [])[0] || {}).teams || [];
+      list = list.map(function (t) { return { id: t.team.id, name: t.team.displayName, short: t.team.shortDisplayName }; });
+      try { localStorage.setItem('sastv_espn_teams', JSON.stringify({ at: Date.now(), list: list })); } catch (e) { }
+      return list;
+    });
+  }
+  function scoreOf(x) { var v = x && x.score; return v && typeof v === 'object' ? v.displayValue : v; }
+  function toMatch(ev) {
+    var c = ev.competitions && ev.competitions[0]; if (!c) return null;
+    var st = (c.status || ev.status || {}).type || {};
+    return { id: ev.id, at: new Date(ev.date).getTime(), state: st.state, detail: st.shortDetail || '',
+      teams: (c.competitors || []).map(function (x) { return { name: x.team && x.team.displayName, home: x.homeAway === 'home', score: scoreOf(x) }; }) };
+  }
   function loadMatches() {
-    if (!S.team) { info.match = null; renderTicker(); return; }
-    var now = new Date(), to = new Date(now.getTime() + 21 * 864e5), from = new Date(now.getTime() - 864e5);
-    fetch('https://site.api.espn.com/apis/site/v2/sports/soccer/ksa.1/scoreboard?limit=200&dates=' + ymd(from) + '-' + ymd(to))
-      .then(function (r) { return r.json(); }).then(function (j) {
-        var best = null;
-        (j.events || []).forEach(function (ev) {
-          var c = ev.competitions && ev.competitions[0]; if (!c) return;
-          var tms = (c.competitors || []).map(function (x) { return { name: x.team && x.team.displayName, home: x.homeAway === 'home', score: x.score }; });
-          if (!tms.some(function (t) { return t.name === S.team; })) return;
-          var st = (c.status || ev.status || {}).type || {};
-          var m = { at: new Date(ev.date).getTime(), state: st.state, detail: st.shortDetail || '', teams: tms };
-          if (m.state === 'post' && Date.now() - m.at > 5 * 3600000) return; // نعرض النتيجة لساعات بعد المباراة فقط
-          if (!best || (m.state === 'in') || (best.state !== 'in' && m.at < best.at)) best = m;
-        });
-        info.match = best; info.team = S.team; info.mAt = Date.now(); saveInfo(); renderTicker();
-      }).catch(function () { });
+    if (!S.team) { info.last = info.next = null; renderTicker(); return; }
+    var team = S.team;
+    espnTeams().then(function (list) {
+      var t = list.filter(function (x) { return x.name === team || x.short === team; })[0];
+      if (!t) { info.team = team; info.noData = true; info.last = info.next = null; saveInfo(); renderTicker(); return; }
+      var get = function (u) { return fetch(u).then(function (r) { return r.json(); }).then(function (j) { return (j.events || []).map(toMatch).filter(Boolean); }).catch(function () { return []; }); };
+      return Promise.all([get(ESPN + 'teams/' + t.id + '/schedule'), get(ESPN + 'teams/' + t.id + '/schedule?fixture=true')]).then(function (r) {
+        var now = Date.now(), all = r[0].concat(r[1]);
+        var past = all.filter(function (m) { return m.state === 'post'; }).sort(function (a, b) { return b.at - a.at; });
+        var next = all.filter(function (m) { return m.state !== 'post' && m.at > now - 3 * 3600000; }).sort(function (a, b) { return a.at - b.at; })[0] || null;
+        info.team = team; info.noData = false; info.last = past[0] || null; info.next = next; info.mAt = now;
+        // وقت المباراة: نجيب النتيجة المباشرة من جدول اليوم
+        if (next && next.at - now < 15 * 60000) {
+          var d = new Date(next.at);
+          return get(ESPN + 'scoreboard?dates=' + ymd(d)).then(function (today) {
+            var m = today.filter(function (x) { return x.id === next.id; })[0];
+            if (m) { if (m.state === 'post') { info.last = m; info.next = null; } else info.next = m; }
+          });
+        }
+      }).then(function () { saveInfo(); renderTicker(); });
+    }).catch(function () { });
   }
   function matchText(m) {
     var h = m.teams.filter(function (t) { return t.home; })[0] || m.teams[0], a = m.teams.filter(function (t) { return !t.home; })[0] || m.teams[1];
     if (!h || !a) return '';
     var vs = teamAr(h.name) + (m.state === 'pre' ? ' × ' : ' ' + (h.score || 0) + ' - ' + (a.score || 0) + ' ') + teamAr(a.name);
-    if (m.state === 'in') return '🔴 مباشر: ' + vs;
-    if (m.state === 'post') return 'انتهت: ' + vs;
+    if (m.state === 'in') return '🔴 مباشر: ' + vs + (m.detail ? ' (' + m.detail + ')' : '');
+    if (m.state === 'post') return 'آخر نتيجة: ' + vs;
     var d = new Date(m.at), today = new Date(), days = Math.round((new Date(d.getFullYear(), d.getMonth(), d.getDate()) - new Date(today.getFullYear(), today.getMonth(), today.getDate())) / 864e5);
     var day = days === 0 ? 'اليوم' : days === 1 ? 'بكرة' : ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'][d.getDay()] + ' ' + d.getDate() + '/' + (d.getMonth() + 1);
-    var f = fmt(d); return vs + ' • ' + day + ' ' + f.t + (f.suf ? ' ' + f.suf : '');
+    var f = fmt(d); return 'القادمة: ' + vs + ' • ' + day + ' ' + f.t + (f.suf ? ' ' + f.suf : '');
   }
   function renderTicker() {
     var parts = [];
-    if (S.team && info.match && info.team === S.team) parts.push('<span>⚽ ' + esc(matchText(info.match)) + '</span>');
+    if (S.team && info.team === S.team) {
+      if (info.noData) parts.push('<span>⚽ ' + esc(teamAr(S.team)) + ': ما فيه جدول مباريات متاح له حالياً</span>');
+      if (info.next) parts.push('<span>⚽ ' + esc(matchText(info.next)) + '</span>');
+      // آخر نتيجة تظهر لين ٣٠ يوم (بعدها غالباً توقف الدوري)
+      if (info.last && Date.now() - info.last.at < 30 * 864e5 && !(info.next && info.next.state === 'in')) parts.push('<span>⚽ ' + esc(matchText(info.last)) + '</span>');
+    }
     if (S.prices && info.usd) {
       parts.push('<span>💵 الدولار ' + info.usd.toFixed(2) + (info.eur ? ' • اليورو ' + info.eur.toFixed(2) : '') + ' ر.س</span>');
       if (info.gold) parts.push('<span>🥇 ذهب ٢٤: ' + Math.round(info.gold) + ' • ٢١: ' + Math.round(info.gold * 21 / 24) + ' ر.س/جم</span>');
@@ -1005,7 +1034,7 @@
   function infoTick() {
     var now = Date.now();
     if (S.prices && now - (info.at || 0) > 3 * 3600000 && now - infoT > 600000) { infoT = now; loadPrices(); }
-    var live = info.match && (info.match.state === 'in' || (info.match.state === 'pre' && info.match.at - now < 15 * 60000));
+    var nx = info.next, live = nx && (nx.state === 'in' || (nx.at - now < 15 * 60000 && now - nx.at < 3 * 3600000));
     if (S.team && (info.team !== S.team || now - (info.mAt || 0) > (live ? 60000 : 3 * 3600000))) { info.mAt = now; info.team = S.team; loadMatches(); }
   }
   setInterval(infoTick, 30000); setTimeout(function () { renderTicker(); infoTick(); }, 3000);
@@ -1089,7 +1118,7 @@
     S[k] = v;
     if (k === 'city' || k === 'method' || k === 'asr') refreshTimes();
     if (k === 'city' && v === 'auto') detectCity(true);
-    if (k === 'team' || k === 'prices') { info.match = null; info.mAt = 0; renderTicker(); infoTick(); }
+    if (k === 'team' || k === 'prices') { info.last = info.next = null; info.mAt = 0; renderTicker(); infoTick(); }
     if (k === 'bgScene' && S.theme === 'black') S.theme = 'live';
     if (k === 'bgScene') syncUserPhotos();
     if (k === 'ui' || k === 'accent' || k === 'cards' || k === 'textSize' || k === 'glass' || k === 'theme' || k === 'bgScene') applyTheme();
@@ -1658,7 +1687,7 @@
     { icon: 'tv', label: 'الأذان وفيه فيديو شغّال', get: function () { return S.video === 'banner' ? 'تنبيه بدون صوت' : 'أذان كامل'; }, change: function () { S.video = S.video === 'banner' ? 'full' : 'banner'; } },
     { icon: 'phone', label: 'التحكم من الجوال (الريموت والرسائل والرفع)', on: function () { return S.phone; }, change: function () { S.phone = !S.phone; toast(S.phone ? 'صفحة الجوال مفتوحة' : '🔒 صفحة الجوال مقفلة لكل الجوالات'); } },
 
-    { group: 'شريط المعلومات', icon: 'star', label: 'فريقك المفضل', get: function () { return S.team ? teamAr(S.team) : 'بدون'; }, change: function (d) { S.team = cycle(FAV_TEAMS, S.team, d); info.match = null; info.mAt = 0; renderTicker(); infoTick(); } },
+    { group: 'شريط المعلومات', icon: 'star', label: 'فريقك المفضل', get: function () { return S.team ? teamAr(S.team) : 'بدون'; }, change: function (d) { S.team = cycle(FAV_TEAMS, S.team, d); info.last = info.next = null; info.mAt = 0; renderTicker(); infoTick(); } },
     { icon: 'coin', label: 'أسعار الدولار والذهب', on: function () { return S.prices; }, change: function () { S.prices = !S.prices; renderTicker(); infoTick(); } },
 
     { group: 'عام', icon: 'save', label: 'نسخة احتياطية للإعدادات', get: function () { return 'من الجوال ← تبويب «نسخة»'; }, action: function () { go('upload'); toast('افتح صفحة الجوال ← تبويب «نسخة» لحفظ إعداداتك أو استرجاعها', 8000); } },
