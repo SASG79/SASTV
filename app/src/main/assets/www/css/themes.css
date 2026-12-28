@@ -321,8 +321,11 @@ html body.ui-apple .am-btn.focus, html body.ui-apple .am-btn.focus * { color: #1
    بدون تضبيب ولا فلاتر على الخلفية الكاملة ولا مزج ألوان، لأنها تعيد رسم الشاشة كلها مع كل حركة */
 body.lite *, body.lite *::before, body.lite *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
 body.lite #scene, body.lite .sc-photo, body.lite.eye-night #scene, html body.lite[data-accent] #scene { filter: none !important; }
-body.lite .eye-veil { mix-blend-mode: normal; background: rgba(0, 0, 0, .35); transition: none; }
-body.lite.ui-dark .eye-veil, html body.lite[data-accent="oled"] .eye-veil { opacity: 1; background: rgba(0, 0, 0, .55); }
+/* تخفيت الليل في الوضع الخفيف: طبقة غامقة فوق الخلفية بس، والنصوص والبطاقات تبقى واضحة */
+body.lite .eye-veil { display: none; }
+body.lite #scene::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: rgba(0, 0, 0, 0); }
+body.lite.eye-night #scene::after { background: rgba(0, 0, 0, .3); }
+html body.lite[data-accent="oled"] #scene::after { background: rgba(0, 0, 0, .55); }
 body.lite .screen.active, body.lite .hadith.in { animation: none; }
 body.lite *, body.lite *::before, body.lite *::after { transition-duration: 0s !important; transition-delay: 0s !important; }
 body.lite .hadith, body.lite .am-card, body.lite .hx-card, body.lite .set-panel, body.lite .set-nav { background-color: rgba(12, 18, 30, .9); }
