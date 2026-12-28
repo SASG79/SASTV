@@ -35,6 +35,17 @@ final class Proxy {
     private Proxy() { }
 
     /** أول طلب لازم https. التحويل بعده ممكن يكون http (خوادم الإذاعة تحوّل لبث http) لنفس المواقع المسموحة بس */
+    private static volatile String ua;
+    private static String browserUa(Context ctx) {
+        String v = ua;
+        if (v == null) {
+            try { v = android.webkit.WebSettings.getDefaultUserAgent(ctx); } catch (Throwable t) { v = null; }
+            if (v == null || v.isEmpty()) v = System.getProperty("http.agent", "Mozilla/5.0 (Linux; Android)");
+            ua = v;
+        }
+        return v;
+    }
+
     static boolean allowed(URL u, boolean redirected) {
         if (u == null) return false;
         String pr = u.getProtocol();
@@ -94,7 +105,8 @@ final class Proxy {
                 c.setInstanceFollowRedirects(false);
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(30000);
-                c.setRequestProperty("User-Agent", "SASTV (Android TV; https://sastv.i-qr.in)");
+                // ويكيميديا تطلب اسم واضح للتطبيق، وباقي المواقع (مثل ESPN) ترفض الأسماء الغريبة فنرسل اسم المتصفح العادي
+                c.setRequestProperty("User-Agent", u.getHost().endsWith("wikimedia.org") ? "SASTV (Android TV; https://sastv.i-qr.in)" : browserUa(ctx));
                 if (range != null) c.setRequestProperty("Range", range);
                 int code = c.getResponseCode();
                 if (code >= 300 && code < 400 && hops++ < 4) {
