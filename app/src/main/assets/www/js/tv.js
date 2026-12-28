@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '3.5.0';
+  var VERSION = '3.6.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -10,7 +10,7 @@
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
   // ================================================================ الإعدادات
-  var DEF = { adhanVoice: 'madinah', ui: 'cinema', accent: 'auto', cards: 'glass', bgScene: 'city', hadith: true, pinned: [], introSound: 'cine', eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'riyadh', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
+  var DEF = { adhanVoice: 'madinah', ui: 'cinema', accent: 'auto', cards: 'glass', bgScene: 'city', hadith: true, pinned: [], introSound: 'cine', eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'auto', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
               screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, autoUpdate: true, bgAdhan: true, bgSound: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
               reciterServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' };
   var S = (function () { try { var s = JSON.parse(localStorage.getItem('sastv') || '{}'); for (var k in DEF) if (!(k in s)) s[k] = DEF[k]; return s; } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
@@ -70,6 +70,7 @@
   var usage = (function () { try { return JSON.parse(localStorage.getItem('sastv_usage') || '{}'); } catch (e) { return {}; } })();
   function city() {
     if (S.city === 'custom' && S.customCity && isFinite(S.customCity.lat)) return S.customCity;
+    if (S.city === 'auto') return S.autoCity && isFinite(S.autoCity.lat) ? S.autoCity : D.cities[0];
     return D.cities.filter(function (c) { return c.id === S.city; })[0] || D.cities[0];
   }
   // فرق التوقيت لأي مدينة في العالم من اسم منطقتها الزمنية (يحسب التوقيت الصيفي أيضاً)
@@ -90,6 +91,7 @@
   function bgCity() {
     if (S.bgCity !== 'auto') return S.bgCity;
     if (S.city === 'custom' && S.customCity) return S.customCity.lng < 42 ? 'jeddah' : 'riyadh';
+    if (S.city === 'auto') return city().lng < 42 ? 'jeddah' : 'riyadh';
     return WEST.indexOf(S.city) >= 0 ? 'jeddah' : 'riyadh';
   }
   function setCustomCity(c) {
@@ -101,6 +103,40 @@
     toast('📍 المدينة: ' + S.customCity.name + (S.customCity.country ? '، ' + S.customCity.country : ''));
     return true;
   }
+  // المدينة تلقائياً: موقع تقريبي من عنوان الشبكة عن طريق موقع SASTV نفسه (ما يُحفظ ولا يُرسل لأي جهة ثانية)
+  var GEO = 'https://sastv.i-qr.in/geo', geoBusy = false;
+  function km(a, b) { var r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos((a.lat + b.lat) * r / 2), y = (b.lat - a.lat) * r; return Math.sqrt(x * x + y * y) * 6371; }
+  function detectCity(manual) {
+    if (S.city !== 'auto' || geoBusy) return;
+    geoBusy = true;
+    var done = function () { geoBusy = false; };
+    fetch(window.px ? px(GEO) : GEO, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (g) {
+      var lat = +g.lat, lng = +g.lng;
+      if (!isFinite(lat) || !isFinite(lng) || (!lat && !lng)) throw 0;
+      var here = { lat: lat, lng: lng }, best = null, bd = 1e9;
+      D.cities.forEach(function (c) { var d = km(here, c); if (d < bd) { bd = d; best = c; } });
+      // مدينة من القائمة قريبة (أقل من ٥٠ كم) نستخدم اسمها العربي وإحداثياتها
+      if (best && bd < 50) return { name: best.name, country: '', lat: best.lat, lng: best.lng, tz: best.tz, tzName: g.tz || '' };
+      var base = { name: g.city || 'موقعي', country: g.country || '', lat: lat, lng: lng, tz: 3, tzName: g.tz || '' };
+      if (!g.city) return base;
+      // اسم المدينة بالعربي من نفس خدمة البحث عن المدن
+      return fetch('https://geocoding-api.open-meteo.com/v1/search?count=5&language=ar&format=json&name=' + encodeURIComponent(g.city)).then(function (r) { return r.json(); }).then(function (j) {
+        var m = (j.results || []).filter(function (x) { return km(here, { lat: x.latitude, lng: x.longitude }) < 60; })[0];
+        if (m) { base.name = m.name; base.country = m.country || base.country; }
+        return base;
+      }).catch(function () { return base; });
+    }).then(function (c) {
+      done();
+      var old = S.autoCity;
+      c.id = 'auto'; c.name = String(c.name).slice(0, 40); c.country = String(c.country || '').slice(0, 40);
+      if (old && old.name === c.name && km(old, c) < 3) { if (manual) toast('📍 موقعك: ' + c.name); return; }
+      S.autoCity = c; save(); refreshTimes();
+      if (current === 'settings') renderSettings();
+      toast('📍 المدينة تلقائياً: ' + c.name);
+    }).catch(function () { done(); if (manual) toast('تعذر تحديد الموقع، اختر مدينتك يدوياً', 6000); });
+  }
+  setTimeout(detectCity, 4000);
+  setInterval(detectCity, 6 * 3600000);
   function method() { return D.methods.filter(function (m) { return m.id === S.method; })[0] || D.methods[0]; }
 
   // ================================================================ التنقل والتركيز
@@ -1003,7 +1039,7 @@
   var BOOL = 'bool';
   function remoteOptions() {
     return {
-      city: (S.customCity ? ['custom'] : []).concat(D.cities.map(function (c) { return c.id; })),
+      city: ['auto'].concat(S.customCity ? ['custom'] : []).concat(D.cities.map(function (c) { return c.id; })),
       method: D.methods.map(function (m) { return m.id; }), asr: [1, 2],
       adhan: BOOL, remind: BOOL, iqama: BOOL, h24: BOOL, bgAdhan: BOOL, bgSound: BOOL, kahf: BOOL, prices: BOOL, bgAnim: BOOL, bgPhotos: BOOL, autoUpdate: BOOL,
       video: ['full', 'banner'], salawat: [0, 30, 45, 60, 90], theme: ['live', 'black'], bgCity: ['auto', 'riyadh', 'jeddah'],
@@ -1039,6 +1075,7 @@
     if (S[k] === v) return;
     S[k] = v;
     if (k === 'city' || k === 'method' || k === 'asr') refreshTimes();
+    if (k === 'city' && v === 'auto') detectCity(true);
     if (k === 'team' || k === 'prices') { info.match = null; info.mAt = 0; renderTicker(); infoTick(); }
     if (k === 'bgScene' && S.theme === 'black') S.theme = 'live';
     if (k === 'ui' || k === 'accent' || k === 'cards' || k === 'textSize' || k === 'glass' || k === 'theme' || k === 'bgScene') applyTheme();
@@ -1051,7 +1088,7 @@
   }
   function remoteLabels() {
     return {
-      cities: (S.customCity ? [{ id: 'custom', name: S.customCity.name + ' (بحث)' }] : []).concat(D.cities.map(function (c) { return { id: c.id, name: c.name }; })),
+      cities: [{ id: 'auto', name: 'تلقائي حسب الموقع' + (S.autoCity ? ' (' + S.autoCity.name + ')' : '') }].concat(S.customCity ? [{ id: 'custom', name: S.customCity.name + ' (بحث)' }] : []).concat(D.cities.map(function (c) { return { id: c.id, name: c.name }; })),
       methods: D.methods.map(function (m) { return { id: m.id, name: m.name }; }),
       teams: FAV_TEAMS.map(function (t) { return { id: t, name: t ? teamAr(t) : 'بدون' }; }),
       logo: media && media.logo ? media.logo.url : '',
@@ -1550,7 +1587,7 @@
   function cycle(list, cur, dir) { var i = list.indexOf(cur); return list[(i + dir + list.length) % list.length]; }
   var pv = { w: '', p: '' };
   var SETTINGS = [
-    { group: 'الصلاة والأذان', icon: 'pin', label: 'المدينة', get: function () { return city().name; }, change: function (d) { var ids = D.cities.map(function (c) { return c.id; }); if (S.customCity) ids.unshift('custom'); S.city = cycle(ids, S.city, d); refreshTimes(); } },
+    { group: 'الصلاة والأذان', icon: 'pin', label: 'المدينة', get: function () { return S.city === 'auto' ? 'تلقائي: ' + city().name : city().name; }, change: function (d) { var ids = D.cities.map(function (c) { return c.id; }); if (S.customCity) ids.unshift('custom'); ids.unshift('auto'); S.city = cycle(ids, S.city, d); refreshTimes(); if (S.city === 'auto') detectCity(true); } },
     { icon: 'compass', label: 'البحث عن أي مدينة في العالم', action: function () { go('citysearch'); } },
     { icon: 'sliders', label: 'طريقة الحساب', get: function () { return method().name; }, change: function (d) { S.method = cycle(D.methods.map(function (m) { return m.id; }), S.method, d); refreshTimes(); } },
     { icon: 'sunhalf', label: 'مذهب العصر', get: function () { return S.asr === 2 ? 'الحنفي' : 'الجمهور'; }, change: function () { S.asr = S.asr === 2 ? 1 : 2; refreshTimes(); } },

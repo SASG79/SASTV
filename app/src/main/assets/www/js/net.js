@@ -9,7 +9,7 @@
   } catch (e) { }
   // المواقع اللي شهاداتها من Let's Encrypt تمر عبر وسيط التطبيق (/px)، لأن التلفزيونات القديمة
   // (أندرويد ٦ و٧) ما تعرف جذورها، فتفشل صور الخلفية والطقس والإذاعة.
-  var PX = /^https:\/\/([a-z0-9-]+\.)*(wikimedia\.org|open-meteo\.com|radiojar\.com|espn\.com|er-api\.com)(\/|$)/i;
+  var PX = /^https:\/\/([a-z0-9-]+\.)*(wikimedia\.org|open-meteo\.com|radiojar\.com|espn\.com|er-api\.com|sastv\.i-qr\.in)(\/|$)/i;
   var useProxy = location.hostname === '127.0.0.1';
   window.px = function (u) { return useProxy && typeof u === 'string' && PX.test(u) ? '/px?u=' + encodeURIComponent(u) : u; };
   var f = window.fetch;

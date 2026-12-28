@@ -32,6 +32,12 @@ export default {
     try { path = decodeURIComponent(url.pathname); } catch (e) { return new Response('Bad request', { status: 400, headers: secure(new Headers({ 'content-type': TYPES.txt })) }); }
     if (path.includes('..') || path.includes('\\') || path.includes('\0') || path.length > 200) return new Response('Bad request', { status: 400, headers: secure(new Headers({ 'content-type': TYPES.txt })) });
     const low = path.toLowerCase();
+    // موقع تقريبي من عنوان الشبكة (من Cloudflare نفسه، بدون أي خدمة خارجية ولا حفظ) — يستخدمه التطبيق لاختيار المدينة تلقائياً
+    if (low === '/geo') {
+      const cf = request.cf || {};
+      const body = JSON.stringify({ lat: +cf.latitude || null, lng: +cf.longitude || null, city: cf.city || '', region: cf.region || '', country: cf.country || '', tz: cf.timezone || '' });
+      return new Response(request.method === 'HEAD' ? null : body, { headers: secure(new Headers({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' })) });
+    }
     if (low === '/download' || low === '/download/' || low === '/download/sastv.apk' || low === '/sastv.apk') return Response.redirect(APK, 302);
     if (low === '/en' || low === '/ar') return Response.redirect('https://' + CANONICAL + (low === '/en' ? '/en/' : '/') + url.search, 301);
     if (path.endsWith('/index.html')) return Response.redirect('https://' + CANONICAL + path.slice(0, -10) + url.search, 301);

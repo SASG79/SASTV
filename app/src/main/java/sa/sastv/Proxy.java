@@ -29,7 +29,7 @@ import javax.net.ssl.X509TrustManager;
  */
 final class Proxy {
     private static final Charset UTF8 = Charset.forName("UTF-8");
-    private static final String[] HOSTS = { "wikimedia.org", "open-meteo.com", "radiojar.com", "espn.com", "er-api.com" };
+    private static final String[] HOSTS = { "wikimedia.org", "open-meteo.com", "radiojar.com", "espn.com", "er-api.com", "sastv.i-qr.in" };
     private static SSLSocketFactory factory;
 
     private Proxy() { }
