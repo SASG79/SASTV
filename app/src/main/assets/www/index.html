@@ -4,11 +4,40 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SASTV</title>
+<style>
+/* أقل شي لازم عشان شاشة الترحيب ترسم فوراً، قبل ملفات التصميم الكبيرة */
+@font-face { font-family: 'Plex Ar'; font-weight: 400; font-display: swap; src: url(fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2) format('woff2'); }
+@font-face { font-family: 'Plex Ar'; font-weight: 700; font-display: swap; src: url(fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2) format('woff2'); }
+html { font-size: min(calc(100vw / 96), calc(100vh / 54)); background: #0b1220; }
+body { margin: 0; background: #0b1220; color: #ece8df; font-family: 'Plex Ar', system-ui, sans-serif; overflow: hidden; }
+#welcome { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .6rem; text-align: center; background: radial-gradient(ellipse at center, rgba(16,28,46,.97), rgba(4,8,16,.995)); opacity: 0; }
+#welcome.show { opacity: 1; }
+#welcome img { height: 9rem; max-width: 22rem; object-fit: contain; }
+#welcome h1 { font-size: 4.2rem; color: #e8be5e; letter-spacing: .15rem; margin: .4rem 0 0; }
+#welcome .w-greet { font-size: 1.8rem; margin: 0; }
+#welcome .w-msg { font-size: 2.4rem; font-weight: 700; max-width: 70vw; margin: .4rem 0 .6rem; line-height: 1.5; }
+#welcome small { font-size: 1.15rem; color: #9aa5bb; }
+</style>
+</head>
+<body>
+<div class="welcome" id="welcome"><img id="wLogo" src="logo.svg" alt=""><h1 id="wName">SASTV</h1><p class="w-greet" id="wGreet"></p><p class="w-msg" id="wMsg"></p><small id="wInfo"></small></div>
+<script>
+/* شاشة الترحيب تطلع فوراً مع فتح الصفحة، قبل ما تحمّل باقي الواجهة (مهم في التلفزيونات البطيئة) */
+(function () {
+  try {
+    var s = JSON.parse(localStorage.getItem('sastv') || '{}');
+    if (s.welcome === false) return;
+    var h = new Date().getHours();
+    document.getElementById('wName').textContent = String(s.brand || 'SASTV').trim() || 'SASTV';
+    document.getElementById('wGreet').textContent = h < 12 ? 'صباح الخير ☀️' : h < 18 ? 'مساء الخير 🌤️' : 'مساء الخير 🌙';
+    document.getElementById('wMsg').textContent = String(s.welcomeMsg || '').trim() || 'حيّاكم الله في بيتكم';
+    document.getElementById('welcome').classList.add('show', 'instant');
+  } catch (e) { }
+})();
+</script>
 <link rel="stylesheet" href="css/tv.css">
 <link rel="stylesheet" href="css/comfort.css">
 <link rel="stylesheet" href="css/themes.css">
-</head>
-<body>
 
 <!-- الرئيسية -->
 <section class="screen active" id="home">
@@ -50,21 +79,7 @@
 </section>
 
 <div class="eye-veil" id="eyeVeil"></div>
-<div class="welcome" id="welcome"><img id="wLogo" src="logo.svg" alt=""><h1 id="wName">SASTV</h1><p class="w-greet" id="wGreet"></p><p class="w-msg" id="wMsg"></p><small id="wInfo"></small></div>
-<script>
-/* شاشة الترحيب تطلع فوراً مع فتح الصفحة، قبل ما تحمّل باقي الواجهة (مهم في التلفزيونات البطيئة) */
-(function () {
-  try {
-    var s = JSON.parse(localStorage.getItem('sastv') || '{}');
-    if (s.welcome === false) return;
-    var h = new Date().getHours();
-    document.getElementById('wName').textContent = String(s.brand || 'SASTV').trim() || 'SASTV';
-    document.getElementById('wGreet').textContent = h < 12 ? 'صباح الخير ☀️' : h < 18 ? 'مساء الخير 🌤️' : 'مساء الخير 🌙';
-    document.getElementById('wMsg').textContent = String(s.welcomeMsg || '').trim() || 'حيّاكم الله في بيتكم';
-    document.getElementById('welcome').classList.add('show', 'instant');
-  } catch (e) { }
-})();
-</script>
+
 <div class="phone-msg" id="phoneMsg"></div>
 <canvas class="phone-draw" id="phoneDraw"></canvas>
 
