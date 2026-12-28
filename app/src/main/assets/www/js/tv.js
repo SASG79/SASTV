@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '4.0.2';
+  var VERSION = '4.0.3';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -916,12 +916,15 @@
     var on = playingRadio === MAIN_RADIO && !audio.paused;
     b.textContent = on ? '■ إيقاف الإذاعة' : '▶ إذاعة القرآن الكريم';
     b.classList.toggle('on', on);
+    var r = $('brandRadio'); if (r) { r.textContent = on ? '■ إيقاف الإذاعة' : '▶ إذاعة القرآن'; r.classList.toggle('on', on); }
   }
   $('heroPlay')._act = function () {
     if (playingRadio === MAIN_RADIO && !audio.paused) { $('plStop')._act(); }
     else playRadio(MAIN_RADIO, true);
     setTimeout(updateHeroPlay, 300);
   };
+  // زر الإذاعة جنب الشعار (شكل أبل)
+  $('brandRadio')._act = function () { $('heroPlay')._act(); };
   audio.addEventListener('play', function () { updateHeroPlay(); });
   audio.addEventListener('pause', function () { updateHeroPlay(); });
   function setQuranTab(t) {
@@ -1728,10 +1731,6 @@
     var labels = cat.items.slice();
     if (cat.id === 'general') SETTINGS.forEach(function (s) { if (!placed[s.label]) labels.push(s.label); });
     panel.appendChild(el('div', 'set-title', '<span>' + cat.name + '</span><small>◀ ▶ تغيير القيمة • OK تشغيل • رجوع للأقسام</small>'));
-    // معاينة حية: تشوف أثر اللون والزوايا والخط فوراً بدون ما تطلع من الإعدادات
-    if (cat.id === 'look') panel.appendChild(el('div', 'look-prev', '<div class="lp-top"><b>' + esc(brandName()) + '</b><span>' + esc(UI_NAMES[S.ui] || '') + '</span></div>' +
-      '<div class="lp-main"><div class="lp-next"><em>الصلاة القادمة</em><strong>العصر</strong><span>01:24:10</span></div><div class="lp-btns"><i class="lp-btn on">▶ إذاعة القرآن</i><i class="lp-btn">الأذكار</i></div></div>' +
-      '<div class="lp-apps"><i></i><i class="on"></i><i></i><i></i></div>'));
     labels.forEach(function (l) {
       var i = setIndex(l); if (i < 0) return;
       var s = SETTINGS[i], val;

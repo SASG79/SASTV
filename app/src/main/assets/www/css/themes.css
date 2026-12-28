@@ -434,3 +434,9 @@ html body.ui-apple .app.app-ic { background-color: rgba(40, 42, 52, .55) !import
 html body.ui-apple .app.app-ic.focus { background-color: rgba(255,255,255,.92) !important; }
 html body.ui-apple .app.app-ic.focus span { color: #111; }
 html body.ui-cinema .app.app-ic { background-color: rgba(24, 24, 28, .78) !important; }
+
+/* زر الإذاعة جنب الشعار: يظهر في شكل أبل فقط */
+.brand-radio { display: none; }
+html body.ui-apple .brand .brand-radio { display: inline-flex; align-items: center; height: 2.4rem; padding: 0 1.1rem; font-size: 1rem; font-weight: 600; border-radius: 999px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.2); color: #fff; margin-inline-start: .4rem; text-shadow: none; }
+html body.ui-apple .brand .brand-radio.on { background: var(--gold); border-color: var(--gold); color: var(--on-acc, #111); }
+html body.ui-apple .brand .brand-radio.focus { background: #fff; color: #111; transform: scale(1.06); }
