@@ -182,7 +182,7 @@
   // طلب واحد كل ثانية تقريباً: ويكيميديا ترفض الطلبات الكثيرة بنفس الوقت
   function commons(params) {
     var run = commonsQueue.then(function () {
-      var q = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1920&iiextmetadatafilter=LicenseShortName|Artist&' + params;
+      var q = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=' + (document.body.classList.contains('lite') ? 1280 : 1920) + '&iiextmetadatafilter=LicenseShortName|Artist&' + params;
       return fetch(q).then(function (r) { return r.json(); });
     });
     commonsQueue = run.then(function () { return new Promise(function (ok) { setTimeout(ok, 1100); }); }, function () { return new Promise(function (ok) { setTimeout(ok, 1100); }); });
@@ -220,7 +220,7 @@
   function searchCommons(q) {
     var url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=50' +
       '&gsrsearch=' + encodeURIComponent(q + ' filetype:bitmap') +
-      '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=1920&iiextmetadatafilter=LicenseShortName|Artist';
+      '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=' + (document.body.classList.contains('lite') ? 1280 : 1920) + '&iiextmetadatafilter=LicenseShortName|Artist';
     return fetch(url).then(function (r) { return r.json(); }).then(function (j) {
       var out = [], pages = (j.query && j.query.pages) || {};
       Object.keys(pages).forEach(function (id) {

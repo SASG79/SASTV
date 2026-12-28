@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '3.2.3';
+  var VERSION = '3.2.4';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -545,7 +545,7 @@
       $('cityChip').innerHTML = icon('pin') + esc(city().name);
       renderPrayers(now);
     }
-    if (window.Scene) Scene.update({ now: now, times: times, bgCity: bgCity(), weatherCity: city(), animate: S.bgAnim, photos: S.bgPhotos, scene: S.bgScene });
+    if (window.Scene) Scene.update({ now: now, times: times, bgCity: bgCity(), weatherCity: city(), animate: S.bgAnim && !document.body.classList.contains('lite'), photos: S.bgPhotos, scene: S.bgScene });
     var c = fmt(now, false);
     $('clock').innerHTML = c.t + (c.suf ? '<small>' + c.suf + '</small>' : '');
     $('skClock').textContent = c.t;

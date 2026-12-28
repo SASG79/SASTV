@@ -316,3 +316,13 @@ html body.ui-apple .am-btn.focus, html body.ui-apple .am-btn.focus * { color: #1
 /* الحديث في الصفحة الأولى سطر واحد دائماً، والنص الكامل في شاشة الشرح */
 .hadith { flex-wrap: nowrap !important; }
 .hadith .hq { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* ===== الأجهزة الضعيفة (أندرويد 7 وأقدم، أو ٤ أنوية وأقل) =====
+   بدون تضبيب ولا فلاتر على الخلفية الكاملة ولا مزج ألوان، لأنها تعيد رسم الشاشة كلها مع كل حركة */
+body.lite *, body.lite *::before, body.lite *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; }
+body.lite #scene, body.lite .sc-photo, body.lite.eye-night #scene, html body.lite[data-accent] #scene { filter: none !important; }
+body.lite .eye-veil { mix-blend-mode: normal; background: rgba(0, 0, 0, .35); transition: none; }
+body.lite.ui-dark .eye-veil, html body.lite[data-accent="oled"] .eye-veil { opacity: 1; background: rgba(0, 0, 0, .55); }
+body.lite .screen.active, body.lite .hadith.in { animation: none; }
+body.lite *, body.lite *::before, body.lite *::after { transition-duration: 0s !important; transition-delay: 0s !important; }
+body.lite .hadith, body.lite .am-card, body.lite .hx-card, body.lite .set-panel, body.lite .set-nav { background-color: rgba(12, 18, 30, .9); }
