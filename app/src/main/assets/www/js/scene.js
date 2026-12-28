@@ -246,13 +246,14 @@
   }
   function showPhoto(src, cr) {
     var im = new Image();
+    src = window.px ? px(src) : src; // نفس الرابط للتحميل والعرض (عبر الوسيط في التلفزيونات القديمة)
     im.onload = function () {
       photo.style.backgroundImage = 'url("' + src + '")';
       root.classList.add('has-photo');
       credit.textContent = cr || '';
     };
     im.onerror = function () { if (!cr) return; photoTimer = Date.now() - PHOTO_EVERY + 60000; if (!root.classList.contains('has-photo')) useDrawing(); }; // نجرب صورة ثانية بعد دقيقة
-    im.src = window.px ? px(src) : src;
+    im.src = src;
   }
   function useDrawing() { photo.style.backgroundImage = ''; root.classList.remove('has-photo'); credit.textContent = ''; }
 
