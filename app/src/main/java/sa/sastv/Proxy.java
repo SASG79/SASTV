@@ -34,9 +34,12 @@ final class Proxy {
 
     private Proxy() { }
 
-    static boolean allowed(URL u) {
-        if (u == null || !"https".equals(u.getProtocol())) return false;
-        if (u.getPort() != -1 && u.getPort() != 443) return false;
+    /** أول طلب لازم https. التحويل بعده ممكن يكون http (خوادم الإذاعة تحوّل لبث http) لنفس المواقع المسموحة بس */
+    static boolean allowed(URL u, boolean redirected) {
+        if (u == null) return false;
+        String pr = u.getProtocol();
+        if (!"https".equals(pr) && !(redirected && "http".equals(pr))) return false;
+        if (u.getPort() != -1 && u.getPort() != 443 && u.getPort() != 80) return false;
         String h = u.getHost().toLowerCase(Locale.ROOT);
         for (String a : HOSTS) if (h.equals(a) || h.endsWith("." + a)) return true;
         return false;
@@ -85,9 +88,9 @@ final class Proxy {
             URL u = new URL(target);
             int hops = 0;
             while (true) {
-                if (!allowed(u)) { fail(out, 403); return; }
+                if (!allowed(u, hops > 0)) { fail(out, 403); return; }
                 c = (HttpURLConnection) u.openConnection();
-                ((HttpsURLConnection) c).setSSLSocketFactory(factory(ctx));
+                if (c instanceof HttpsURLConnection) ((HttpsURLConnection) c).setSSLSocketFactory(factory(ctx));
                 c.setInstanceFollowRedirects(false);
                 c.setConnectTimeout(10000);
                 c.setReadTimeout(30000);
