@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '4.0.0';
+  var VERSION = '4.0.1';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -61,9 +61,7 @@
     ['classic', 'apple', 'dark', 'cinema'].forEach(function (u) { document.body.classList.toggle('ui-' + u, (S.ui || 'cinema') === u); });
     // في الشكل السينمائي الحديث تحت أوقات الصلاة، وفي غيره تحت التطبيقات
     var hd = document.getElementById('hadith'), pt = document.getElementById('ptimes'), fa = document.getElementById('favApps');
-    // ترتيب اللوحة: الحديث بطاقة مستقلة في الصفحة الأولى للشكلين
-    document.body.classList.add('board');
-    if (hd && fa && hd.parentNode !== fa.parentNode) fa.parentNode.insertBefore(hd, fa.nextSibling);
+    if (hd && pt && fa) { var cine = (S.ui || 'cinema') === 'cinema'; if (cine && hd.previousElementSibling !== pt) pt.parentNode.insertBefore(hd, pt.nextSibling); else if (!cine && hd.previousElementSibling !== fa) fa.parentNode.insertBefore(hd, fa.nextSibling); }
     document.body.setAttribute('data-accent', ACCENTS.indexOf(S.accent) >= 0 ? S.accent : 'auto');
     document.body.setAttribute('data-cards', CARDS.indexOf(S.cards) >= 0 ? S.cards : 'glass');
     document.documentElement.classList.toggle('text-large', S.textSize === 'large');
@@ -762,17 +760,13 @@
     });
   }
   function appTile(a) {
-    var t = el('div', 'app f');
-    if (a.demo) {
-      t.innerHTML = '<div class="letter">' + esc(a.label.charAt(0)) + '</div><span>' + esc(a.label) + '</span>';
-    } else {
-      var img = new Image();
-      img.onload = function () {
-        if (img.naturalWidth / img.naturalHeight > 1.4) { t.style.backgroundImage = 'url("' + img.src + '")'; t.querySelector('span').style.display = 'none'; }
-        else { t.classList.add('icon-only'); t.style.backgroundImage = 'url("' + img.src + '")'; }
-      };
-      img.src = '/api/icon?pkg=' + encodeURIComponent(a.pkg);
-      t.innerHTML = '<span>' + esc(a.label) + '</span>';
+    // بطاقة التطبيق: أيقونته المربعة جنب اسمه (نفس الشكل لكل التطبيقات)
+    var t = el('div', 'app f app-ic');
+    t.innerHTML = '<i class="ai"><b>' + esc(a.label.charAt(0)) + '</b></i><span>' + esc(a.label) + '</span>';
+    if (!a.demo) {
+      var img = new Image(), ai = t.querySelector('.ai');
+      img.onload = function () { ai.style.backgroundImage = 'url("' + img.src + '")'; ai.classList.add('ok'); };
+      img.src = '/api/icon?kind=icon&pkg=' + encodeURIComponent(a.pkg);
     }
     if ((S.pinned || []).indexOf(a.pkg) >= 0) { t.classList.add('pinned'); t.appendChild(el('i', 'pin', '📌')); }
     t._act = function () { launchApp(a); };

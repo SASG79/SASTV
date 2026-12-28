@@ -352,7 +352,7 @@ public class LocalServer {
                     json(out, appsJson());
                     return;
                 case "/api/icon": {
-                    byte[] png = icon(q.get("pkg"));
+                    byte[] png = icon(q.get("pkg"), "icon".equals(q.get("kind")));
                     if (png == null) { send(out, 404, "text/plain", "no icon".getBytes(UTF8)); return; }
                     send(out, 200, "image/png", png);
                     return;
@@ -531,14 +531,16 @@ public class LocalServer {
         return sb.append(']').toString();
     }
 
-    private byte[] icon(String pkg) {
+    /** أيقونة التطبيق: بانر التلفزيون العريض، أو الأيقونة المربعة نفسها لما نطلب kind=icon */
+    private byte[] icon(String pkg, boolean square) {
         if (pkg == null) return null;
-        byte[] cached = iconCache.get(pkg);
+        String key = square ? pkg + "#i" : pkg;
+        byte[] cached = iconCache.get(key);
         if (cached != null) return cached;
         try {
             PackageManager pm = ctx.getPackageManager();
             Drawable d = null;
-            try { d = pm.getApplicationBanner(pkg); } catch (Exception ignored) { }
+            if (!square) { try { d = pm.getApplicationBanner(pkg); } catch (Exception ignored) { } }
             if (d == null) d = pm.getApplicationIcon(pkg);
             Bitmap bmp;
             if (d instanceof BitmapDrawable && ((BitmapDrawable) d).getBitmap() != null) {
@@ -554,7 +556,7 @@ public class LocalServer {
             ByteArrayOutputStream bos = new ByteArrayOutputStream();
             bmp.compress(Bitmap.CompressFormat.PNG, 100, bos);
             byte[] png = bos.toByteArray();
-            iconCache.put(pkg, png);
+            iconCache.put(key, png);
             return png;
         } catch (Exception e) {
             return null;
