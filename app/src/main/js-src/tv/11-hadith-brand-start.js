@@ -172,10 +172,25 @@
   // ================================================================ الاسم والشعار وشاشة الترحيب
   function brandName() { return (S.brand || 'SASTV').trim() || 'SASTV'; }
   window.applyBrand = function () {
-    var logo = media && media.logo ? media.logo.url : 'logo.svg';
+    var mine = !!(media && media.logo), logo = mine ? media.logo.url : 'logo.svg';
+    // نتذكر إن عندك شعار خاص، عشان المرة الجاية ما يطلع شعار SASTV قبله
     var b = document.querySelector('#home .brand');
-    if (b) { b.querySelector('b').textContent = brandName(); b.querySelector('img').src = logo; }
-    $('wLogo').src = logo;
+    if (b) b.querySelector('b').textContent = brandName();
+    document.title = brandName();
+    // قبل ما نعرف الملفات المرفوعة: لو عندك شعار خاص ننتظره بدل ما نطلع شعار SASTV
+    if (!mediaLoaded) { if (document.documentElement.classList.contains('mylogo')) return; }
+    else {
+      try { if (mine) localStorage.setItem('sastv_mylogo', '1'); else localStorage.removeItem('sastv_mylogo'); } catch (e) { }
+      if (!mine) document.documentElement.classList.remove('mylogo');
+    }
+    function show(img) {
+      if (!img) return;
+      img.onload = function () { img.classList.add('ready'); };
+      img.onerror = function () { img.onerror = null; img.src = 'logo.svg'; img.classList.add('ready'); };
+      if (img.getAttribute('src') !== logo) img.src = logo; else img.classList.add('ready');
+    }
+    if (b) show(b.querySelector('img'));
+    show($('wLogo'));
     document.title = brandName();
   };
   var welcomeOn = false, welcomeT = null;
@@ -202,6 +217,8 @@
   loadApps(); initNet();
   setFocus($('tiles').children[0]);
   applyBrand();
+  // لو ما قدرنا نعرف الشعار خلال ٨ ثوانٍ (مشكلة اتصال) نطلع اللي عندنا بدل مكان فاضي
+  setTimeout(function () { if (!mediaLoaded) { document.documentElement.classList.remove('mylogo'); applyBrand(); } }, 8000);
   showHadith();
   setTimeout(checkClock, 8000); setInterval(checkClock, 3 * 3600000);
   if (S.welcome) showWelcome(); else hideWelcome();

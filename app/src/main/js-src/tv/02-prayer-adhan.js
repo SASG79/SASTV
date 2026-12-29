@@ -233,7 +233,7 @@
     else { $('iqama').textContent = 'حان وقت الإقامة'; iqamaAt = null; playIqamaSound(); clearTimeout(adhanCloseT); adhanCloseT = setTimeout(closeAdhan, 3 * 60000); }
   }
   // ملفات المستخدم المرفوعة من الجوال
-  var media = { bg: [] };
+  var media = { bg: [] }, mediaLoaded = false;
   // صورك تُستخدم بس إذا اخترت «صوري الخاصة»
   function syncUserPhotos() {
     if (window.Scene && Scene.setUserPhotos) Scene.setUserPhotos(S.bgScene === 'mine' ? (media.bg || []).map(function (b) { return b.url; }) : []);
@@ -242,7 +242,7 @@
   function loadMedia(announce) {
     if (!net.ok) return;
     api('/api/media/list').then(function (m) {
-      media = m || { bg: [] };
+      media = m || { bg: [] }; mediaLoaded = true;
       var n = (media.bg || []).length;
       // قبل 3.7 كانت الصور المرفوعة تصير الخلفية تلقائياً، فنحافظ على هذا للي عنده صور
       if (lastBgCount < 0 && n && !S.bgMineSet) { S.bgMineSet = true; if (S.bgScene !== 'mine') { S.bgScene = 'mine'; save(); } }

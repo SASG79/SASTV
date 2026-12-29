@@ -25,6 +25,8 @@ body { margin: 0; background: #0b1220; color: #ece8df; font-family: 'Plex Ar', s
 /* شاشة الترحيب تطلع فوراً مع فتح الصفحة، قبل ما تحمّل باقي الواجهة (مهم في التلفزيونات البطيئة) */
 (function () {
   try {
+    // عندك شعار خاص: نخفي شعار SASTV لين يجهز شعارك، عشان ما يطلع شعار ويتبدّل
+    if (localStorage.getItem('sastv_mylogo') === '1') document.documentElement.className += ' mylogo';
     var s = JSON.parse(localStorage.getItem('sastv') || '{}');
     if (s.welcome === false) return;
     var h = new Date().getHours();

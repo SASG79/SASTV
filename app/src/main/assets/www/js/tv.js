@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '4.9.2';
+  var VERSION = '4.9.3';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -682,7 +682,7 @@
     else { $('iqama').textContent = 'حان وقت الإقامة'; iqamaAt = null; playIqamaSound(); clearTimeout(adhanCloseT); adhanCloseT = setTimeout(closeAdhan, 3 * 60000); }
   }
   // ملفات المستخدم المرفوعة من الجوال
-  var media = { bg: [] };
+  var media = { bg: [] }, mediaLoaded = false;
   // صورك تُستخدم بس إذا اخترت «صوري الخاصة»
   function syncUserPhotos() {
     if (window.Scene && Scene.setUserPhotos) Scene.setUserPhotos(S.bgScene === 'mine' ? (media.bg || []).map(function (b) { return b.url; }) : []);
@@ -691,7 +691,7 @@
   function loadMedia(announce) {
     if (!net.ok) return;
     api('/api/media/list').then(function (m) {
-      media = m || { bg: [] };
+      media = m || { bg: [] }; mediaLoaded = true;
       var n = (media.bg || []).length;
       // قبل 3.7 كانت الصور المرفوعة تصير الخلفية تلقائياً، فنحافظ على هذا للي عنده صور
       if (lastBgCount < 0 && n && !S.bgMineSet) { S.bgMineSet = true; if (S.bgScene !== 'mine') { S.bgScene = 'mine'; save(); } }
@@ -2647,10 +2647,25 @@
   // ================================================================ الاسم والشعار وشاشة الترحيب
   function brandName() { return (S.brand || 'SASTV').trim() || 'SASTV'; }
   window.applyBrand = function () {
-    var logo = media && media.logo ? media.logo.url : 'logo.svg';
+    var mine = !!(media && media.logo), logo = mine ? media.logo.url : 'logo.svg';
+    // نتذكر إن عندك شعار خاص، عشان المرة الجاية ما يطلع شعار SASTV قبله
     var b = document.querySelector('#home .brand');
-    if (b) { b.querySelector('b').textContent = brandName(); b.querySelector('img').src = logo; }
-    $('wLogo').src = logo;
+    if (b) b.querySelector('b').textContent = brandName();
+    document.title = brandName();
+    // قبل ما نعرف الملفات المرفوعة: لو عندك شعار خاص ننتظره بدل ما نطلع شعار SASTV
+    if (!mediaLoaded) { if (document.documentElement.classList.contains('mylogo')) return; }
+    else {
+      try { if (mine) localStorage.setItem('sastv_mylogo', '1'); else localStorage.removeItem('sastv_mylogo'); } catch (e) { }
+      if (!mine) document.documentElement.classList.remove('mylogo');
+    }
+    function show(img) {
+      if (!img) return;
+      img.onload = function () { img.classList.add('ready'); };
+      img.onerror = function () { img.onerror = null; img.src = 'logo.svg'; img.classList.add('ready'); };
+      if (img.getAttribute('src') !== logo) img.src = logo; else img.classList.add('ready');
+    }
+    if (b) show(b.querySelector('img'));
+    show($('wLogo'));
     document.title = brandName();
   };
   var welcomeOn = false, welcomeT = null;
@@ -2677,6 +2692,8 @@
   loadApps(); initNet();
   setFocus($('tiles').children[0]);
   applyBrand();
+  // لو ما قدرنا نعرف الشعار خلال ٨ ثوانٍ (مشكلة اتصال) نطلع اللي عندنا بدل مكان فاضي
+  setTimeout(function () { if (!mediaLoaded) { document.documentElement.classList.remove('mylogo'); applyBrand(); } }, 8000);
   showHadith();
   setTimeout(checkClock, 8000); setInterval(checkClock, 3 * 3600000);
   if (S.welcome) showWelcome(); else hideWelcome();
