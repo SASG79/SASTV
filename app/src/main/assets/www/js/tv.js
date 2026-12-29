@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '4.10.1';
+  var VERSION = '4.10.2';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -1119,7 +1119,7 @@
   window.pushPrefsSoon = function () {
     if (!net.ok) return;
     clearTimeout(prefsT);
-    prefsT = setTimeout(function () { api('/api/prefs', { kiosk: !!S.kiosk, kioskApps: S.kioskApps || [], autostart: S.autostart !== false, phone: !!S.phone, video: S.video, salawat: +S.salawat || 0, kahf: !!S.kahf, adhanVoice: S.adhanVoice, adhanVol: +S.adhanVol || 0, adhanLen: S.adhanLen === 'short' ? 'short' : 'full', homeKeep: S.homeKeep !== false }).catch(function () { }); }, 800);
+    prefsT = setTimeout(function () { api('/api/prefs', { kiosk: !!S.kiosk, kioskApps: S.kioskApps || [], autostart: S.autostart !== false, phone: !!S.phone, video: S.video, salawat: +S.salawat || 0, kahf: !!S.kahf, adhanVoice: S.adhanVoice, adhanVol: +S.adhanVol || 0, adhanLen: S.adhanLen === 'short' ? 'short' : 'full', homeKeep: S.homeKeep !== false, beta: !!S.beta }).catch(function () { }); }, 800);
   };
 
   // ================================================================ لوحة التحكم من الجوال: تغيير الإعدادات
@@ -1197,7 +1197,7 @@
     backupT = setTimeout(function () { api('/api/backup', { app: 'SASTV', version: VERSION, at: Date.now(), settings: publicSettings(), usage: usage, labels: remoteLabels() }).catch(function () { }); }, 1200);
   };
   // مفاتيح ما تنقبل من نسخة احتياطية: الرمز والقفل يتغيرون من التلفزيون نفسه بس
-  var NO_RESTORE = { pin: 1, kiosk: 1, kioskApps: 1, customCity: 1 };
+  var NO_RESTORE = { pin: 1, kiosk: 1, kioskApps: 1, customCity: 1, beta: 1 };
   function restoreSettings(b, fromPhone) {
     var src = b.settings || b, n = 0, opts = remoteOptions();
     if (b.app && b.app !== 'SASTV') { toast('الملف مو نسخة SASTV'); return; }
@@ -1756,6 +1756,7 @@
     { icon: 'mosque', label: 'أذكار بعد الصلاة تلقائياً', on: function () { return S.afterAdhkar !== false; }, change: function () { S.afterAdhkar = S.afterAdhkar === false; toast(S.afterAdhkar ? 'بعد الإقامة بـ١٠ دقائق تطلع أذكار بعد الصلاة (لو SASTV على الشاشة)' : 'انطفت أذكار بعد الصلاة التلقائية'); } },
     { icon: 'bell', label: 'تنبيه مباريات فريقك', on: function () { return S.matchAlert !== false; }, change: function () { S.matchAlert = S.matchAlert === false; } },
     { icon: 'star', label: 'البطولات في المباريات', get: function () { var n = MT_LEAGUES.length - (S.mtHide || []).length; return n + ' من ' + MT_LEAGUES.length; }, action: function () { go('mtpick'); } },
+    { icon: 'download', label: 'تحديثات تجريبية', on: function () { return !!S.beta; }, change: function () { S.beta = !S.beta; pushPrefsSoon(); toast(S.beta ? '🧪 بياخذ النسخ التجريبية قبل ما تنشر للكل (لتلفزيونك أنت)' : 'رجع للنسخ المنشورة للكل بس'); setTimeout(function () { api('/api/update/check', {}).catch(function () { }); }, 1500); } },
     { icon: 'info', label: 'الإصدار', get: function () { return 'SASTV ' + VERSION; }, info: true }
   ];
   // الإعدادات مقسّمة لأقسام: قائمة على اليمين، والقسم المختار بس يطلع (أسهل بالريموت)
@@ -1769,7 +1770,7 @@
     { id: 'phone', icon: 'phone', name: 'الجوال والتحكم', items: ['التحكم من الجوال (الريموت والرسائل والرفع)', 'رابط لوحة الجوال', 'رمز ربط الجوال', 'إظهار رمز الربط في الصفحة الأولى', 'الجوالات المرتبطة (اضغط لفك الربط)'] },
     { id: 'lock', icon: 'lock', name: 'القفل والأمان', items: ['وضع القفل', 'التطبيقات المسموحة وهو مقفل', 'رمز القفل', 'القفل الكامل'] },
     { id: 'general', icon: 'tv', name: 'التلفزيون', items: ['SASTV واجهة رئيسية (زر Home)', 'فتح الواجهة تلقائياً عند تشغيل التلفزيون', 'السكينة التلقائية بعد', 'إعدادات التلفزيون'] },
-    { id: 'support', icon: 'sliders', name: 'الجهاز والدعم', items: ['فحص الجهاز', 'تحديث التطبيق', 'تثبيت التحديثات تلقائياً', 'نسخة احتياطية للإعدادات', 'موقع SASTV (الشرح والتحديثات)', 'تواصل مع المطور', 'الإصدار'] }
+    { id: 'support', icon: 'sliders', name: 'الجهاز والدعم', items: ['فحص الجهاز', 'تحديث التطبيق', 'تثبيت التحديثات تلقائياً', 'تحديثات تجريبية', 'نسخة احتياطية للإعدادات', 'موقع SASTV (الشرح والتحديثات)', 'تواصل مع المطور', 'الإصدار'] }
   ];
   var setCat = 'prayer';
   function setIndex(label) { for (var i = 0; i < SETTINGS.length; i++) if (SETTINGS[i].label === label) return i; return -1; }

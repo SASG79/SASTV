@@ -133,7 +133,7 @@
   window.pushPrefsSoon = function () {
     if (!net.ok) return;
     clearTimeout(prefsT);
-    prefsT = setTimeout(function () { api('/api/prefs', { kiosk: !!S.kiosk, kioskApps: S.kioskApps || [], autostart: S.autostart !== false, phone: !!S.phone, video: S.video, salawat: +S.salawat || 0, kahf: !!S.kahf, adhanVoice: S.adhanVoice, adhanVol: +S.adhanVol || 0, adhanLen: S.adhanLen === 'short' ? 'short' : 'full', homeKeep: S.homeKeep !== false }).catch(function () { }); }, 800);
+    prefsT = setTimeout(function () { api('/api/prefs', { kiosk: !!S.kiosk, kioskApps: S.kioskApps || [], autostart: S.autostart !== false, phone: !!S.phone, video: S.video, salawat: +S.salawat || 0, kahf: !!S.kahf, adhanVoice: S.adhanVoice, adhanVol: +S.adhanVol || 0, adhanLen: S.adhanLen === 'short' ? 'short' : 'full', homeKeep: S.homeKeep !== false, beta: !!S.beta }).catch(function () { }); }, 800);
   };
 
   // ================================================================ لوحة التحكم من الجوال: تغيير الإعدادات
@@ -211,7 +211,7 @@
     backupT = setTimeout(function () { api('/api/backup', { app: 'SASTV', version: VERSION, at: Date.now(), settings: publicSettings(), usage: usage, labels: remoteLabels() }).catch(function () { }); }, 1200);
   };
   // مفاتيح ما تنقبل من نسخة احتياطية: الرمز والقفل يتغيرون من التلفزيون نفسه بس
-  var NO_RESTORE = { pin: 1, kiosk: 1, kioskApps: 1, customCity: 1 };
+  var NO_RESTORE = { pin: 1, kiosk: 1, kioskApps: 1, customCity: 1, beta: 1 };
   function restoreSettings(b, fromPhone) {
     var src = b.settings || b, n = 0, opts = remoteOptions();
     if (b.app && b.app !== 'SASTV') { toast('الملف مو نسخة SASTV'); return; }

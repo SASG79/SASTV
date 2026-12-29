@@ -75,3 +75,18 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           files: SASTV.apk
+
+      # نسخة تجريبية تلقائية: أول ما يرتفع رقم النسخة في main، ينعمل إصدار «تجريبي» (Pre-release) فيه ملف التطبيق.
+      # التلفزيونات اللي مفعّل فيها «تحديثات تجريبية» تاخذه، والباقي ما يوصلهم لين تنشره للكل من GitHub
+      # (Releases ← الإصدار ← Edit ← شيل علامة Pre-release وحط Set as latest ← Update release).
+      - name: Test pre-release
+        if: github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(grep -oP "versionName '\K[^']+" app/build.gradle)
+          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V موجود"; exit 0; fi
+          awk -v v="## $V" '$0==v{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md > notes.md
+          echo "" >> notes.md
+          echo "> نسخة تجريبية: تنزل بس للتلفزيونات اللي مفعّل فيها «تحديثات تجريبية». بعد ما تتأكد منها انشرها للكل." >> notes.md
+          gh release create "v$V" SASTV.apk --prerelease --title "$V (تجريبي)" --notes-file notes.md --target "$GITHUB_SHA"

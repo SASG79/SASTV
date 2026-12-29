@@ -290,10 +290,11 @@ powershell -ExecutionPolicy Bypass -File scripts/setup-windows.ps1 -Ip 192.168.1
 
 ### البناء والنشر
 - كل دفعة على `main` تبني ملف APK تلقائياً عن طريق GitHub Actions (**Actions ← Artifacts**).
-- **لنشر إصدار:**
-  1. غيّر `versionCode` و`versionName` في `app/build.gradle`.
-  2. من **Releases ← Draft a new release** أنشئ وسم بنفس رقم `versionName` (مثل `v4.9.3`) على `main` واضغط Publish.
-  3. البناء يرفع `SASTV.apk` للإصدار تلقائياً.
+- **النشر (تجريبي أول، وبعدين للكل):**
+  1. غيّر `versionCode` و`versionName` في `app/build.gradle`، واكتب التغييرات في `CHANGELOG.md` تحت `## رقم النسخة`، وادفع على `main`.
+  2. البناء يسوي إصدار **تجريبي (Pre-release)** لحاله بنفس الرقم (مثل `v4.10.2`) وفيه `SASTV.apk` وملاحظات النسخة.
+  3. التلفزيونات اللي مفعّل فيها **الإعدادات ← الجهاز والدعم ← «تحديثات تجريبية»** تاخذه. الباقي ما يوصلهم شي.
+  4. بعد ما تتأكد منه: **Releases ← الإصدار ← Edit ← شيل علامة Set as a pre-release، وحط Set as the latest release ← Update release**. وقتها يوصل للكل، ورابط التحميل يجيبه.
 - **مفتاح التوقيع** في أسرار المستودع: `KEYSTORE_BASE64` و`KEYSTORE_PASSWORD` و`KEY_ALIAS` و`KEY_PASSWORD`. كل الإصدارات لازم تتوقّع بنفس المفتاح، ولا ترفع ملف `.jks` في المستودع أبداً.
 - التعديلات بالتفصيل في [سجل الإصدارات](CHANGELOG.md).
 

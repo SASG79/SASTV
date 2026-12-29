@@ -48,6 +48,9 @@ final class Prefs {
     /** SASTV واجهة رئيسية (يرجع بعد زر Home) */
     static boolean homeKeep(Context c) { return get(c).optBoolean("homeKeep", true); }
 
+    /** تحديثات تجريبية: ياخذ الإصدارات المعلّمة «تجريبي» في GitHub قبل ما تنشر للكل */
+    static boolean betaUpdates(Context c) { return get(c).optBoolean("beta", false); }
+
     static boolean adhanShort(Context c) { return "short".equals(get(c).optString("adhanLen", "full")); }
 
     /** نسبة رفع الصوت وقت الأذان (٠ = بدون) */

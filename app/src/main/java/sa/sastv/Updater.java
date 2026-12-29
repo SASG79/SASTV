@@ -120,9 +120,22 @@ public class Updater {
         state = "checking";
         lastCheck = System.currentTimeMillis();
         try {
-            HttpURLConnection c = openGitHub(API, 15000, 15000);
+            // التحديثات التجريبية: آخر إصدار حتى لو معلّم «تجريبي»، وإلا آخر إصدار منشور للكل بس
+            boolean beta = Prefs.betaUpdates(ctx);
+            HttpURLConnection c = openGitHub(beta ? "https://api.github.com/repos/" + REPO + "/releases?per_page=10" : API, 15000, 15000);
             if (c.getResponseCode() != 200) { state = "latest"; error = "no release (" + c.getResponseCode() + ")"; return; }
-            JSONObject rel = new JSONObject(readAll(c.getInputStream()));
+            String txt = readAll(c.getInputStream());
+            JSONObject rel = null;
+            if (beta) {
+                JSONArray all = new JSONArray(txt);
+                for (int i = 0; i < all.length(); i++) {
+                    JSONObject r = all.getJSONObject(i);
+                    if (r.optBoolean("draft", false)) continue;
+                    String t = r.optString("tag_name", "").replaceFirst("^[vV]", "");
+                    if (rel == null || newer(t, rel.optString("tag_name", "").replaceFirst("^[vV]", ""))) rel = r;
+                }
+                if (rel == null) { state = "latest"; error = "no release"; return; }
+            } else rel = new JSONObject(txt);
             String tag = rel.optString("tag_name", "").replaceFirst("^[vV]", "");
             String url = "";
             JSONArray assets = rel.optJSONArray("assets");
