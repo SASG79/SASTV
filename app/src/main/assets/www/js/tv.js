@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '4.4.2';
+  var VERSION = '4.4.3';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -113,8 +113,21 @@
   // المدينة تلقائياً: موقع تقريبي من عنوان الشبكة عن طريق موقع SASTV نفسه (ما يُحفظ ولا يُرسل لأي جهة ثانية)
   var GEO = 'https://sastv.i-qr.in/geo', geoBusy = false;
   function km(a, b) { var r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos((a.lat + b.lat) * r / 2), y = (b.lat - a.lat) * r; return Math.sqrt(x * x + y * y) * 6371; }
+  // المدينة مختارة يدوياً: نتأكد مرة باليوم إن التلفزيون فعلاً فيها، ولو بعيد عنها ننبّه (عشان الأذان ما يجي بوقت مدينة ثانية)
+  function checkCityMismatch() {
+    if (S.city === 'auto' || S.city === 'custom' || geoBusy) return;
+    var k = 'sastv_geo_warn', day = new Date().toDateString();
+    try { if (localStorage.getItem(k) === day) return; localStorage.setItem(k, day); } catch (e) { }
+    fetch(window.px ? px(GEO) : GEO, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (g) {
+      var here = { lat: +g.lat, lng: +g.lng }, c = city();
+      if (!isFinite(here.lat) || !here.lat || km(here, c) < 100) return;
+      var near = D.cities.slice().sort(function (a, b) { return km(here, a) - km(here, b); })[0];
+      toast('📍 التلفزيون في ' + (near && km(here, near) < 60 ? near.name : (g.city || 'مدينة ثانية')) + '، وأوقات الصلاة على ' + c.name + '. غيّر المدينة لـ«تلقائي» من الإعدادات ← الصلاة والأذان', 15000);
+    }).catch(function () { });
+  }
   function detectCity(manual) {
-    if (S.city !== 'auto' || geoBusy) return;
+    if (S.city !== 'auto') { if (!manual) checkCityMismatch(); return; }
+    if (geoBusy) return;
     geoBusy = true;
     var done = function () { geoBusy = false; };
     fetch(window.px ? px(GEO) : GEO, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (g) {
