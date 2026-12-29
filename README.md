@@ -5,7 +5,7 @@
   <a href="https://github.com/SASG79/SASTV/actions"><img src="https://img.shields.io/github/actions/workflow/status/SASG79/SASTV/build.yml?label=build" alt="حالة البناء"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-3b82f6" alt="الرخصة GPL-3.0"></a>
   <img src="https://img.shields.io/badge/Android%20TV-5.0%2B-3fbf7f" alt="Android TV 5.0+">
-  <img src="https://img.shields.io/badge/%D8%A7%D9%84%D8%AD%D8%AC%D9%85-0.7MB-8b5cf6" alt="الحجم 0.7 ميقا">
+  <img src="https://img.shields.io/badge/%D8%A7%D9%84%D8%AD%D8%AC%D9%85-6MB-8b5cf6" alt="الحجم ٦ ميقا">
   <img src="https://img.shields.io/badge/%D9%85%D8%AC%D8%A7%D9%86%D9%8A-%D8%A8%D8%AF%D9%88%D9%86%20%D8%A5%D8%B9%D9%84%D8%A7%D9%86%D8%A7%D8%AA-0a1220" alt="مجاني بدون إعلانات">
 </p>
 
