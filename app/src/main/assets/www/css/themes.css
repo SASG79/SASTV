@@ -485,3 +485,8 @@ html body.ui-apple .tile[data-go="settings"] { background: linear-gradient(160de
 #matches .mt-msg { text-align: center; font-size: 1.3rem; margin-top: 3rem; }
 #matches .mt-note { text-align: center; font-size: .9rem; color: rgba(255,255,255,.5); }
 body.lite #matches .mt-group { background: rgba(10,16,30,.92); }
+/* أبل: الشعار في الركن اليسار وأكبر، وزر الإذاعة على يمينه */
+html body.ui-apple .brand { gap: 0; }
+html body.ui-apple .brand img { order: 3; height: 3.4rem; width: auto; filter: drop-shadow(0 .2rem .6rem rgba(0,0,0,.4)); }
+html body.ui-apple .brand b { order: 2; font-size: 1.75rem; font-weight: 700; color: var(--gold); letter-spacing: .06em; margin-inline-end: .7rem; text-shadow: 0 .1rem .6rem rgba(0,0,0,.45); }
+html body.ui-apple .brand .brand-radio { order: 1; height: 2.6rem; margin-inline-end: 1.6rem; }
