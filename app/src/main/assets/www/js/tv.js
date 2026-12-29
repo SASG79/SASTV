@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '4.10.3';
+  var VERSION = '4.10.4';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -1914,11 +1914,12 @@
   }
   function updAction() {
     if (!net.ok) { toast('التحديث يعمل داخل التلفزيون فقط'); return; }
-    if (upd.state === 'available' || upd.state === 'needs_permission' || upd.state === 'ready') { api('/api/update/install').catch(function () { }); toast('جاري تنزيل التحديث ' + (upd.latest || '') + '…'); }
+    if (upd.state === 'available' || upd.state === 'needs_permission' || upd.state === 'ready') { api('/api/update/install').catch(function () { }); toast(upd.state === 'ready' ? 'افتح نافذة التثبيت واختر «تثبيت»' : 'جاري تنزيل التحديث ' + (upd.latest || '') + '…'); }
     else { api('/api/update/check').catch(function () { }); toast('جاري البحث عن تحديث…'); }
     upd.state = upd.state === 'available' ? 'downloading' : 'checking';
     if (current === 'settings') renderSettings();
   }
+  var updReadyNag = 0, updReopened = '', updReadySince = 0;
   function pollUpdate() {
     if (!net.ok) return;
     api('/api/update').then(function (u) {
@@ -1933,6 +1934,13 @@
           updNotified = u.latest;
           toast('✨ يتوفر تحديث ' + u.latest + ' — من الإعدادات ← تحديث التطبيق', 9000);
         }
+      }
+      // نافذة التثبيت انقفلت قبل الموافقة: نذكّر كل ٣ ساعات، ونفتحها مرة وحدة تلقائياً لما يرجع للرئيسية
+      if (u.state !== 'ready') updReadySince = 0; else if (!updReadySince) updReadySince = Date.now();
+      if (u.state === 'ready' && u.latest && S.autoUpdate && current === 'home' && !document.hidden && Date.now() - updReadySince > 10 * 60000 && Date.now() - updReadyNag > 3 * 3600000) {
+        updReadyNag = Date.now();
+        if (updReopened !== u.latest) { updReopened = u.latest; api('/api/update/install').catch(function () { }); }
+        toast('📦 التحديث ' + u.latest + ' نازل وجاهز — اختر «تثبيت» في النافذة، أو من الإعدادات ← الجهاز والدعم ← تحديث التطبيق', 10000);
       }
       if (changed && current === 'settings') renderSettings();
     }).catch(function () { });

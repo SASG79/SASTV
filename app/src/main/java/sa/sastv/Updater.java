@@ -39,6 +39,7 @@ public class Updater {
     private volatile String notes = "";
     private volatile String apkUrl = "";
     private volatile int progress = 0;
+    private volatile String readyFor = "";
     private volatile String error = "";
     private volatile long lastCheck = 0;
 
@@ -117,6 +118,7 @@ public class Updater {
     /** يفحص GitHub (يُستدعى من خيط خلفي) */
     public void check() {
         if ("downloading".equals(state)) return;
+        String before = state;
         state = "checking";
         lastCheck = System.currentTimeMillis();
         try {
@@ -152,6 +154,8 @@ public class Updater {
             apkUrl = url;
             error = "";
             state = (!url.isEmpty() && newer(tag, current())) ? "available" : "latest";
+            // الملف نازل ومنتظر الموافقة: نخليه «جاهز» عشان ما ينزل مرة ثانية
+            if ("available".equals(state) && "ready".equals(before) && tag.equals(readyFor)) state = "ready";
         } catch (Exception e) {
             state = "error";
             error = String.valueOf(e.getMessage());
@@ -176,16 +180,21 @@ public class Updater {
             } catch (Exception ignored) { }
             return;
         }
+        // أندرويد 7+: من مجلد التطبيق الخاص عبر FileProvider
+        // أندرويد 5 و6: مثبّت النظام ما يقرأ روابط content://، فنحفظه في التخزين الخارجي الخاص بالتطبيق
+        boolean legacy = Build.VERSION.SDK_INT < 24;
+        File base = legacy && ctx.getExternalCacheDir() != null ? ctx.getExternalCacheDir() : ctx.getCacheDir();
+        File dir = new File(base, "updates");
+        File apk = new File(dir, "SASTV.apk");
+        // نافذة التثبيت انقفلت (رجوع أو شاشة ثانية غطتها) والملف نازل: نفتحها مرة ثانية بدون تنزيل
+        if ("ready".equals(state) && latest.equals(readyFor) && apk.isFile() && verify(apk) == null) {
+            try { openInstaller(apk, legacy); } catch (Exception e) { state = "error"; error = String.valueOf(e.getMessage()); }
+            return;
+        }
         state = "downloading";
         progress = 0;
         try {
-            // أندرويد 7+: من مجلد التطبيق الخاص عبر FileProvider
-            // أندرويد 5 و6: مثبّت النظام ما يقرأ روابط content://، فنحفظه في التخزين الخارجي الخاص بالتطبيق
-            boolean legacy = Build.VERSION.SDK_INT < 24;
-            File base = legacy && ctx.getExternalCacheDir() != null ? ctx.getExternalCacheDir() : ctx.getCacheDir();
-            File dir = new File(base, "updates");
             if (!dir.exists()) dir.mkdirs();
-            File apk = new File(dir, "SASTV.apk");
             HttpURLConnection c = openGitHub(apkUrl, 20000, 30000);
             if (c.getResponseCode() != 200) { int rc = c.getResponseCode(); c.disconnect(); throw new java.io.IOException("GitHub رد بـ " + rc); }
             int total = c.getContentLength();
@@ -204,7 +213,17 @@ public class Updater {
             String bad = verify(apk);
             if (bad != null) { apk.delete(); throw new java.io.IOException(bad); }
             state = "ready";
+            readyFor = latest;
             progress = 100;
+            openInstaller(apk, legacy);
+        } catch (Exception e) {
+            state = "error";
+            error = String.valueOf(e.getMessage());
+        }
+    }
+
+    private void openInstaller(File apk, boolean legacy) {
+        {
             Uri uri;
             if (legacy) {
                 apk.setReadable(true, false);
@@ -216,9 +235,6 @@ public class Updater {
             i.setDataAndType(uri, "application/vnd.android.package-archive");
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
             ctx.startActivity(i);
-        } catch (Exception e) {
-            state = "error";
-            error = String.valueOf(e.getMessage());
         }
     }
 
