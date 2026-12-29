@@ -2,12 +2,12 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '4.2.0';
+  var VERSION = '4.2.1';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
   function shuffle(a) { a = a.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   // ================================================================ الإعدادات
   var DEF = { homeKeep: true, adhanVoice: 'madinah', ui: 'cinema', accent: 'auto', cards: 'glass', bgScene: 'city', hadith: true, pinned: [], introSound: 'cine', eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'auto', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
@@ -58,7 +58,7 @@
   if (CARDS.indexOf(S.cards) < 0) S.cards = 'glass';
   function applyTheme() {
     document.body.classList.toggle('theme-black', S.theme === 'black');
-    ['classic', 'apple', 'dark', 'cinema'].forEach(function (u) { document.body.classList.toggle('ui-' + u, (S.ui || 'cinema') === u); });
+    ['apple', 'cinema'].forEach(function (u) { document.body.classList.toggle('ui-' + u, (S.ui || 'cinema') === u); });
     // في الشكل السينمائي الحديث تحت أوقات الصلاة، وفي غيره تحت التطبيقات
     var hd = document.getElementById('hadith'), pt = document.getElementById('ptimes'), fa = document.getElementById('favApps');
     if (hd && pt && fa) { var cine = (S.ui || 'cinema') === 'cinema'; if (cine && hd.previousElementSibling !== pt) pt.parentNode.insertBefore(hd, pt.nextSibling); else if (!cine && hd.previousElementSibling !== fa) fa.parentNode.insertBefore(hd, fa.nextSibling); }

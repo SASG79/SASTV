@@ -114,15 +114,15 @@ final class Media {
         StringBuilder sb = new StringBuilder("{");
         for (String k : SOUNDS) {
             File f = sound(c, k);
-            sb.append('"').append(k).append("\":").append(f == null ? "null" : "{\"url\":\"/media/" + f.getName() + "?v=" + f.lastModified() + "\",\"size\":" + f.length() + "}").append(',');
+            sb.append('"').append(k).append("\":").append(f == null ? "null" : "{\"url\":\"/media/" + f.getName() + "?v=" + f.lastModified() + "&s=" + LocalServer.MEDIA_TOKEN + "\",\"size\":" + f.length() + "}").append(',');
         }
         File logo = sound(c, "logo");
-        sb.append("\"logo\":").append(logo == null ? "null" : "{\"url\":\"/media/" + logo.getName() + "?v=" + logo.lastModified() + "\"}").append(',');
+        sb.append("\"logo\":").append(logo == null ? "null" : "{\"url\":\"/media/" + logo.getName() + "?v=" + logo.lastModified() + "&s=" + LocalServer.MEDIA_TOKEN + "\"}").append(',');
         sb.append("\"bg\":[");
         File[] bg = backgrounds(c);
         for (int i = 0; i < bg.length; i++) {
             if (i > 0) sb.append(',');
-            sb.append("{\"name\":\"").append(bg[i].getName()).append("\",\"url\":\"/media/bg/").append(bg[i].getName()).append("\",\"size\":").append(bg[i].length()).append('}');
+            sb.append("{\"name\":\"").append(bg[i].getName()).append("\",\"url\":\"/media/bg/").append(bg[i].getName()).append("?s=").append(LocalServer.MEDIA_TOKEN).append("\",\"size\":").append(bg[i].length()).append('}');
         }
         return sb.append("],\"maxBg\":").append(MAX_BG).append('}').toString();
     }

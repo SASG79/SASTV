@@ -20,8 +20,12 @@ final class Pairing {
     private static final long BLOCK_MS = 5 * 60 * 1000;
     private static final SecureRandom RNG = new SecureRandom();
 
-    private static int fails = 0;
-    private static long blockedUntil = 0;
+    // محاولات الرمز الغلط تنحسب لكل جهاز على الشبكة، عشان جهاز واحد ما يقفل الربط على الكل،
+    // ومع حد عام (٣٠ محاولة) يمنع التخمين من أجهزة كثيرة
+    private static final int MAX_FAILS_ALL = 30;
+    private static final java.util.Map<String, long[]> perIp = new java.util.HashMap<>();
+    private static int failsAll = 0;
+    private static long blockedAllUntil = 0;
 
     private Pairing() { }
 
@@ -73,15 +77,19 @@ final class Pairing {
         return o != null ? o.optString("d", "") : "";
     }
 
-    static synchronized String pair(Context c, String code, String device) {
+    static synchronized String pair(Context c, String code, String device, String ip) {
         long now = System.currentTimeMillis();
-        if (now < blockedUntil) return "!blocked";
+        String who = ip == null ? "?" : ip;
+        long[] st = perIp.get(who);              // {عدد المحاولات الغلط, مقفول لين}
+        if (st == null) { if (perIp.size() > 200) perIp.clear(); st = new long[2]; perIp.put(who, st); }
+        if (now < st[1] || now < blockedAllUntil) return "!blocked";
         String real = code(c);
         if (code == null || !MessageDigest.isEqual(code.trim().getBytes(), real.getBytes())) {
-            if (++fails >= MAX_FAILS) { fails = 0; blockedUntil = now + BLOCK_MS; }
+            if (++st[0] >= MAX_FAILS) { st[0] = 0; st[1] = now + BLOCK_MS; }
+            if (++failsAll >= MAX_FAILS_ALL) { failsAll = 0; blockedAllUntil = now + BLOCK_MS; }
             return null;
         }
-        fails = 0;
+        st[0] = 0;
         byte[] b = new byte[24];
         RNG.nextBytes(b);
         StringBuilder sb = new StringBuilder();
@@ -101,6 +109,6 @@ final class Pairing {
     /** يفك ربط كل الجوالات ويطلع رمز جديد */
     static synchronized void reset(Context c) {
         sp(c).edit().putString("tokens", "[]").putString("code", newCode()).apply();
-        fails = 0; blockedUntil = 0;
+        perIp.clear(); failsAll = 0; blockedAllUntil = 0;
     }
 }

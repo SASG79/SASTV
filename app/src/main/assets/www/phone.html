@@ -128,7 +128,7 @@ function sasMain() {
   var name = localStorage.getItem('sastv_name') || '';
   var state = null, view = '', answeredQi = -1, myChoice = -1, failures = 0;
 
-  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   var lockPin = '';
   function send(obj) {
     obj.pid = pid;

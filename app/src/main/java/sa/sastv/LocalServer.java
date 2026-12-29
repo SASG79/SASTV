@@ -46,6 +46,8 @@ public class LocalServer {
     public static final int PORT = 8080;
     /** مفتاح عشوائي يعرفه متصفح SASTV داخل التلفزيون بس: أي تطبيق ثاني على نفس الجهاز ما يعرفه */
     public static final String KEY = newKey();
+    /** رمز سري يُضاف لروابط الملفات المرفوعة، عشان أي تطبيق ثاني على التلفزيون ما يقدر يقرأ صور المستخدم وأصواته */
+    static final String MEDIA_TOKEN = newKey().substring(0, 24);
     private static String etag = null;
     private static final Charset UTF8 = Charset.forName("UTF-8");
 
@@ -170,7 +172,7 @@ public class LocalServer {
             // الصور والأصوات داخل التلفزيون نفسه (أيقونات التطبيقات، الخلفيات والأذان المرفوعة):
             // المتصفح يطلبها كصور وصوت فما يقدر يرسل المفتاح، وهي للقراءة بس
             if (!paired && loop && (method.equals("GET") || method.equals("HEAD"))
-                    && (path.equals("/api/icon") || path.startsWith("/media/"))) paired = true;
+                    && (path.equals("/api/icon") || (path.startsWith("/media/") && query.get("s") != null && same(query.get("s"), MEDIA_TOKEN)))) paired = true;
             OutputStream out = client.getOutputStream();
             // وسيط الصور والطقس والإذاعة للتلفزيونات القديمة (شهادات Let's Encrypt): للتلفزيون نفسه بس
             if (path.equals("/px") && loop && (method.equals("GET") || method.equals("HEAD"))) {
@@ -182,7 +184,7 @@ public class LocalServer {
             if (method.equals("GET") && !path.startsWith("/api/") && !path.startsWith("/media/") && inm != null && inm.equals(etag(ctx))) {
                 send(out, 304, null, new byte[0]); out.flush(); client.close(); return;
             }
-            route(method, path, query, new String(body, 0, read, UTF8), local, paired, out);
+            route(method, path, query, new String(body, 0, read, UTF8), local, paired, client.getInetAddress().getHostAddress(), out);
             out.flush();
             client.close();
         } catch (Exception e) {
@@ -191,7 +193,7 @@ public class LocalServer {
     }
 
     private void route(String method, String path, Map<String, String> q, String body,
-                       boolean local, boolean paired, OutputStream out) throws IOException {
+                       boolean local, boolean paired, String clientIp, OutputStream out) throws IOException {
 
         if (method.equals("OPTIONS")) { send(out, 204, null, new byte[0]); return; }
 
@@ -203,7 +205,7 @@ public class LocalServer {
             if (!method.equals("POST")) { forbidden(out); return; }
             String code = "", device = "";
             try { org.json.JSONObject pj = new org.json.JSONObject(body); code = pj.optString("code", ""); device = pj.optString("device", ""); } catch (Exception ignored) { }
-            String token = Pairing.pair(ctx, code, device);
+            String token = Pairing.pair(ctx, code, device, clientIp);
             if (token == null) { json(out, "{\"ok\":false,\"error\":\"الرمز غلط\"}"); return; }
             if (token.equals("!blocked")) { json(out, "{\"ok\":false,\"error\":\"محاولات كثيرة، جرّب بعد ٥ دقائق\"}"); return; }
             byte[] d = "{\"ok\":true}".getBytes(UTF8);
