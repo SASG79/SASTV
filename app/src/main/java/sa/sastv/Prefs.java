@@ -48,6 +48,8 @@ final class Prefs {
     /** SASTV واجهة رئيسية (يرجع بعد زر Home) */
     static boolean homeKeep(Context c) { return get(c).optBoolean("homeKeep", true); }
 
+    static boolean adhanShort(Context c) { return "short".equals(get(c).optString("adhanLen", "full")); }
+
     /** نسبة رفع الصوت وقت الأذان (٠ = بدون) */
     static int adhanVolume(Context c) { int v = get(c).optInt("adhanVol", 0); return v < 0 ? 0 : Math.min(v, 100); }
 

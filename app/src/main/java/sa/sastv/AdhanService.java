@@ -191,7 +191,7 @@ public class AdhanService extends Service {
         String v = Prefs.adhanVoice(this);
         playFile(fajr ? "adhan_fajr" : "adhan", "chime".equals(v)
                 ? new String[]{"www/audio/chime.mp3"}
-                : new String[]{"www/audio/adhan_" + v + ".mp3", "www/audio/chime.mp3"});
+                : new String[]{"www/audio/adhan_" + v + (Prefs.adhanShort(this) ? "_short" : "") + ".mp3", "www/audio/adhan_" + v + ".mp3", "www/audio/chime.mp3"});
     }
 
     /** يشغّل صوت المستخدم المرفوع أولاً (للفجر: أذان الفجر ثم الأذان العادي)، وإلا ملفات التطبيق */
@@ -231,6 +231,8 @@ public class AdhanService extends Service {
             player.prepare();
             AdhanVolume.raise(this);
             player.start();
+            // أذان مختصر بملف رفعه المستخدم: نوقفه بعد ٣٠ ثانية
+            if (user != null && kind.startsWith("adhan") && Prefs.adhanShort(this)) { ui.removeCallbacks(autoStop); ui.postDelayed(autoStop, 30000); }
         } catch (Exception e) {
             // ملف المستخدم تالف أو بصيغة ما يدعمها التلفزيون: نشغّل الأذان المدمج بدل ما يطلع صمت
             if (player != null) { try { player.release(); } catch (Exception ignored) { } player = null; }
