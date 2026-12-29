@@ -32,8 +32,6 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 
 /**
  * خادم HTTP صغير بدون مكتبات خارجية.
@@ -54,31 +52,53 @@ public class LocalServer {
     private final Context ctx;
     private final int port;
     private ServerSocket socket;
-    private final ExecutorService pool = Executors.newFixedThreadPool(8);
+    // خيوط الطلبات: ٨ دائمة وتزيد لين ٣٢ وقت الضغط (مثل الإذاعة مع الصور)، والزايد يرتاح بعد ٣٠ ثانية.
+    // لو امتلت كلها نسكّر الطلب بدل ما يتعلّق الخادم كله
+    private final java.util.concurrent.ThreadPoolExecutor pool = new java.util.concurrent.ThreadPoolExecutor(
+            8, 32, 30, java.util.concurrent.TimeUnit.SECONDS, new java.util.concurrent.SynchronousQueue<Runnable>());
 
     private volatile String state = "{\"screen\":\"home\"}";
     private final LinkedList<String> events = new LinkedList<>();
     private volatile String backup = "null";
+    static volatile LocalServer instance;
+    /** الذاكرة قليلة: نفضّي ذاكرة الأيقونات المؤقتة */
+    static void trim() { LocalServer s = instance; if (s != null) s.iconCache.clear(); }
     private final Map<String, byte[]> iconCache = Collections.synchronizedMap(new HashMap<String, byte[]>());
 
     public LocalServer(Context ctx, int port) {
         this.ctx = ctx;
         this.port = port;
+        instance = this;
     }
 
     public void start() {
         Thread t = new Thread(new Runnable() {
             @Override public void run() {
-                try {
-                    socket = new ServerSocket(port);
-                    socket.setReuseAddress(true);
-                    while (!socket.isClosed()) {
-                        final Socket client = socket.accept();
-                        pool.execute(new Runnable() {
-                            @Override public void run() { handle(client); }
-                        });
-                    }
-                } catch (IOException ignored) { }
+                // الخادم لازم يشتغل دائماً: لو المنفذ مشغول (مثلاً بعد إعادة تشغيل سريعة) نعيد المحاولة،
+                // ولو انقطع لأي سبب نرجع نفتحه من جديد
+                long wait = 500;
+                while (true) {
+                    try {
+                        ServerSocket ss = new ServerSocket();
+                        ss.setReuseAddress(true);
+                        ss.bind(new java.net.InetSocketAddress(port), 50);
+                        socket = ss;
+                        wait = 500;
+                        while (!ss.isClosed()) {
+                            final Socket client;
+                            try { client = ss.accept(); } catch (IOException e) { if (ss.isClosed()) break; continue; }
+                            try {
+                                pool.execute(new Runnable() {
+                                    @Override public void run() { handle(client); }
+                                });
+                            } catch (java.util.concurrent.RejectedExecutionException full) {
+                                try { client.close(); } catch (IOException ignored) { }
+                            }
+                        }
+                    } catch (Throwable ignored) { }
+                    try { Thread.sleep(wait); } catch (InterruptedException e) { return; }
+                    wait = Math.min(wait * 2, 10000);
+                }
             }
         }, "sastv-server");
         t.setDaemon(true);
@@ -222,7 +242,9 @@ public class LocalServer {
             switch (path) {
                 case "/api/info":
                     String dev = (android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL).replaceAll("[^A-Za-z0-9 ._()-]", "").trim();
-                    json(out, "{\"ip\":\"" + localIp() + "\",\"port\":" + port + ",\"device\":\"" + dev + "\",\"android\":\"" + android.os.Build.VERSION.RELEASE.replaceAll("[^0-9.]", "") + "\"}");
+                    android.content.SharedPreferences cp = ctx.getSharedPreferences("sastv_crash", Context.MODE_PRIVATE);
+                    json(out, "{\"ip\":\"" + localIp() + "\",\"port\":" + port + ",\"device\":\"" + dev + "\",\"android\":\"" + android.os.Build.VERSION.RELEASE.replaceAll("[^0-9.]", "")
+                            + "\",\"crashes\":" + cp.getInt("count", 0) + ",\"lastCrash\":\"" + esc(cp.getString("last", "")) + "\"}");
                     return;
                 case "/api/state":
                     if (method.equals("POST")) {

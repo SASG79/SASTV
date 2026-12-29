@@ -138,6 +138,19 @@ public class MainActivity extends Activity {
             try { requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 11); } catch (Exception ignored) { }
         }
 
+        setupWeb();
+        hideSystemUi();
+
+        // ننتظر قليلاً حتى يجهز الخادم ثم نحمّل الواجهة
+        web.postDelayed(new Runnable() {
+            @Override public void run() {
+                loadUi();
+            }
+        }, 300);
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private void setupWeb() {
         web = new WebView(this);
         // شفاف لين ترسم الصفحة، عشان تبقى شاشة البداية (الأيقونة) ظاهرة بدل شاشة فاضية
         web.setBackgroundColor(Color.TRANSPARENT);
@@ -155,6 +168,14 @@ public class MainActivity extends Activity {
             @Override public boolean shouldOverrideUrlLoading(WebView v, String url) {
                 return url == null || !url.startsWith("http://127.0.0.1:" + LocalServer.PORT + "/");
             }
+            // محرك الصفحة انهار (غالباً الذاكرة خلصت في التلفزيونات الضعيفة): بدل ما يطيح التطبيق كله،
+            // نسوي ويب فيو جديد ونحمّل الواجهة من جديد
+            @android.annotation.TargetApi(26)
+            @Override public boolean onRenderProcessGone(WebView v, android.webkit.RenderProcessGoneDetail d) {
+                if (v != web) return true;
+                rebuildWeb();
+                return true;
+            }
             @Override public void onPageFinished(WebView v, String url) {
                 v.setBackgroundColor(Color.parseColor("#0b1220"));
                 getWindow().setBackgroundDrawable(null); // ما نحتاج خلفية النافذة بعد ما ترسم الواجهة
@@ -164,14 +185,48 @@ public class MainActivity extends Activity {
         web.setFocusable(true);
         web.setFocusableInTouchMode(true);
         setContentView(web);
-        hideSystemUi();
+    }
 
-        // ننتظر قليلاً حتى يجهز الخادم ثم نحمّل الواجهة
-        web.postDelayed(new Runnable() {
-            @Override public void run() {
-                loadUi();
+    /** نرمي الويب فيو القديم ونسوي واحد جديد بنفس الإعدادات */
+    private void rebuildWeb() {
+        try {
+            WebView old = web;
+            web = null;
+            if (old != null) { ((android.view.ViewGroup) old.getParent()).removeView(old); old.destroy(); }
+        } catch (Exception ignored) { }
+        try { setupWeb(); hideSystemUi(); loadUi(); } catch (Exception ignored) { }
+    }
+
+    // ------------------------------------------------ حارس الواجهة
+    // كل دقيقة نسأل الواجهة سؤال بسيط؛ لو ما ردّت دقيقتين ورا بعض (معلّقة) نعيد تحميلها،
+    // ولو تكرر نسوي ويب فيو جديد. يشتغل بس والتطبيق قدام
+    private final android.os.Handler watch = new android.os.Handler(android.os.Looper.getMainLooper());
+    private long lastPong = System.currentTimeMillis();
+    private int stalls = 0;
+    private final Runnable pinger = new Runnable() {
+        @Override public void run() {
+            if (!inFront || web == null) return;
+            long now = System.currentTimeMillis();
+            if (now - lastPong > 150000) {
+                lastPong = now;
+                if (++stalls >= 2) { stalls = 0; rebuildWeb(); } else loadUi();
+            } else {
+                try {
+                    web.evaluateJavascript("1", new android.webkit.ValueCallback<String>() {
+                        @Override public void onReceiveValue(String v) { lastPong = System.currentTimeMillis(); stalls = 0; }
+                    });
+                } catch (Exception ignored) { }
             }
-        }, 300);
+            watch.postDelayed(this, 60000);
+        }
+    };
+
+    @Override
+    public void onTrimMemory(int level) {
+        super.onTrimMemory(level);
+        // الذاكرة قليلة: نفضّي اللي نقدر نجيبه من جديد
+        if (level >= TRIM_MEMORY_RUNNING_LOW) LocalServer.trim();
+        if (web != null && level >= TRIM_MEMORY_RUNNING_LOW) web.evaluateJavascript("window.SAS && SAS.lowMemory && SAS.lowMemory()", null);
     }
 
     private void hideSystemUi() {
@@ -214,6 +269,9 @@ public class MainActivity extends Activity {
         current = this;
         inFront = true;
         Kiosk.sync(this);
+        lastPong = System.currentTimeMillis();
+        watch.removeCallbacks(pinger);
+        watch.postDelayed(pinger, 60000);
         if (web != null) {
             web.onResume();
             web.evaluateJavascript("window.SAS && SAS.onResume && SAS.onResume()", null);
@@ -226,6 +284,7 @@ public class MainActivity extends Activity {
         // ما نوقف الويب فيو حتى تستمر التلاوة، والأذان في الخلفية يتولاه AdhanService
         super.onPause();
         inFront = false;
+        watch.removeCallbacks(pinger);
         if (web != null) web.evaluateJavascript("window.SAS && SAS.setBackground && SAS.setBackground(true)", null);
     }
 
@@ -233,6 +292,7 @@ public class MainActivity extends Activity {
     protected void onDestroy() {
         // نفك المرجع الثابت والويب فيو عشان ما تبقى الشاشة القديمة في الذاكرة
         if (current == this) current = null;
+        watch.removeCallbacks(pinger);
         if (web != null) {
             web.stopLoading();
             web.setWebChromeClient(null);

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '4.2.1';
+  var VERSION = '4.3.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -345,7 +345,8 @@
     var dev = devInfo.device || 'غير معروف', andr = devInfo.android || '?';
     // نخلي النص قصير وبالإنجليزي عشان رمز QR يكون أوضح وأسهل في التصوير من بعيد
     var subject = 'SASTV ' + VERSION;
-    var body = '\n\n---\nSASTV ' + VERSION + ' | ' + (devInfo.device || '?') + ' | Android ' + andr + ' | ' + S.ui;
+    var body = '\n\n---\nSASTV ' + VERSION + ' | ' + (devInfo.device || '?') + ' | Android ' + andr + ' | ' + S.ui +
+      (devInfo.crashes ? '\nCrash x' + devInfo.crashes + ': ' + String(devInfo.lastCrash || '').slice(0, 160) : '');
     renderQR($('contactQr'), 'mailto:' + DEV_MAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body));
     $('contactInfo').textContent = 'الإصدار ' + VERSION + ' • ' + dev + ' • أندرويد ' + andr;
   }
@@ -687,7 +688,7 @@
   }
   function playIqamaSound() {
     if (!S.adhan) return;
-    var a = $('adhanAudio'); a.onerror = null; a.src = media.iqama ? media.iqama.url : 'audio/iqama.mp3';
+    var a = $('adhanAudio'); a.onerror = media.iqama ? function () { a.onerror = null; a.src = 'audio/iqama.mp3'; a.play().catch(function () { }); } : null; a.src = media.iqama ? media.iqama.url : 'audio/iqama.mp3';
     var pr = a.play(); if (pr && pr.catch) pr.catch(function () { });
   }
   function playAdhanSound(fajr) {
@@ -1915,6 +1916,8 @@
   // واجهة يستدعيها تطبيق أندرويد
   window.SAS = {
     back: function () { handleKey('back'); },
+    // ذاكرة التلفزيون قليلة: نفضّي الذاكرة المؤقتة اللي ممكن نجيبها من جديد
+    lowMemory: function () { try { localStorage.removeItem('sastv_hdet'); } catch (e) { } },
     // زر Home وهو داخل SASTV: يرجع للصفحة الأولى
     home: function () { if ($('adhan').classList.contains('show')) return; if (current !== 'home') go('home'); },
     onResume: function () { loadApps(); lastInput = Date.now(); checkOverlay(); checkHome(); loadInputs(); },

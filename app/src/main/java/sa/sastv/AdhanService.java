@@ -195,7 +195,11 @@ public class AdhanService extends Service {
     }
 
     /** يشغّل صوت المستخدم المرفوع أولاً (للفجر: أذان الفجر ثم الأذان العادي)، وإلا ملفات التطبيق */
-    private void playFile(String kind, String[] assets) {
+    private void playFile(String kind, String[] assets) { playFile(kind, assets, true); }
+
+    /** useUser=false: نتجاهل ملف المستخدم (لما يكون تالف) ونشغّل الصوت المدمج */
+    private void playFile(String kind, String[] assets, boolean useUser) {
+        boolean triedUser = false;
         try {
             audio = (AudioManager) getSystemService(AUDIO_SERVICE);
             AudioAttributes attrs = new AudioAttributes.Builder()
@@ -208,8 +212,9 @@ public class AdhanService extends Service {
             } else {
                 audio.requestAudioFocus(null, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
             }
-            java.io.File user = Media.sound(this, kind);
-            if (user == null && "adhan_fajr".equals(kind)) user = Media.sound(this, "adhan");
+            java.io.File user = useUser ? Media.sound(this, kind) : null;
+            if (useUser && user == null && "adhan_fajr".equals(kind)) user = Media.sound(this, "adhan");
+            triedUser = user != null;
             player = new MediaPlayer();
             player.setAudioAttributes(attrs);
             if (user != null) {
@@ -225,7 +230,11 @@ public class AdhanService extends Service {
             });
             player.prepare();
             player.start();
-        } catch (Exception ignored) { }
+        } catch (Exception e) {
+            // ملف المستخدم تالف أو بصيغة ما يدعمها التلفزيون: نشغّل الأذان المدمج بدل ما يطلع صمت
+            if (player != null) { try { player.release(); } catch (Exception ignored) { } player = null; }
+            if (triedUser) playFile(kind, assets, false);
+        }
     }
 
     private AssetFileDescriptor openFirst(String[] paths) {
