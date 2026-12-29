@@ -55,6 +55,7 @@ body { margin: 0; background: #0b1220; color: #ece8df; font-family: 'Plex Ar', s
     <div class="tile f" data-go="adhkar"><span class="ic" data-icon="beads"></span><b>الأذكار</b><small id="subAdhkar">الصباح والمساء والمسبحة</small></div>
     <div class="tile f" data-go="sakina"><span class="ic" data-icon="crescent"></span><b>السكينة</b><small>شاشة هادئة للمدينة</small></div>
     <div class="tile f" data-go="games"><span class="ic" data-icon="gamepad"></span><b>ألعاب العائلة</b><small>مسابقة وإكس-أو وذاكرة</small></div>
+    <div class="tile f" data-go="matches"><span class="ic" data-icon="ball"></span><b>مباريات اليوم</b><small>الدوري السعودي والعالمي والمنتخبات</small></div>
     <div class="tile f" data-go="inputs" id="tileInputs" hidden><span class="ic" data-icon="hdmi"></span><b>مداخل التلفزيون</b><small id="subInputs">HDMI والقنوات</small></div>
     <div class="tile f" data-go="apps"><span class="ic" data-icon="apps"></span><b>التطبيقات</b><small id="subApps">كل تطبيقاتك</small></div>
     <div class="tile f" data-go="settings"><span class="ic" data-icon="sliders"></span><b>الإعدادات</b><small id="subSettings">المدينة والأذان والخلفية</small></div>
@@ -168,6 +169,11 @@ body { margin: 0; background: #0b1220; color: #ece8df; font-family: 'Plex Ar', s
       <small id="contactInfo"></small>
     </div>
   </div>
+</section>
+<section class="screen" id="matches">
+  <div class="head"><span class="hic" data-icon="ball"></span><div><h1>المباريات</h1><span class="sub">أهم الدوريات والمنتخبات، بوقتها وناقلها</span></div></div>
+  <div class="mt-days"><div class="btn f" id="mtPrev">▶ اليوم اللي قبله</div><b id="mtDay">اليوم</b><div class="btn f" id="mtNext" data-first="1">اليوم اللي بعده ◀</div></div>
+  <div class="mt-list" id="mtList"></div>
 </section>
 <section class="screen" id="diag">
   <div class="head"><span class="hic" data-icon="sliders"></span><div><h1>فحص الجهاز</h1><span class="sub">نفحص الذاكرة والشبكة والأذان والصلاحيات، ونقولك وش تسوي لو فيه شي</span></div></div>

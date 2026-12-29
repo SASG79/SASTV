@@ -112,7 +112,7 @@
     } else if (ev.type === 'set' && typeof ev.key === 'string') {
       remoteSet(ev.key, ev.value, typeof ev.pin === 'string' ? ev.pin : '');
     } else if (ev.type === 'open' && typeof ev.screen === 'string') {
-      if (['home', 'quran', 'adhkar', 'games', 'settings', 'apps', 'sakina', 'about', 'contact', 'diag'].indexOf(ev.screen) >= 0) go(ev.screen);
+      if (['home', 'quran', 'adhkar', 'games', 'settings', 'apps', 'sakina', 'about', 'contact', 'diag', 'matches', 'inputs'].indexOf(ev.screen) >= 0) go(ev.screen);
     } else if (ev.type === 'testAdhan') {
       triggerAdhan(D.prayers[ev.fajr ? 0 : 2], new Date());
     } else if (ev.type === 'stopAudio') {

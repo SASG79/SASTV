@@ -5,6 +5,7 @@
     beads: '<circle cx="12" cy="4" r="1.6"/><circle cx="17.2" cy="6.2" r="1.6"/><circle cx="19.3" cy="11.4" r="1.6"/><circle cx="6.8" cy="6.2" r="1.6"/><circle cx="4.7" cy="11.4" r="1.6"/><circle cx="6.8" cy="16.4" r="1.6"/><circle cx="17.2" cy="16.4" r="1.6"/><path d="M12 18.2v3.3M10.4 21.5h3.2"/>',
     crescent: '<path d="M19 14.5A8 8 0 1 1 9.5 5a6.5 6.5 0 0 0 9.5 9.5Z"/><path d="m17 3 .7 1.6 1.6.7-1.6.7L17 7.6l-.7-1.6-1.6-.7 1.6-.7Z"/>',
     gamepad: '<path d="M7 8h10a4 4 0 0 1 4 4v2.5a2.5 2.5 0 0 1-4.4 1.6L15 14H9l-1.6 2.1A2.5 2.5 0 0 1 3 14.5V12a4 4 0 0 1 4-4Z"/><path d="M8 10.5v3M6.5 12h3"/><circle cx="15.5" cy="11" r=".6"/><circle cx="17" cy="12.8" r=".6"/>',
+    ball: '<circle cx="12" cy="12" r="8.5"/><path d="m12 8.2 3.2 2.3-1.2 3.8h-4l-1.2-3.8Z"/><path d="M12 8.2V3.6M15.2 10.5l4.3-1.4M14 14.3l2.7 3.6M10 14.3l-2.7 3.6M8.8 10.5 4.5 9.1"/>',
     apps: '<rect x="4" y="4" width="6" height="6" rx="1.5"/><rect x="14" y="4" width="6" height="6" rx="1.5"/><rect x="4" y="14" width="6" height="6" rx="1.5"/><rect x="14" y="14" width="6" height="6" rx="1.5"/>',
     sliders: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9M4 12h5M13 12h7"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/><circle cx="11" cy="12" r="2"/>',
     sunrise: '<path d="M3 18h18M6 18a6 6 0 0 1 12 0"/><path d="M12 3v4M5 8l1.8 1.8M19 8l-1.8 1.8M8.5 5.5 12 3l3.5 2.5"/><path d="M3 21h18"/>',

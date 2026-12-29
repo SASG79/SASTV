@@ -451,3 +451,37 @@ html body.ui-apple .tile[data-go="settings"] { background: linear-gradient(160de
 #diag .diag-row em { flex: 0 0 auto; font-style: normal; font-size: .9rem; color: var(--gold); align-self: center; }
 #diag .diag-row.st-err { border-color: rgba(255,138,128,.45); } #diag .diag-row.st-warn { border-color: rgba(255,210,122,.4); }
 body.lite #diag .diag-row, body.lite #diag .diag-sum { background: rgba(10,16,30,.92); }
+
+/* ألوان ثابتة لكل مربع في شكل أبل (ما تتغير لو انضاف مربع) */
+html body.ui-apple .tile[data-go="quran"] { background: linear-gradient(160deg, #1f9d8a, #0d5f57) !important; }
+html body.ui-apple .tile[data-go="adhkar"] { background: linear-gradient(160deg, #7b5cd6, #4a2f9a) !important; }
+html body.ui-apple .tile[data-go="sakina"] { background: linear-gradient(160deg, #3b6fd8, #1c3f8f) !important; }
+html body.ui-apple .tile[data-go="games"] { background: linear-gradient(160deg, #f0803c, #b8471a) !important; }
+html body.ui-apple .tile[data-go="matches"] { background: linear-gradient(160deg, #2fae5a, #146b33) !important; }
+html body.ui-apple .tile[data-go="apps"] { background: linear-gradient(160deg, #6b7785, #3a434f) !important; }
+html body.ui-apple .tile[data-go="settings"] { background: linear-gradient(160deg, #8e8e93, #4a4a4f) !important; }
+/* المباريات */
+#matches .mt-days { display: flex; align-items: center; justify-content: center; gap: 1.4rem; margin: 1rem 0; }
+#matches .mt-days b { min-width: 12rem; text-align: center; font-size: 1.6rem; color: var(--gold); }
+#matches .mt-days .btn.off { opacity: .35; }
+#matches .mt-list { max-width: 64rem; margin: 0 auto; padding-bottom: 2rem; }
+#matches .mt-group { margin-bottom: 1.2rem; border-radius: var(--rc, 1rem); background: rgba(10,16,30,.68); border: 1px solid rgba(255,255,255,.1); overflow: hidden; }
+#matches .mt-head { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: .7rem 1.2rem; background: rgba(255,255,255,.06); }
+#matches .mt-head b { font-size: 1.2rem; }
+#matches .mt-tv { font-size: 1rem; color: rgba(255,255,255,.8); direction: ltr; unicode-bidi: plaintext; }
+#matches .mt-row { display: grid; grid-template-columns: 7.5rem 1fr 6rem 1fr; align-items: center; gap: .8rem; padding: .65rem 1.2rem; border-top: 1px solid rgba(255,255,255,.06); }
+#matches .mt-row .tm { font-size: 1rem; color: rgba(255,255,255,.75); text-align: center; white-space: nowrap; }
+#matches .mt-row.live .tm { color: #ff6b6b; font-weight: 700; }
+#matches .mt-row.live .tm::before { content: '● '; }
+#matches .mt-row.done .tm { color: rgba(255,255,255,.5); }
+#matches .mt-row .tn { font-size: 1.2rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#matches .mt-row .tn.h { text-align: left; }
+#matches .mt-row .tn.a { text-align: right; }
+#matches .mt-row i { font-style: normal; text-align: center; font-size: 1.35rem; font-weight: 800; }
+#matches .mt-row i.sc { display: flex; justify-content: center; gap: .5rem; direction: rtl; }
+#matches .mt-row i.sc u { text-decoration: none; opacity: .6; }
+#matches .mt-row i.vs { color: rgba(255,255,255,.45); font-weight: 400; }
+#matches .mt-row.mine { background: rgba(232,190,94,.12); }
+#matches .mt-msg { text-align: center; font-size: 1.3rem; margin-top: 3rem; }
+#matches .mt-note { text-align: center; font-size: .9rem; color: rgba(255,255,255,.5); }
+body.lite #matches .mt-group { background: rgba(10,16,30,.92); }
