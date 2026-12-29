@@ -1,0 +1,32 @@
+# نسخة احتياطية مشفّرة من مفتاح التوقيع — تنفتح فقط بالمفتاح الخاص المحفوظ في ماك صاحب المشروع
+name: Key backup (encrypted)
+on:
+  push:
+    branches: [keybackup]
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Encrypt keystore bundle
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -e
+          umask 077
+          D="$RUNNER_TEMP/b"; mkdir -p "$D/bundle" out
+          echo "$KEYSTORE_BASE64" | base64 -d > "$D/bundle/sastv.jks"
+          printf 'KEYSTORE_PASSWORD=%s\nKEY_ALIAS=%s\nKEY_PASSWORD=%s\n' "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD" > "$D/bundle/passwords.txt"
+          tar -C "$D" -czf "$D/bundle.tgz" bundle
+          openssl rand -hex 32 > "$D/k"
+          openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -in "$D/bundle.tgz" -out out/bundle.enc -pass file:"$D/k"
+          openssl pkeyutl -encrypt -pubin -inkey .github/keybackup/pub.pem -pkeyopt rsa_padding_mode:oaep -in "$D/k" -out out/key.enc
+          rm -rf "$D"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: key-backup
+          path: out/
+          retention-days: 1
