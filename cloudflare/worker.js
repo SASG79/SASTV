@@ -38,7 +38,16 @@ export default {
       const body = JSON.stringify({ lat: +cf.latitude || null, lng: +cf.longitude || null, city: cf.city || '', region: cf.region || '', country: cf.country || '', tz: cf.timezone || '' });
       return new Response(request.method === 'HEAD' ? null : body, { headers: secure(new Headers({ 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'access-control-allow-origin': '*' })) });
     }
-    if (low === '/download' || low === '/download/' || low === '/download/sastv.apk' || low === '/sastv.apk') return Response.redirect(APK, 302);
+    // ملف التطبيق يمر من هنا بدل التحويل لـ GitHub: التلفزيونات القديمة (أندرويد ٦) ما تعرف شهادات GitHub الجديدة، وتعرف شهادة هذا الموقع
+    if (low === '/download' || low === '/download/' || low === '/download/sastv.apk' || low === '/sastv.apk') {
+      try {
+        const r = await fetch(APK, { redirect: 'follow', cf: { cacheTtl: 600, cacheEverything: true } });
+        if (!r.ok) return Response.redirect(APK, 302);
+        const h = secure(new Headers({ 'content-type': 'application/vnd.android.package-archive', 'content-disposition': 'attachment; filename="SASTV.apk"', 'cache-control': 'public, max-age=600' }));
+        const len = r.headers.get('content-length'); if (len) h.set('content-length', len);
+        return new Response(request.method === 'HEAD' ? null : r.body, { headers: h });
+      } catch (e) { return Response.redirect(APK, 302); }
+    }
     if (low === '/en' || low === '/ar') return Response.redirect('https://' + CANONICAL + (low === '/en' ? '/en/' : '/') + url.search, 301);
     if (path.endsWith('/index.html')) return Response.redirect('https://' + CANONICAL + path.slice(0, -10) + url.search, 301);
     if (path.endsWith('/')) path += 'index.html';
