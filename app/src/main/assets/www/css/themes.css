@@ -490,3 +490,16 @@ html body.ui-apple .brand { gap: 0; }
 html body.ui-apple .brand img { order: 3; height: 3.4rem; width: auto; filter: drop-shadow(0 .2rem .6rem rgba(0,0,0,.4)); }
 html body.ui-apple .brand b { order: 2; font-size: 1.75rem; font-weight: 700; color: var(--gold); letter-spacing: .06em; margin-inline-end: .7rem; text-shadow: 0 .1rem .6rem rgba(0,0,0,.45); }
 html body.ui-apple .brand .brand-radio { order: 1; height: 2.6rem; margin-inline-end: 1.6rem; }
+
+/* اسم قصير للقائمة العلوية في الشكل السينمائي (عشان ما تتداخل مع الساعة) */
+.tile .sh { display: none; }
+html body.ui-cinema .tile b { display: none; }
+html body.ui-cinema .tile .sh { display: block; font-style: normal; font-size: 1.05rem; font-weight: 500; color: rgba(255,255,255,.85); white-space: nowrap; }
+html body.ui-cinema .tile.focus .sh { color: #fff; font-weight: 700; }
+html body.ui-cinema .tiles { gap: .2rem; overflow: hidden; }
+html body.ui-cinema .tile { padding: .45rem .8rem; }
+/* أوقات الصلاة اللي فاتت: أوضح (كانت باهتة مرة) */
+html body .pt.past { opacity: .82; }
+html body .pt .t, html body .pt b { color: #fff; }
+html body.ui-cinema .pt:not(.next) { background: rgba(8,12,22,.55) !important; border-color: rgba(255,255,255,.18); }
+html body.ui-cinema .pt:not(.next) .n { color: rgba(255,255,255,.78); }
