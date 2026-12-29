@@ -141,3 +141,20 @@ body.lite .tile, body.lite .pt, body.lite .next-card, body.lite .chip, body.lite
 body.theme-black .tile, body.theme-black .pt, body.theme-black .next-card, body.theme-black .chip { -webkit-backdrop-filter: none; backdrop-filter: none; background-color: rgba(255, 255, 255, .045); }
 
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
+
+/* الخط الكبير: نكبّر الكلام بس، ونصغّر المسافات والعناوين الضخمة في الصفحة الأولى عشان كل شي يبقى داخل الشاشة */
+html.text-large body.ui-cinema #home .next-card .name { font-size: 4rem !important; line-height: 1.05; }
+html.text-large body.ui-cinema #home .next-card .count { font-size: 1.6rem !important; }
+html.text-large body.ui-cinema #home .hero-actions { margin-top: .5rem !important; }
+html.text-large body.ui-cinema #home .ptimes { margin-top: .5rem !important; }
+html.text-large body.ui-cinema #home .pt { padding-block: .3rem !important; }
+html.text-large body.ui-cinema #home .hadith { margin-block: .4rem !important; padding-block: .35rem !important; }
+html.text-large body.ui-cinema #home .row-title { margin-block: .3rem !important; }
+html.text-large body.ui-apple #home .clock { font-size: 3.4rem !important; }
+html.text-large body.ui-apple #home .next-card .name { font-size: 2.6rem !important; }
+html.text-large body.ui-apple #home .tiles .tile { height: 5.4rem !important; }
+html.text-large body.ui-apple #home .pt { padding-block: .3rem !important; }
+html.text-large body.ui-apple #home .apps-row { padding-block: .4rem .6rem !important; }
+html.text-large body.ui-apple #home .hint { margin-top: .2rem !important; }
+html.text-large body.ui-cinema #home .apps-row .app { height: 5.6rem !important; }
+html.text-large body.ui-cinema #home .apps-row { padding-block: .4rem .6rem !important; }
