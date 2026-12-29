@@ -163,55 +163,78 @@
   var BAD = /(map|logo|flag|diagram|chart|plan|coat of arms|seal|svg|stamp|banknote|poster)/i;
   var onlinePhotos = true, photoTimer = 0, PHOTO_EVERY = 20 * 60000, userPhotos = [], userIdx = -1, bgScene = 'city';
 
-  // ---------------------------------------------------------------- معالم السعودية
-  // تصنيفات مختارة في ويكيميديا كومنز (مو بحث عام): صور ذات صلة، وبرخص حرة فقط، ومع اسم المصوّر
-  var LANDMARKS = {
-    alula:   { name: 'العُلا', cats: ["Landscapes of Al-'Ula", "Meda'in Saleh", "Elephant rock, Al-'Ula", "Old Town, Al-'Ula"] },
-    diriyah: { name: 'الدرعية', cats: ['Diriyah', 'Salwa Palace'] },
-    edge:    { name: 'حافة العالم وطويق', cats: ['Tuwaiq Escarpment'], files: ['Edge of the World.jpg', 'Hikers try to reach the edge.jpg'] },
-    abha:    { name: 'أبها وعسير', cats: ['Mountains of Abha, Saudi Arabia', 'Jabal Al-Sawdah', 'Rijal Alma’a Village'] },
-    taif:    { name: 'الطائف', cats: ['Al-Hada'] },
-    jeddah:  { name: 'جدة التاريخية والكورنيش', cats: ['Old Jeddah', 'Jeddah Corniche'] },
-    redsea:  { name: 'البحر الأحمر', cats: ['Umluj'] },
-    ahsa:    { name: 'الأحساء', cats: ['Jabal Al Qarah Caves', 'Alqarah Mountain', 'Al-Ahsa'] },
-    tabuk:   { name: 'تبوك', cats: ['Tabuk Province'] },
-    empty:   { name: 'الربع الخالي', cats: ["Ar-Rub' Al-Khali (Saudi Arabia)"] }
+  // الخلفيات الثابتة: صور مختارة بالاسم من ويكيميديا كومنز (رخص حرة، مع اسم المصوّر)، تُعرض بالترتيب وتتبدل كل ٢٠ دقيقة
+  var FIXED = {
+    jeddah: [
+      { f: "Hassan Anani Mosque, Jeddah Corniche.jpg", by: "Tahir mq", lic: "CC BY-SA 4.0" },
+      { f: "Jeddah Corniche (6573472311).jpg", by: "Sammy Six", lic: "CC BY 2.0" },
+      { f: "Jeddah Corniche 16.jpg", by: "Tahir mq", lic: "CC BY-SA 4.0" },
+      { f: "Jeddah Corniche 22.jpg", by: "Tahir mq", lic: "CC BY-SA 4.0" },
+      { f: "Jeddah Corniche 24.jpg", by: "Tahir mq", lic: "CC BY-SA 4.0" }
+    ],
+    alula: [
+      { f: "Mada'in Saleh 2017.jpg", by: "Ahmad AlHasanat", lic: "CC BY-SA 4.0" },
+      { f: "قصر الفريد.jpg", by: "Saudi Press Agency (SPA)", lic: "CC BY-SA 4.0" },
+      { f: "AlUla Hot Air Balloon (2023).jpg", by: "Saudi Press Agency (SPA)", lic: "CC BY-SA 4.0" },
+      { f: "AlUla; A Blend of History, Landscape, and Nature (2025)-2.jpg", by: "Saudi Press Agency (SPA)", lic: "CC BY-SA 4.0" },
+      { f: "Landscape at Shaden Resort, al-Ula, Saudi Arabia.jpg", by: "Richard Mortel", lic: "CC BY 2.0" }
+    ],
+    abha: [
+      { f: "رجال ألمع1.jpg", by: "Heritage Commission", lic: "CC BY-SA 4.0" },
+      { f: "Rijal Almaa, Aseer, Saudi Arabia (2020).jpg", by: "Saudi Press Agency (SPA)", lic: "CC BY-SA 4.0" },
+      { f: "Al Sowda Hill top 06.jpg", by: "Irshadpp", lic: "CC BY-SA 4.0" },
+      { f: "Al Sowda Hill top 04.jpg", by: "Irshadpp", lic: "CC BY-SA 4.0" },
+      { f: "رجال ألمع2.jpg", by: "Heritage Commission", lic: "CC BY-SA 4.0" }
+    ],
+    redsea: [
+      { f: "Empty Coast in Farasan Island.jpg", by: "Abdalrahman Mohrat", lic: "CC BY 2.0" },
+      { f: "Farasan Island 3.jpg", by: "Bandar Yuosef", lic: "CC BY 2.0" },
+      { f: "Red Sea at Farasan Island, Jazan Region, Saudi Arabia.jpg", by: "Richard Mortel", lic: "CC BY 2.0" },
+      { f: "Flamingos in Farasan Island, Saudi Arabia (2025).jpg", by: "Saudi Press Agency (SPA)", lic: "CC BY-SA 4.0" },
+      { f: "Red Sea’s Northern Harrat Beach in Umluj, Saudi Arabia (2025).jpg", by: "Saudi Press Agency (SPA)", lic: "CC BY-SA 4.0" }
+    ],
+    empty: [
+      { f: "Saudi Arabia Empty Quarter Nov. 2021 (68).jpg", by: "Richard Mortel", lic: "CC BY 2.0" },
+      { f: "Saudi Arabia Empty Quarter Nov. 2021 (20).jpg", by: "Richard Mortel", lic: "CC BY 2.0" },
+      { f: "Saudi Arabia Empty Quarter Nov. 2021 (44).jpg", by: "Richard Mortel", lic: "CC BY 2.0" },
+      { f: "In the Empty Quarter east of Najran, Saudi Arabia (26).jpg", by: "Richard Mortel", lic: "CC BY 2.0" },
+      { f: "In the Empty Quarter east of Najran, Saudi Arabia (13).jpg", by: "Richard Mortel", lic: "CC BY 2.0" }
+    ],
+    saudi: [
+      { f: "Al hada hill way.JPG", by: "Sajith Erattupetta", lic: "CC BY 4.0" },
+      { f: "Alqarah Mountain amd trees.jpg", by: "Ahmady4321", lic: "CC BY-SA 4.0" },
+      { f: "Diriyah Gate (2021).jpg", by: "Saudi press Agency (SPA)", lic: "CC BY-SA 4.0" },
+      { f: "Deraya.jpg", by: "Stourism", lic: "CC BY-SA 4.0" },
+      { f: "Saudi Arabia (6374669841).jpg", by: "Sammy Six", lic: "CC BY 2.0" }
+    ]
   };
-  // تصنيفات الصورة نفسها: نستبعد صور الكائنات والعينات (أصداف، حشرات، نباتات…) اللي تنحط في تصنيف المنطقة
-  var LM_BAD_CAT = /(shell|mollus|gastropod|specimen|species|taxon|holotype|insect|beetle|butterfl|moth|spider|scorpion|lizard|reptile|snake|fossil|herbari|botan|flora|fauna|animal|bird|coin|museum|artefact|artifact|manuscript|document|people|portrait|interior)/i;
-  var LM_BAD = /(indoor|interior|museum|college|minister|delegation|campaign|launch|inscription|betyl|sword|nissan|hotel|pool|resort|graveyard|school|bakery|usace|cameron|personnel|\bfig\b|pomegranate|apple|prickly|banknote|\bmap\b|logo|flag|diagram|\bplan\b|stamp|poster|portrait|meeting|conference|street circuit|formula|stadium)/i;
-  var commonsQueue = Promise.resolve();
-  // طلب واحد كل ثانية تقريباً: ويكيميديا ترفض الطلبات الكثيرة بنفس الوقت
-  function commons(params) {
-    var run = commonsQueue.then(function () {
-      var q = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=' + (document.body.classList.contains('lite') ? 1280 : 1920) + '&iiextmetadatafilter=LicenseShortName|Artist|Categories&' + params;
-      return fetch(q).then(function (r) { return r.json(); });
-    });
-    commonsQueue = run.then(function () { return new Promise(function (ok) { setTimeout(ok, 1100); }); }, function () { return new Promise(function (ok) { setTimeout(ok, 1100); }); });
-    return run;
-  }
-  function usable(j) {
-    var out = [], pages = (j && j.query && j.query.pages) || {};
-    Object.keys(pages).forEach(function (id) {
-      var pg = pages[id], ii = pg.imageinfo && pg.imageinfo[0];
-      if (!ii || ii.mime !== 'image/jpeg' || ii.width < 1600 || ii.width < ii.height * 1.3 || ii.width > ii.height * 2.3 || LM_BAD.test(pg.title) || LM_BAD_CAT.test((ii.extmetadata && ii.extmetadata.Categories && ii.extmetadata.Categories.value) || '')) return;
-      var md = ii.extmetadata || {}, lic = md.LicenseShortName ? md.LicenseShortName.value : '';
-      if (!FREE.test(lic)) return;
-      out.push({ src: ii.thumburl || ii.url, artist: strip(md.Artist && md.Artist.value) || 'Wikimedia Commons', lic: lic });
-    });
+  var FIXED_NAMES = { jeddah: 'جدة', alula: 'العُلا', abha: 'أبها وعسير', redsea: 'البحر الأحمر', empty: 'الربع الخالي', saudi: 'معالم السعودية' };
+  // «معالم السعودية»: صورها + أول صورتين من كل خلفية ثانية
+  function fixedList(id) {
+    if (id !== 'saudi') return (FIXED[id] || []).map(function (p) { return { p: p, place: FIXED_NAMES[id] }; });
+    var out = FIXED.saudi.map(function (p) { return { p: p, place: FIXED_NAMES.saudi }; });
+    ['alula', 'abha', 'redsea', 'empty', 'jeddah'].forEach(function (k) { FIXED[k].slice(0, 2).forEach(function (p) { out.push({ p: p, place: FIXED_NAMES[k] }); }); });
     return out;
   }
-  function landmarkPool(id) {
-    var L = LANDMARKS[id], key = 'lm_' + id, cached = cacheGet(key);
-    if (cached) return Promise.resolve(cached);
-    var jobs = L.cats.map(function (c) { return commons('generator=categorymembers&gcmtype=file&gcmlimit=200&gcmtitle=' + encodeURIComponent('Category:' + c)).then(usable).catch(function () { return []; }); });
-    if (L.files) jobs.push(commons('titles=' + encodeURIComponent(L.files.map(function (f) { return 'File:' + f; }).join('|'))).then(usable).catch(function () { return []; }));
-    return Promise.all(jobs).then(function (lists) {
-      var seen = {}, all = [];
-      lists.forEach(function (l) { l.forEach(function (p) { if (!seen[p.src]) { seen[p.src] = 1; all.push(p); } }); });
-      if (all.length) cacheSet(key, all);
-      return all;
-    });
+  function fixedUrl(f) {
+    return 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(f.replace(/ /g, '_')) + '?width=' + (document.body.classList.contains('lite') ? 1280 : 1920);
+  }
+  // الترتيب محفوظ: كل مرة نعرض الصورة اللي بعدها
+  function nextFixed(id) {
+    var list = fixedList(id); if (!list.length) return null;
+    var k = 'sastv_fix_' + id, i = 0;
+    try { i = (parseInt(localStorage.getItem(k), 10) + 1) || 0; } catch (e) { }
+    i = i % list.length;
+    try { localStorage.setItem(k, String(i)); } catch (e) { }
+    return list[i];
+  }
+  function showFixed(id) {
+    var it = nextFixed(id); if (!it) return false;
+    var src = fixedUrl(it.p.f); src = window.px ? px(src) : src;
+    var im = new Image();
+    im.onload = function () { photo.classList.remove('baked'); showPhoto(src, '📍 ' + it.place + ' • 📷 ' + it.p.by + ' • ' + it.p.lic + ' • Wikimedia Commons'); };
+    im.src = src;
+    return true;
   }
 
   // DOMParser ينتج مستند خامل: الصور والسكربتات اللي داخل نص ويكيميديا ما تشتغل
@@ -271,21 +294,8 @@
       showPhoto(userPhotos[userIdx], '');
       return;
     }
-    // معالم السعودية: صورة من المنطقة المختارة، أو من منطقة عشوائية كل مرة
-    if (bgScene !== 'city' && (bgScene === 'saudi' || LANDMARKS[bgScene])) {
-      var ids = Object.keys(LANDMARKS), tries = 0;
-      (function pick() {
-        var id = bgScene === 'saudi' ? ids[Math.floor(Math.random() * ids.length)] : bgScene;
-        landmarkPool(id).then(function (pool) {
-          if (st.photoKey !== key) return;
-          if (!pool.length) { if (bgScene === 'saudi' && ++tries < 3) return pick(); return; }
-          var p = pool[Math.floor(Math.random() * pool.length)];
-          photo.classList.remove('baked');
-          showPhoto(p.src, '📍 ' + LANDMARKS[id].name + ' • 📷 ' + p.artist + ' • ' + p.lic + ' • Wikimedia Commons');
-        }).catch(function () { });
-      })();
-      return;
-    }
+    // الخلفيات الجاهزة: صور ثابتة بالترتيب
+    if (bgScene !== 'city' && FIXED[bgScene]) { if (!onlinePhotos || !showFixed(bgScene)) useDrawing(); return; }
     // صور الطقس (غبار، مطر) تُستخدم في الفجر والنهار والغروب، والعاصفة تستخدم صورة المطر
     var ws = st.weather === 'storm' ? ['storm', 'rain'] : [st.weather], list = [];
     ws.forEach(function (w) {
@@ -304,6 +314,8 @@
     })();
     function online() {
       if (!onlinePhotos) return useDrawing();
+      // جدة: صور ثابتة مختارة بدل البحث العشوائي
+      if (st.city === 'jeddah' && showFixed('jeddah')) return;
       photoPool(st.city, st.phase).then(function (pool) {
         if (st.photoKey !== key) return;
         if (!pool.length) return useDrawing();
@@ -449,7 +461,7 @@
       if (st.phase) loadPhoto(false);
     },
     nextPhoto: function () { loadPhoto(true); },
-    LANDMARKS: LANDMARKS,
+    FIXED_NAMES: FIXED_NAMES,
     preview: function (weather, phase) { st.preview = weather || null; st.previewPhase = phase || null; st.phase = ''; apply(); },
     previewing: function () { return !!(st.preview || st.previewPhase); },
     pause: function (p) { paused = !!p; drawnStatic = false; },
