@@ -450,3 +450,21 @@ html body.ui-apple .brand .brand-radio.focus { background: #fff; color: #111; tr
 #contact .contact-mail { margin-top: 1.4rem !important; font-size: 1.2rem !important; color: rgba(255,255,255,.8); }
 #contact .contact-mail b { color: #fff !important; font-size: 1.35rem; }
 #contact .contact-txt small { display: block; margin-top: 1rem; color: rgba(255,255,255,.55); font-size: .9rem; }
+
+/* مداخل التلفزيون */
+.input-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 1.2rem; margin-top: 1.5rem; }
+.input-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .5rem; height: 10rem; border-radius: var(--rc, 1rem); background: rgba(10,16,30,.68); border: 1px solid rgba(255,255,255,.12); }
+.input-card .ic { width: 3.4rem; height: 3.4rem; display: grid; place-items: center; color: var(--gold); }
+.input-card .ic svg { width: 3rem; height: 3rem; }
+.input-card b { font-size: 1.35rem; }
+.input-card small { font-size: .9rem; color: #6fe3a1; }
+.input-card.off { opacity: .55; }
+.input-card.off small { color: rgba(255,255,255,.6); }
+.input-card.focus { background: #fff; color: #111; transform: scale(1.05); opacity: 1; }
+.input-card.focus small, .input-card.focus .ic { color: #111; }
+/* أبل: سبع بطاقات (مع المداخل) في صف واحد */
+html body.ui-apple #home .tiles { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+/* ألوان ثابتة حسب البطاقة نفسها (مو حسب ترتيبها) عشان بطاقة المداخل ما تلخبط الألوان */
+html body.ui-apple .tile[data-go="inputs"] { background: linear-gradient(160deg, #d6456b, #8f1f3f) !important; }
+html body.ui-apple .tile[data-go="apps"] { background: linear-gradient(160deg, #6b7785, #3a434f) !important; }
+html body.ui-apple .tile[data-go="settings"] { background: linear-gradient(160deg, #8e8e93, #4a4a4f) !important; }

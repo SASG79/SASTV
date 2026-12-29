@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '4.1.0';
+  var VERSION = '4.2.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -335,7 +335,7 @@
       pushBackupSoon();
       pushPrefsSoon();
       pushSchedule();
-      checkOverlay(); checkHome();
+      checkOverlay(); checkHome(); loadInputs();
       setInterval(pushSchedule, 6 * 3600000);
     }).catch(function () { $('phoneUrl').textContent = 'غير متاح'; });
   }
@@ -1917,7 +1917,7 @@
     back: function () { handleKey('back'); },
     // زر Home وهو داخل SASTV: يرجع للصفحة الأولى
     home: function () { if ($('adhan').classList.contains('show')) return; if (current !== 'home') go('home'); },
-    onResume: function () { loadApps(); lastInput = Date.now(); checkOverlay(); checkHome(); },
+    onResume: function () { loadApps(); lastInput = Date.now(); checkOverlay(); checkHome(); loadInputs(); },
     setBackground: function (b) { inBackground = !!b; },
     onNativeIqama: function () { },
     checkSetup: function () { checkSetup(); },
@@ -2027,6 +2027,39 @@
   }
   hooks.pinpick = { enter: renderPinPick };
   hooks.contact = { enter: renderContact };
+
+  // ================================================================ مداخل التلفزيون (HDMI والقنوات)
+  var tvInputs = [];
+  var INPUT_IC = { hdmi: 'hdmi', tuner: 'antenna', av: 'hdmi', component: 'hdmi', pc: 'hdmi', other: 'hdmi' };
+  function inputName(x) { return x.type === 'tuner' && /tuner|dtv|atv|^tv$/i.test(x.name) ? 'القنوات' : x.name; }
+  function loadInputs() {
+    if (!net.ok) return;
+    api('/api/inputs').then(function (l) {
+      tvInputs = Array.isArray(l) ? l : [];
+      var t = $('tileInputs'); if (t) t.hidden = !tvInputs.length;
+      var c = tvInputs.filter(function (x) { return x.connected; }).length;
+      if ($('subInputs')) $('subInputs').textContent = tvInputs.length ? c + ' متصل من ' + tvInputs.length : '';
+      if (current === 'inputs') renderInputs();
+    }).catch(function () { });
+  }
+  function openInput(x) {
+    api('/api/inputs/open?id=' + encodeURIComponent(x.id), {}).then(function (r) {
+      if (!r || !r.ok) toast(S.kiosk ? 'المداخل مقفلة في وضع القفل' : 'ما قدرت أفتح هذا المدخل');
+    }).catch(function () { toast('ما قدرت أفتح هذا المدخل'); });
+  }
+  function renderInputs() {
+    var box = $('inputList'); box.innerHTML = '';
+    if (!tvInputs.length) { box.innerHTML = '<p class="muted">ما لقيت مداخل في هذا الجهاز (أجهزة Android TV Box ما فيها مداخل غالباً).</p>'; return; }
+    // المتصل أول
+    tvInputs.slice().sort(function (a, b) { return (b.connected ? 1 : 0) - (a.connected ? 1 : 0); }).forEach(function (x, i) {
+      var r = el('div', 'input-card f' + (x.connected ? '' : ' off'), '<span class="ic" data-icon="' + INPUT_IC[x.type] + '"></span><b>' + esc(inputName(x)) + '</b><small>' + (x.connected ? 'متصل' : 'غير متصل') + '</small>');
+      if (!i) r.setAttribute('data-first', '1');
+      r._act = function () { openInput(x); };
+      box.appendChild(r);
+    });
+    if (window.fillIcons) fillIcons(box);
+  }
+  hooks.inputs = { enter: function () { renderInputs(); loadInputs(); } };
 
   // ================================================================ قائمة التطبيق (ضغط مطوّل)
   var menuApp = null;

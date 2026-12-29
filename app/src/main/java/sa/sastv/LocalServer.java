@@ -429,6 +429,15 @@ public class LocalServer {
                     json(out, "{\"ok\":true}");
                     return;
                 }
+                case "/api/inputs":
+                    if (!local) { forbidden(out); return; }
+                    json(out, TvInputs.list(ctx));
+                    return;
+                case "/api/inputs/open":
+                    if (!local && !method.equals("POST")) { forbidden(out); return; }
+                    if (Prefs.kiosk(ctx)) { json(out, "{\"ok\":false}"); return; }
+                    json(out, "{\"ok\":" + TvInputs.open(ctx, q.get("id")) + "}");
+                    return;
                 case "/api/launch":
                     // من التلفزيون نفسه أو من لوحة التحكم في الجوال
                     if (!local && !method.equals("POST")) { forbidden(out); return; }
