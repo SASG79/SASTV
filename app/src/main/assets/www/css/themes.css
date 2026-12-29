@@ -506,3 +506,28 @@ html body.ui-cinema .pt:not(.next) .n { color: rgba(255,255,255,.78); }
 
 /* شعار خاص: ما يطلع شعار SASTV قبله */
 html.mylogo #wLogo:not(.ready), html.mylogo #home .brand img:not(.ready) { visibility: hidden; }
+
+/* رمضان */
+.ram-line { margin-top: .5rem; font-size: 1.25rem; font-weight: 700; color: var(--gold2, #f3d58f); text-shadow: 0 .1rem .6rem rgba(0,0,0,.5); font-variant-numeric: tabular-nums; }
+.ram-line[hidden], #heroImsak[hidden], .adhan-dua[hidden] { display: none !important; }
+.adhan-dua { font-size: 1.35rem; color: var(--gold2, #f3d58f); margin: .4rem 0 .8rem; }
+#imsak .im-list { max-width: 70rem; margin: 1rem auto 0; padding-bottom: 1rem; }
+#imsak .im-row { display: grid; grid-template-columns: 9rem 5rem repeat(6, 1fr); align-items: center; gap: .5rem; padding: .45rem 1rem; border-radius: .7rem; font-size: 1.05rem; font-variant-numeric: tabular-nums; text-align: center; }
+#imsak .im-row span:first-child { text-align: start; }
+#imsak .im-row:nth-child(even):not(.im-head) { background: rgba(255,255,255,.05); }
+#imsak .im-head { color: var(--gold); font-weight: 700; background: rgba(10,16,30,.75); position: sticky; top: 0; z-index: 1; }
+#imsak .im-row.today { background: rgba(232,190,94,.22) !important; outline: 1px solid rgba(232,190,94,.6); }
+#imsak .im-row .imk, #imsak .im-row .mg { font-weight: 700; color: #fff; }
+#imsak .im-note { display: block; text-align: center; color: rgba(255,255,255,.55); margin-top: .6rem; }
+/* اختيار البطولات */
+#mtpick .mp-list { max-width: 52rem; margin: 1rem auto 0; display: flex; flex-direction: column; gap: .5rem; padding-bottom: 2rem; }
+#mtpick .mp-row { display: flex; gap: .6rem; align-items: stretch; }
+#mtpick .mp-t { flex: 1; display: flex; align-items: center; gap: 1rem; padding: .6rem 1.1rem; border-radius: var(--rc, 1rem); background: rgba(10,16,30,.68); border: 1px solid rgba(255,255,255,.1); }
+#mtpick .mp-t b { font-size: 1.15rem; flex: 1; }
+#mtpick .mp-t small { color: rgba(255,255,255,.6); direction: ltr; }
+#mtpick .mp-t:not(.on) b { opacity: .5; }
+#mtpick .mp-up { display: grid; place-items: center; padding: 0 1rem; border-radius: var(--rc, 1rem); background: rgba(10,16,30,.68); border: 1px solid rgba(255,255,255,.1); font-size: .95rem; }
+#mtpick .mp-up.off { opacity: .3; }
+#matches .mt-days .mt-pick { margin-inline-start: 1.5rem; }
+#imsak .im-list { background: rgba(8,12,22,.86); border-radius: var(--rc, 1rem); padding: .4rem .5rem 1rem; border: 1px solid rgba(255,255,255,.1); }
+#imsak .im-head { background: rgba(20,28,46,.98); }

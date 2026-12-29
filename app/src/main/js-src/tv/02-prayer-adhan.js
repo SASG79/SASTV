@@ -187,6 +187,7 @@
     $('nextCount').textContent = pad(hh) + ':' + pad(mm) + ':' + pad(ss);
     $('skNext').textContent = 'أذان ' + np.p.name + ' بعد ' + (hh ? hh + ' ساعة و ' : '') + mm + ' دقيقة';
     if (now.getSeconds() === 0) { renderPrayers(now); updateTileSubs(); }
+    ramadanTick(now); afterPrayerTick(now);
 
     // الأذان والتنبيه
     D.prayers.forEach(function (p) {
@@ -217,6 +218,7 @@
   function triggerAdhan(p, at) {
     $('adhanTitle').textContent = 'حان الآن موعد أذان ' + p.name;
     $('adhanSub').textContent = 'حسب التوقيت المحلي لمدينة ' + city().name;
+    ramadanAdhanNote(p);
     $('adhan').classList.add('show');
     setFocus($('adhanClose'));
     var a = $('audio'); if (!a.paused) { a.pause(); updatePlayer(); }

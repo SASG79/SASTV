@@ -49,7 +49,7 @@ body { margin: 0; background: #0b1220; color: #ece8df; font-family: 'Plex Ar', s
     <div class="clockbox"><div class="clock" id="clock"></div><div class="dates" id="dates"></div></div>
   </div>
   <div class="prayer-hero">
-    <div class="next-card"><div class="lbl">الصلاة القادمة</div><div class="name" id="nextName">—</div><div class="count" id="nextCount">--:--:--</div><div class="hero-wx" id="heroWx"></div><div class="hero-actions"><div class="btn f hero-play" id="heroPlay">▶ إذاعة القرآن الكريم</div><div class="btn f hero-more" data-go="adhkar">الأذكار</div></div></div>
+    <div class="next-card"><div class="lbl">الصلاة القادمة</div><div class="name" id="nextName">—</div><div class="count" id="nextCount">--:--:--</div><div class="hero-wx" id="heroWx"></div><div class="ram-line" id="ramLine" hidden></div><div class="hero-actions"><div class="btn f hero-play" id="heroPlay">▶ إذاعة القرآن الكريم</div><div class="btn f hero-more" data-go="adhkar">الأذكار</div><div class="btn f hero-more" data-go="imsak" id="heroImsak" hidden>الإمساكية</div></div></div>
     <div class="ptimes" id="ptimes"></div>
   </div>
   <div class="tiles" id="tiles">
@@ -174,8 +174,17 @@ body { margin: 0; background: #0b1220; color: #ece8df; font-family: 'Plex Ar', s
 </section>
 <section class="screen" id="matches">
   <div class="head"><span class="hic" data-icon="ball"></span><div><h1>المباريات</h1><span class="sub">أهم الدوريات والمنتخبات، بوقتها وناقلها</span></div></div>
-  <div class="mt-days"><div class="btn f" id="mtPrev">▶ اليوم اللي قبله</div><b id="mtDay">اليوم</b><div class="btn f" id="mtNext" data-first="1">اليوم اللي بعده ◀</div></div>
+  <div class="mt-days"><div class="btn f" id="mtPrev">▶ اليوم اللي قبله</div><b id="mtDay">اليوم</b><div class="btn f" id="mtNext" data-first="1">اليوم اللي بعده ◀</div><div class="btn f mt-pick" id="mtPick">البطولات</div></div>
   <div class="mt-list" id="mtList"></div>
+</section>
+<section class="screen" id="imsak">
+  <div class="head"><span class="hic" data-icon="crescent"></span><div><h1>إمساكية رمضان</h1><span class="sub" id="imsakSub"></span></div></div>
+  <div class="im-list" id="imsakList"></div>
+  <small class="im-note">الإمساك قبل أذان الفجر بـ١٠ دقائق. الأوقات حسب مدينتك وطريقة الحساب في الإعدادات.</small>
+</section>
+<section class="screen" id="mtpick">
+  <div class="head"><span class="hic" data-icon="ball"></span><div><h1>البطولات في المباريات</h1><span class="sub">OK يظهر البطولة أو يخفيها • «لفوق» يقدّمها في الترتيب</span></div></div>
+  <div class="mp-list" id="mtPickList"></div>
 </section>
 <section class="screen" id="diag">
   <div class="head"><span class="hic" data-icon="sliders"></span><div><h1>فحص الجهاز</h1><span class="sub">نفحص الذاكرة والشبكة والأذان والصلاحيات، ونقولك وش تسوي لو فيه شي</span></div></div>
@@ -278,6 +287,7 @@ body { margin: 0; background: #0b1220; color: #ece8df; font-family: 'Plex Ar', s
   <div class="mosque">🕌</div>
   <h2 id="adhanTitle"></h2>
   <p id="adhanSub"></p>
+  <p class="adhan-dua" id="adhanDua" hidden></p>
   <div class="iq" id="iqama"></div>
   <div class="btn f" id="adhanClose">إغلاق</div>
   <small class="adhan-credit" id="adhanCredit"></small>

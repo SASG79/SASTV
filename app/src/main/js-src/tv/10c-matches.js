@@ -69,6 +69,8 @@
     'Senegal': 'السنغال', 'Ghana': 'غانا', 'Ivory Coast': 'ساحل العاج', 'Nigeria': 'نيجيريا', 'Cameroon': 'الكاميرون', 'South Africa': 'جنوب أفريقيا', 'Cape Verde': 'الرأس الأخضر',
     'Congo DR': 'الكونغو الديمقراطية', 'Mali': 'مالي', 'New Zealand': 'نيوزيلندا'
   };
+  // البطولات المختارة بترتيبك (من الإعدادات ← البطولات في المباريات)
+  function mtLeaguesOn() { return mtOrder().filter(function (id) { return !mtHidden(id); }).map(function (id) { return MT_LEAGUES.filter(function (l) { return l.id === id; })[0]; }).filter(Boolean); }
   function mtName(n) { return (typeof TEAMS !== 'undefined' && TEAMS[n]) || MT_AR[n] || n || '؟'; }
   var mt = { day: 0, cache: {}, busy: false, timer: null };
   function mtDate(off) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + off); return d; }
@@ -115,7 +117,7 @@
     if (mt.busy) return Promise.resolve(c || null);
     mt.busy = true;
     var prev = mtYmd(mtDate(off - 1)), jobs = [];
-    MT_LEAGUES.forEach(function (lg) {
+    mtLeaguesOn().forEach(function (lg) {
       var days = lg.intl ? [prev, key] : [key];
       days.forEach(function (ds) {
         jobs.push(function () {
@@ -157,7 +159,7 @@
     if (!res) { box.innerHTML = '<p class="muted mt-msg">جاري تحميل المباريات…</p>'; return; }
     if (!res.list.length) { box.innerHTML = '<p class="muted mt-msg">' + (res.ok ? 'ما فيه مباريات ' + esc(mtDayName(mt.day)) + ' في البطولات المهمة.' : 'تعذر تحميل المباريات، تأكد من الإنترنت.') + '</p>'; return; }
     var fav = S.team ? mtName(S.team) : '';
-    MT_LEAGUES.forEach(function (lg) {
+    mtLeaguesOn().forEach(function (lg) {
       var ms = res.list.filter(function (m) { return m.lg.id === lg.id; });
       if (!ms.length) return;
       // المباشرة أول، بعدها حسب الوقت
@@ -188,6 +190,7 @@
     enter: function () {
       var p = $('mtPrev'), n = $('mtNext');
       p._act = function () { mtStep(-1); }; n._act = function () { mtStep(1); };
+      var pk = $('mtPick'); if (pk) pk._act = function () { go('mtpick'); };
       mtShow(false);
       clearInterval(mt.timer);
       // تحديث النتائج كل دقيقة والشاشة مفتوحة

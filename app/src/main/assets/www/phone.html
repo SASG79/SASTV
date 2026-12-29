@@ -536,6 +536,10 @@ function sasMain() {
     { k: 'video', l: 'الأذان وفيه فيديو شغّال', opts: function () { return [{ id: 'full', name: 'أذان كامل' }, { id: 'banner', name: 'تنبيه بدون صوت' }]; } },
     { k: 'remind', l: 'تنبيه قبل الأذان بـ١٠ دقائق' },
     { k: 'iqama', l: 'عدّاد وتنبيه الإقامة' },
+    { k: 'afterAdhkar', l: 'أذكار بعد الصلاة تلقائياً' },
+    { h: '🌙 رمضان' },
+    { k: 'ramadan', l: 'وضع رمضان', opts: function () { return [{ id: 'auto', name: 'تلقائي في رمضان' }, { id: 'on', name: 'دائماً' }, { id: 'off', name: 'مطفي' }]; } },
+    { k: 'suhoor', l: 'تنبيه السحور', opts: function () { return [{ id: 0, name: 'بدون' }, { id: 30, name: 'قبل الفجر بـ٣٠ دقيقة' }, { id: 45, name: 'قبل الفجر بـ٤٥ دقيقة' }, { id: 60, name: 'قبل الفجر بساعة' }]; } },
     { h: '🌿 التذكير' },
     { k: 'salawat', l: 'سطر «صلّ على النبي ﷺ»', opts: function () { return [0, 30, 45, 60, 90].map(function (m) { return { id: m, name: m ? 'كل ' + m + ' دقيقة' : 'مقفل' }; }); } },
     { k: 'kahf', l: 'تذكير الكهف يوم الجمعة' },
@@ -558,6 +562,7 @@ function sasMain() {
     { k: 'screensaver', l: 'السكينة التلقائية بعد', opts: function () { return [0, 5, 10, 20, 30].map(function (m) { return { id: m, name: m ? m + ' دقيقة' : 'إيقاف' }; }); } },
     { h: '⚽ شريط المعلومات' },
     { k: 'team', l: 'فريقك المفضل', opts: function (L) { return L.teams; } },
+    { k: 'matchAlert', l: 'تنبيه مباريات فريقك' },
     { k: 'prices', l: 'الدولار والذهب' },
     { h: '⚙️ عام' },
     { k: 'autoUpdate', l: 'التحديث التلقائي' }

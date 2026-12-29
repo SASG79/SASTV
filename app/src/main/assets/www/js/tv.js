@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '4.9.4';
+  var VERSION = '4.10.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -10,7 +10,7 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   // ================================================================ الإعدادات
-  var DEF = { showCode: false, adhanLen: 'full', adhanVol: 0, homeKeep: true, adhanVoice: 'madinah', ui: 'cinema', accent: 'auto', cards: 'glass', bgScene: 'city', hadith: true, pinned: [], introSound: 'cine', eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'auto', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
+  var DEF = { ramadan: 'auto', suhoor: 45, afterAdhkar: true, matchAlert: true, mtOrder: [], mtHide: [], showCode: false, adhanLen: 'full', adhanVol: 0, homeKeep: true, adhanVoice: 'madinah', ui: 'cinema', accent: 'auto', cards: 'glass', bgScene: 'city', hadith: true, pinned: [], introSound: 'cine', eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'auto', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
               screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, autoUpdate: true, bgAdhan: true, bgSound: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
               reciterServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' };
   var S = (function () { try { var s = JSON.parse(localStorage.getItem('sastv') || '{}'); for (var k in DEF) if (!(k in s)) s[k] = DEF[k]; return s; } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
@@ -423,7 +423,7 @@
     } else if (ev.type === 'set' && typeof ev.key === 'string') {
       remoteSet(ev.key, ev.value, typeof ev.pin === 'string' ? ev.pin : '');
     } else if (ev.type === 'open' && typeof ev.screen === 'string') {
-      if (['home', 'quran', 'adhkar', 'games', 'settings', 'apps', 'sakina', 'about', 'contact', 'diag', 'matches', 'inputs'].indexOf(ev.screen) >= 0) go(ev.screen);
+      if (['home', 'quran', 'adhkar', 'games', 'settings', 'apps', 'sakina', 'about', 'contact', 'diag', 'matches', 'inputs', 'imsak', 'mtpick'].indexOf(ev.screen) >= 0) go(ev.screen);
     } else if (ev.type === 'testAdhan') {
       triggerAdhan(D.prayers[ev.fajr ? 0 : 2], new Date());
     } else if (ev.type === 'stopAudio') {
@@ -636,6 +636,7 @@
     $('nextCount').textContent = pad(hh) + ':' + pad(mm) + ':' + pad(ss);
     $('skNext').textContent = 'أذان ' + np.p.name + ' بعد ' + (hh ? hh + ' ساعة و ' : '') + mm + ' دقيقة';
     if (now.getSeconds() === 0) { renderPrayers(now); updateTileSubs(); }
+    ramadanTick(now); afterPrayerTick(now);
 
     // الأذان والتنبيه
     D.prayers.forEach(function (p) {
@@ -666,6 +667,7 @@
   function triggerAdhan(p, at) {
     $('adhanTitle').textContent = 'حان الآن موعد أذان ' + p.name;
     $('adhanSub').textContent = 'حسب التوقيت المحلي لمدينة ' + city().name;
+    ramadanAdhanNote(p);
     $('adhan').classList.add('show');
     setFocus($('adhanClose'));
     var a = $('audio'); if (!a.paused) { a.pause(); updatePlayer(); }
@@ -1129,7 +1131,7 @@
       adhan: BOOL, remind: BOOL, iqama: BOOL, h24: BOOL, bgAdhan: BOOL, bgSound: BOOL, kahf: BOOL, prices: BOOL, bgAnim: BOOL, bgPhotos: BOOL, autoUpdate: BOOL,
       video: ['full', 'banner'], salawat: [0, 30, 45, 60, 90], theme: ['live', 'black'], bgCity: ['auto', 'riyadh', 'jeddah'],
       team: FAV_TEAMS, screensaver: [0, 5, 10, 20, 30],
-      ui: ['cinema', 'apple'], adhanVoice: VOICES, adhanVol: [0, 30, 50, 70], adhanLen: ['full', 'short'], accent: ACCENTS, cards: CARDS, bgScene: SCENES, hadith: BOOL, showCode: BOOL, introSound: INTROS, eyeCare: BOOL, textSize: ['normal', 'large'], glass: ['auto', 'on', 'off'],
+      ui: ['cinema', 'apple'], adhanVoice: VOICES, adhanVol: [0, 30, 50, 70], adhanLen: ['full', 'short'], accent: ACCENTS, cards: CARDS, bgScene: SCENES, hadith: BOOL, showCode: BOOL, ramadan: ['auto', 'on', 'off'], suhoor: [0, 30, 45, 60], afterAdhkar: BOOL, matchAlert: BOOL, introSound: INTROS, eyeCare: BOOL, textSize: ['normal', 'large'], glass: ['auto', 'on', 'off'],
       brand: { text: 20, min: 1 }, welcomeMsg: { text: 80, min: 0 }, welcome: BOOL, autostart: BOOL
     };
   }
@@ -1674,7 +1676,7 @@
   function cycle(list, cur, dir) { var i = list.indexOf(cur); return list[(i + dir + list.length) % list.length]; }
   var pv = { w: '', p: '' };
   var SETTINGS = [
-    { group: 'الصلاة والأذان', icon: 'pin', label: 'المدينة', get: function () { return S.city === 'auto' ? 'تلقائي: ' + city().name : city().name; }, change: function (d) { var ids = D.cities.map(function (c) { return c.id; }); if (S.customCity) ids.unshift('custom'); ids.unshift('auto'); S.city = cycle(ids, S.city, d); refreshTimes(); if (S.city === 'auto') detectCity(true); } },
+    { group: 'الصلاة والأذان', icon: 'pin', label: 'المدينة', get: function () { return (S.city === 'auto' ? 'تلقائي: ' + city().name : city().name) + (cityPending ? ' • OK للتأكيد' : ''); }, ok: cityConfirm, change: function (d) { var before = S.city; var ids = D.cities.map(function (c) { return c.id; }); if (S.customCity) ids.unshift('custom'); ids.unshift('auto'); S.city = cycle(ids, S.city, d); cityChanged(before); refreshTimes(); if (S.city === 'auto') detectCity(true); } },
     { icon: 'compass', label: 'البحث عن أي مدينة في العالم', action: function () { go('citysearch'); } },
     { icon: 'sliders', label: 'طريقة الحساب', get: function () { return method().name; }, change: function (d) { S.method = cycle(D.methods.map(function (m) { return m.id; }), S.method, d); refreshTimes(); } },
     { icon: 'sunhalf', label: 'مذهب العصر', get: function () { return S.asr === 2 ? 'الحنفي' : 'الجمهور'; }, change: function () { S.asr = S.asr === 2 ? 1 : 2; refreshTimes(); } },
@@ -1748,15 +1750,22 @@
     { icon: 'lock', label: 'إظهار رمز الربط في الصفحة الأولى', on: function () { return !!S.showCode; }, change: function () { S.showCode = !S.showCode; showPhoneLink(); } },
     { icon: 'phone', label: 'الجوالات المرتبطة (اضغط لفك الربط)', get: function () { return net.paired != null ? String(net.paired) : '—'; }, action: function () { resetPairing(); } },
     { icon: 'sliders', label: 'فحص الجهاز', get: function () { return 'الذاكرة والشبكة والأذان'; }, action: function () { go('diag'); } },
+    { icon: 'crescent', label: 'وضع رمضان', get: function () { return { auto: 'تلقائي في رمضان', on: 'دائماً', off: 'مطفي' }[S.ramadan || 'auto']; }, change: function (d) { S.ramadan = cycle(['auto', 'on', 'off'], S.ramadan || 'auto', d); } },
+    { icon: 'bell', label: 'تنبيه السحور', get: function () { return +S.suhoor ? 'قبل الفجر بـ' + S.suhoor + ' دقيقة' : 'بدون'; }, change: function (d) { S.suhoor = cycle([0, 30, 45, 60], +S.suhoor || 0, d); } },
+    { icon: 'calc', label: 'الإمساكية', get: function () { return 'أوقات رمضان كاملة'; }, action: function () { go('imsak'); } },
+    { icon: 'mosque', label: 'أذكار بعد الصلاة تلقائياً', on: function () { return S.afterAdhkar !== false; }, change: function () { S.afterAdhkar = S.afterAdhkar === false; toast(S.afterAdhkar ? 'بعد الإقامة بـ١٠ دقائق تطلع أذكار بعد الصلاة (لو SASTV على الشاشة)' : 'انطفت أذكار بعد الصلاة التلقائية'); } },
+    { icon: 'bell', label: 'تنبيه مباريات فريقك', on: function () { return S.matchAlert !== false; }, change: function () { S.matchAlert = S.matchAlert === false; } },
+    { icon: 'star', label: 'البطولات في المباريات', get: function () { var n = MT_LEAGUES.length - (S.mtHide || []).length; return n + ' من ' + MT_LEAGUES.length; }, action: function () { go('mtpick'); } },
     { icon: 'info', label: 'الإصدار', get: function () { return 'SASTV ' + VERSION; }, info: true }
   ];
   // الإعدادات مقسّمة لأقسام: قائمة على اليمين، والقسم المختار بس يطلع (أسهل بالريموت)
   var SET_CATS = [
-    { id: 'prayer', icon: 'pin', name: 'الصلاة والأذان', items: ['المدينة', 'البحث عن أي مدينة في العالم', 'طريقة الحساب', 'مذهب العصر', 'تشغيل صوت الأذان', 'المؤذن', 'مدة الأذان', 'رفع الصوت وقت الأذان', 'أصوات الأذان والإقامة من جوالك', 'تنبيه قبل الأذان بـ١٠ دقائق', 'عدّاد الإقامة', 'سطر «صلّ على النبي ﷺ»', 'تذكير سورة الكهف يوم الجمعة', 'معاينة شاشة الأذان', 'تجربة صوت الأذان'] },
+    { id: 'prayer', icon: 'pin', name: 'الصلاة والأذان', items: ['المدينة', 'البحث عن أي مدينة في العالم', 'طريقة الحساب', 'مذهب العصر', 'تشغيل صوت الأذان', 'المؤذن', 'مدة الأذان', 'رفع الصوت وقت الأذان', 'أصوات الأذان والإقامة من جوالك', 'تنبيه قبل الأذان بـ١٠ دقائق', 'عدّاد الإقامة', 'سطر «صلّ على النبي ﷺ»', 'تذكير سورة الكهف يوم الجمعة', 'أذكار بعد الصلاة تلقائياً', 'معاينة شاشة الأذان', 'تجربة صوت الأذان'] },
+    { id: 'ramadan', icon: 'crescent', name: 'رمضان', items: ['وضع رمضان', 'تنبيه السحور', 'الإمساكية'] },
     { id: 'overlay', icon: 'bell', name: 'الأذان فوق التطبيقات', items: ['الأذان وأنا في تطبيق ثاني', 'الصوت في التطبيقات الثانية', 'الأذان وفيه فيديو شغّال', 'الشريط فوق التطبيقات (صلاحية)', 'تجربة الأذان فوق تطبيق ثاني'] },
     { id: 'look', icon: 'image', name: 'الشكل والألوان', items: ['شكل الواجهة', 'لون الواجهة', 'زوايا البطاقات', 'حجم الخط', 'راحة العين ليلاً', 'المؤثرات'] },
     { id: 'bg', icon: 'globe', name: 'الخلفية والطقس', items: ['نوع الخلفية', 'صور الخلفية', 'مدينة الخلفية', 'صور حقيقية من الإنترنت', 'الصورة التالية', 'حركة المطر والغبار والنجوم', 'معاينة الطقس', 'معاينة وقت اليوم'] },
-    { id: 'brand', icon: 'star', name: 'الصفحة الأولى والترحيب', items: ['اسم الواجهة والشعار', 'أحاديث مختارة في الصفحة الأولى', 'تثبيت تطبيقات في الصفحة الأولى', 'فريقك المفضل', 'أسعار الدولار والذهب', 'نظام الساعة', 'شاشة الترحيب عند التشغيل', 'نغمة الدخول', 'معاينة شاشة الترحيب'] },
+    { id: 'brand', icon: 'star', name: 'الصفحة الأولى والترحيب', items: ['اسم الواجهة والشعار', 'أحاديث مختارة في الصفحة الأولى', 'تثبيت تطبيقات في الصفحة الأولى', 'فريقك المفضل', 'تنبيه مباريات فريقك', 'البطولات في المباريات', 'أسعار الدولار والذهب', 'نظام الساعة', 'شاشة الترحيب عند التشغيل', 'نغمة الدخول', 'معاينة شاشة الترحيب'] },
     { id: 'phone', icon: 'phone', name: 'الجوال والتحكم', items: ['التحكم من الجوال (الريموت والرسائل والرفع)', 'رابط لوحة الجوال', 'رمز ربط الجوال', 'إظهار رمز الربط في الصفحة الأولى', 'الجوالات المرتبطة (اضغط لفك الربط)'] },
     { id: 'lock', icon: 'lock', name: 'القفل والأمان', items: ['وضع القفل', 'التطبيقات المسموحة وهو مقفل', 'رمز القفل', 'القفل الكامل'] },
     { id: 'general', icon: 'tv', name: 'التلفزيون', items: ['SASTV واجهة رئيسية (زر Home)', 'فتح الواجهة تلقائياً عند تشغيل التلفزيون', 'السكينة التلقائية بعد', 'إعدادات التلفزيون'] },
@@ -1792,7 +1801,7 @@
       else val = '<span class="v"><em>‹</em>' + esc(s.get()) + '<em>›</em></span>';
       var row = el('div', 'set f' + (s.info ? ' info' : ''), '<span class="si">' + icon(s.icon) + '</span><span class="sl">' + s.label + '</span>' + val);
       row.dataset.i = i;
-      row._act = function () { if (s.action) s.action(); else if (s.change) { s.change(1); save(); renderSettings(); } };
+      row._act = function () { if (s.ok) s.ok(); else if (s.action) s.action(); else if (s.change) { s.change(1); save(); renderSettings(); } };
       panel.appendChild(row);
     });
     if (current === 'settings') {
@@ -1842,6 +1851,8 @@
     for (var i = 0; i < (S.bgAdhan ? 30 : 0); i++) {
       var day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
       var t = computeDay(day);
+      // تنبيه السحور في رمضان (يطلع فوق التطبيقات)
+      if (+S.suhoor && ramadanActive(day)) { var sat = t.fajr.getTime() - S.suhoor * 60000; if (sat > now.getTime()) items.push({ at: sat, kind: 'remind', key: 'suhoor', name: 'السحور', city: c.name, title: '🌙 وقت السحور', sub: 'باقي ' + S.suhoor + ' دقيقة على أذان الفجر' }); }
       D.prayers.forEach(function (p) {
         if (!p.adhan) return;
         var at = t[p.key].getTime();
@@ -1967,6 +1978,7 @@
       if (fired[id]) return;
       fired[id] = 1;
       var p = D.prayers.filter(function (x) { return x.key === key; })[0];
+      if (key === 'suhoor' && !background) { toast('🌙 وقت السحور: باقي ' + (+S.suhoor || 0) + ' دقيقة على أذان الفجر', 15000); return; }
       if (background) { if (isAdhan && !audio.paused) { audio.pause(); updatePlayer(); } return; }
       if (!p) return;
       if (isAdhan) triggerAdhan(p, new Date()); else if (S.remind) toast('🔔 باقي ١٠ دقائق على أذان ' + p.name, 8000);
@@ -2350,6 +2362,8 @@
     'Senegal': 'السنغال', 'Ghana': 'غانا', 'Ivory Coast': 'ساحل العاج', 'Nigeria': 'نيجيريا', 'Cameroon': 'الكاميرون', 'South Africa': 'جنوب أفريقيا', 'Cape Verde': 'الرأس الأخضر',
     'Congo DR': 'الكونغو الديمقراطية', 'Mali': 'مالي', 'New Zealand': 'نيوزيلندا'
   };
+  // البطولات المختارة بترتيبك (من الإعدادات ← البطولات في المباريات)
+  function mtLeaguesOn() { return mtOrder().filter(function (id) { return !mtHidden(id); }).map(function (id) { return MT_LEAGUES.filter(function (l) { return l.id === id; })[0]; }).filter(Boolean); }
   function mtName(n) { return (typeof TEAMS !== 'undefined' && TEAMS[n]) || MT_AR[n] || n || '؟'; }
   var mt = { day: 0, cache: {}, busy: false, timer: null };
   function mtDate(off) { var d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() + off); return d; }
@@ -2396,7 +2410,7 @@
     if (mt.busy) return Promise.resolve(c || null);
     mt.busy = true;
     var prev = mtYmd(mtDate(off - 1)), jobs = [];
-    MT_LEAGUES.forEach(function (lg) {
+    mtLeaguesOn().forEach(function (lg) {
       var days = lg.intl ? [prev, key] : [key];
       days.forEach(function (ds) {
         jobs.push(function () {
@@ -2438,7 +2452,7 @@
     if (!res) { box.innerHTML = '<p class="muted mt-msg">جاري تحميل المباريات…</p>'; return; }
     if (!res.list.length) { box.innerHTML = '<p class="muted mt-msg">' + (res.ok ? 'ما فيه مباريات ' + esc(mtDayName(mt.day)) + ' في البطولات المهمة.' : 'تعذر تحميل المباريات، تأكد من الإنترنت.') + '</p>'; return; }
     var fav = S.team ? mtName(S.team) : '';
-    MT_LEAGUES.forEach(function (lg) {
+    mtLeaguesOn().forEach(function (lg) {
       var ms = res.list.filter(function (m) { return m.lg.id === lg.id; });
       if (!ms.length) return;
       // المباشرة أول، بعدها حسب الوقت
@@ -2469,12 +2483,197 @@
     enter: function () {
       var p = $('mtPrev'), n = $('mtNext');
       p._act = function () { mtStep(-1); }; n._act = function () { mtStep(1); };
+      var pk = $('mtPick'); if (pk) pk._act = function () { go('mtpick'); };
       mtShow(false);
       clearInterval(mt.timer);
       // تحديث النتائج كل دقيقة والشاشة مفتوحة
       mt.timer = setInterval(function () { if (current !== 'matches') { clearInterval(mt.timer); return; } mtShow(false); }, 60000);
     }
   };
+  // ================================================================ رمضان
+  // يشتغل تلقائياً في شهر رمضان (تقويم أم القرى)، أو دائماً/أبداً من الإعدادات
+  var ramDay = '', ramOn = false;
+  function ramadanActive(now) {
+    var k = now.toDateString();
+    if (k !== ramDay) { ramDay = k; ramOn = hijriParts(now).month === 9; }
+    return S.ramadan === 'on' || (S.ramadan !== 'off' && ramOn);
+  }
+  function hm(ms) { var h = Math.floor(ms / 3600000), m = Math.floor(ms / 60000) % 60, s = Math.floor(ms / 1000) % 60; return (h ? h + ':' + pad(m) : m) + ':' + pad(s); }
+  function tStr(d) { var f = fmt(d); return f.t + (f.suf ? ' ' + f.suf : ''); }
+  var IMSAK_MIN = 10;
+  function ramadanTick(now) {
+    var line = $('ramLine'), btn = $('heroImsak');
+    var on = times && ramadanActive(now);
+    if (line) line.hidden = !on;
+    if (btn) btn.hidden = !on;
+    document.body.classList.toggle('ramadan', !!on);
+    if (!on) return;
+    var mag = times.maghrib, fajr = times.fajr, txt;
+    if (now < fajr - IMSAK_MIN * 60000) txt = '🌙 الإمساك بعد ' + hm(fajr - IMSAK_MIN * 60000 - now) + ' (' + tStr(new Date(fajr - IMSAK_MIN * 60000)) + ')';
+    else if (now < mag) txt = '🌙 الإفطار بعد ' + hm(mag - now) + ' (' + tStr(mag) + ')';
+    else {
+      // بعد المغرب: إمساك بكرة
+      var tm = computeDay(new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1));
+      var im = new Date(tm.fajr - IMSAK_MIN * 60000);
+      txt = '🌙 الإمساك بعد ' + hm(im - now) + ' (' + tStr(im) + ')';
+    }
+    if (line.textContent !== txt) line.textContent = txt;
+    // تنبيه السحور داخل الواجهة (والتنبيه فوق التطبيقات يجي من منبّه النظام)
+    var sm = +S.suhoor || 0;
+    if (sm && !inBackground) {
+      var at = fajr - sm * 60000, id = today + 'suhoorr';
+      if (now - at >= 0 && now - at < 60000 && !fired[id]) { fired[id] = 1; toast('🌙 وقت السحور: باقي ' + sm + ' دقيقة على أذان الفجر', 15000); }
+    }
+  }
+  // دعاء الإفطار على شاشة أذان المغرب في رمضان
+  function ramadanAdhanNote(p) {
+    var n = $('adhanDua'); if (!n) return;
+    var show = p && p.key === 'maghrib' && ramadanActive(new Date());
+    n.hidden = !show;
+    if (show) n.textContent = '«ذهب الظمأ، وابتلّت العروق، وثبت الأجر إن شاء الله» — رواه أبو داود';
+  }
+  // الإمساكية: أيام رمضان كاملة (الحالي أو الجاي)
+  function ramadanDays() {
+    // أول يوم رمضان: الحالي لو إحنا فيه، وإلا الجاي
+    var d0 = new Date(), start = null; d0.setHours(12, 0, 0, 0);
+    for (var i = -30; i < 400 && !start; i++) {
+      var d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + i, 12), h = hijriParts(d);
+      if (h.month === 9 && h.day === 1 && d.getTime() + 30 * 864e5 >= d0.getTime()) start = d;
+    }
+    if (!start) return [];
+    var out = [];
+    for (var j = 0; j < 30; j++) {
+      var day = new Date(start.getFullYear(), start.getMonth(), start.getDate() + j, 12), hh = hijriParts(day);
+      if (hh.month !== 9) break;
+      out.push({ date: day, hday: hh.day, t: computeDay(day) });
+    }
+    return out;
+  }
+  function renderImsak() {
+    var box = $('imsakList'); if (!box) return;
+    var days = ramadanDays(), today0 = new Date().toDateString();
+    box.innerHTML = '';
+    if (!days.length) { box.innerHTML = '<p class="muted">ما قدرنا نحسب الإمساكية في هذا الجهاز.</p>'; return; }
+    $('imsakSub').textContent = 'رمضان ' + (hijriParts(days[0].date).text.replace(/^\S+\s+/, '').replace(/^رمضان\s*/, '')) + ' • ' + city().name;
+    var head = el('div', 'im-row im-head', '<span>اليوم</span><span>التاريخ</span><span>الإمساك</span><span>الفجر</span><span>الظهر</span><span>العصر</span><span>المغرب</span><span>العشاء</span>');
+    box.appendChild(head);
+    var WD = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
+    days.forEach(function (x, i) {
+      var t = x.t, isToday = x.date.toDateString() === today0;
+      var r = el('div', 'im-row f' + (isToday ? ' today' : ''),
+        '<span><b>' + x.hday + '</b> ' + WD[x.date.getDay()] + '</span><span>' + x.date.getDate() + '/' + (x.date.getMonth() + 1) + '</span>' +
+        '<span class="imk">' + fmt(new Date(t.fajr - IMSAK_MIN * 60000)).t + '</span><span>' + fmt(t.fajr).t + '</span><span>' + fmt(t.dhuhr).t + '</span><span>' + fmt(t.asr).t + '</span><span class="mg">' + fmt(t.maghrib).t + '</span><span>' + fmt(t.isha).t + '</span>');
+      if (isToday || (!i && !box.querySelector('[data-first]'))) r.setAttribute('data-first', '1');
+      r._act = function () { };
+      box.appendChild(r);
+    });
+    var tr = box.querySelector('.today'); if (tr) { var f = box.querySelector('[data-first]'); if (f && f !== tr) f.removeAttribute('data-first'); tr.setAttribute('data-first', '1'); }
+  }
+  hooks.imsak = { enter: renderImsak };
+
+  // ================================================================ أذكار بعد الصلاة تلقائياً
+  // بعد الإقامة بـ١٠ دقائق، وبس لو SASTV على الشاشة وما أحد يستخدم شي ثاني
+  function afterPrayerTick(now) {
+    if (S.afterAdhkar === false || inBackground || !times) return;
+    if (['home', 'sakina'].indexOf(current) < 0 || $('adhan').classList.contains('show')) return;
+    D.prayers.forEach(function (p) {
+      if (!p.adhan || !p.iqama) return;
+      var at = times[p.key].getTime() + (p.iqama + 10) * 60000, id = today + p.key + 'ap';
+      if (now - at >= 0 && now - at < 120000 && !fired[id]) {
+        fired[id] = 1;
+        var cat = D.adhkar.filter(function (c) { return c.id === 'salah'; })[0];
+        if (!cat) return;
+        dk = { cat: cat, i: 0, n: 0 };
+        go('dhikr');
+        toast('🕌 أذكار بعد صلاة ' + p.name + ' (تقدر توقفها من الإعدادات)', 6000);
+      }
+    });
+  }
+
+  // ================================================================ تنبيه مباريات فريقك
+  var mAlerted = {};
+  try { mAlerted = JSON.parse(localStorage.getItem('sastv_malert') || '{}') || {}; } catch (e) { mAlerted = {}; }
+  function matchNotify(text) {
+    if (!inBackground) { toast(text, 12000); return; }
+    api('/api/message', { from: '⚽ SASTV', text: text }).catch(function () { });
+  }
+  function matchAlertTick() {
+    if (S.matchAlert === false || !S.team || info.team !== S.team) return;
+    var now = Date.now(), nx = info.next, ls = info.last, ch = false;
+    if (nx && nx.state === 'pre' && nx.at - now > 0 && nx.at - now <= 15 * 60000 && !mAlerted['s' + nx.id]) {
+      mAlerted['s' + nx.id] = now; ch = true;
+      matchNotify('⚽ مباراة ' + teamAr(S.team) + ' بعد ' + Math.max(1, Math.round((nx.at - now) / 60000)) + ' دقيقة: ' + matchText(nx).replace(/^القادمة:\s*/, ''));
+    }
+    if (ls && ls.state === 'post' && mAlerted['s' + ls.id] && !mAlerted['e' + ls.id] && now - ls.at < 5 * 3600000) {
+      mAlerted['e' + ls.id] = now; ch = true;
+      matchNotify('⚽ انتهت المباراة: ' + matchText(ls).replace(/^آخر نتيجة:\s*/, ''));
+    }
+    if (ch) {
+      // ننظف القديم (أكثر من أسبوعين)
+      for (var k in mAlerted) if (Object.prototype.hasOwnProperty.call(mAlerted, k) && now - mAlerted[k] > 14 * 864e5) delete mAlerted[k];
+      try { localStorage.setItem('sastv_malert', JSON.stringify(mAlerted)); } catch (e) { }
+    }
+  }
+  setInterval(matchAlertTick, 30000);
+
+  // ================================================================ حماية المدينة من التغيير بالغلط
+  var cityPending = null;
+  function cityChanged(prev) {
+    if (!cityPending) cityPending = { prev: prev };
+    clearTimeout(cityPending.t);
+    cityPending.t = setTimeout(function () {
+      if (!cityPending) return;
+      var prev = cityPending.prev; cityPending = null;
+      if (prev != null && S.city !== prev) { S.city = prev; refreshTimes(); save(); if (current === 'settings') renderSettings(); toast('↩ رجعت المدينة: ' + city().name + ' (ما تأكد التغيير)', 6000); }
+    }, 30000);
+    toast('⚠ المدينة: ' + city().name + ' — اضغط OK للتأكيد، أو ترجع بعد ٣٠ ثانية', 8000);
+  }
+  function cityConfirm() {
+    if (!cityPending) { toast('غيّر المدينة بـ ◀ ▶، أو ابحث عن أي مدينة من البند اللي تحته'); return; }
+    clearTimeout(cityPending.t); cityPending = null;
+    toast('✓ تم: المدينة ' + city().name);
+    if (current === 'settings') renderSettings();
+  }
+
+  // ================================================================ اختيار وترتيب البطولات
+  function mtOrder() {
+    var ids = MT_LEAGUES.map(function (l) { return l.id; });
+    var ord = (S.mtOrder || []).filter(function (id) { return ids.indexOf(id) >= 0; });
+    ids.forEach(function (id) { if (ord.indexOf(id) < 0) ord.push(id); });
+    return ord;
+  }
+  function mtHidden(id) { return (S.mtHide || []).indexOf(id) >= 0; }
+  function renderMtPick(focusId) {
+    var box = $('mtPickList'); if (!box) return;
+    box.innerHTML = '';
+    var ord = mtOrder();
+    ord.forEach(function (id, i) {
+      var lg = MT_LEAGUES.filter(function (l) { return l.id === id; })[0]; if (!lg) return;
+      var on = !mtHidden(id);
+      var row = el('div', 'mp-row');
+      var t = el('div', 'mp-t f' + (on ? ' on' : ''), '<span class="sw' + (on ? ' on' : '') + '"><i></i></span><b>' + esc(lg.n) + '</b>' + (lg.tv ? '<small>' + esc(lg.tv) + '</small>' : ''));
+      t.dataset.id = id;
+      if (i === 0) t.setAttribute('data-first', '1');
+      t._act = function () {
+        var h = (S.mtHide || []).slice(), k = h.indexOf(id);
+        if (k >= 0) h.splice(k, 1); else h.push(id);
+        S.mtHide = h; save(); mt.cache = {}; renderMtPick(id);
+      };
+      var up = el('div', 'mp-up f' + (i ? '' : ' off'), '▲ لفوق');
+      up.dataset.up = id;
+      up._act = function () {
+        var o = mtOrder(), k = o.indexOf(id); if (k <= 0) return;
+        o.splice(k, 1); o.splice(k - 1, 0, id); S.mtOrder = o; save(); renderMtPick('up:' + id);
+      };
+      row.appendChild(t); row.appendChild(up);
+      box.appendChild(row);
+    });
+    if (focusId) {
+      var f = focusId.indexOf('up:') === 0 ? box.querySelector('[data-up="' + focusId.slice(3) + '"]') : box.querySelector('[data-id="' + focusId + '"]');
+      if (f) setFocus(f);
+    }
+  }
+  hooks.mtpick = { enter: function () { renderMtPick(); } };
   // ================================================================ أحاديث مختارة في الصفحة الأولى
   var HADITH = [
     ['إنما الأعمال بالنيات', 'متفق عليه'],

@@ -65,6 +65,13 @@ public class AdhanService extends Service {
         String name = item.optString("name"), city = item.optString("city");
         String title = adhan ? "حان الآن موعد أذان " + name : iqama ? "حان الآن موعد إقامة صلاة " + name : "باقي ١٠ دقائق على أذان " + name;
         String sub = adhan ? "حسب توقيت " + city : iqama ? "أقم الصلاة" : "تنبيه من SASTV";
+        // تنبيهات خاصة (مثل السحور في رمضان) ترسل نصها جاهز من الواجهة
+        if (!adhan && !iqama && item.has("title")) {
+            title = item.optString("title", title);
+            if (title.length() > 80) title = title.substring(0, 80);
+            sub = item.optString("sub", sub);
+            if (sub.length() > 80) sub = sub.substring(0, 80);
+        }
 
         Notification n = buildNotification(this, title, sub, true);
         try {

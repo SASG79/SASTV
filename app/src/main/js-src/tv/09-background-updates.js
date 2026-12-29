@@ -6,6 +6,8 @@
     for (var i = 0; i < (S.bgAdhan ? 30 : 0); i++) {
       var day = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
       var t = computeDay(day);
+      // تنبيه السحور في رمضان (يطلع فوق التطبيقات)
+      if (+S.suhoor && ramadanActive(day)) { var sat = t.fajr.getTime() - S.suhoor * 60000; if (sat > now.getTime()) items.push({ at: sat, kind: 'remind', key: 'suhoor', name: 'السحور', city: c.name, title: '🌙 وقت السحور', sub: 'باقي ' + S.suhoor + ' دقيقة على أذان الفجر' }); }
       D.prayers.forEach(function (p) {
         if (!p.adhan) return;
         var at = t[p.key].getTime();
@@ -131,6 +133,7 @@
       if (fired[id]) return;
       fired[id] = 1;
       var p = D.prayers.filter(function (x) { return x.key === key; })[0];
+      if (key === 'suhoor' && !background) { toast('🌙 وقت السحور: باقي ' + (+S.suhoor || 0) + ' دقيقة على أذان الفجر', 15000); return; }
       if (background) { if (isAdhan && !audio.paused) { audio.pause(); updatePlayer(); } return; }
       if (!p) return;
       if (isAdhan) triggerAdhan(p, new Date()); else if (S.remind) toast('🔔 باقي ١٠ دقائق على أذان ' + p.name, 8000);
