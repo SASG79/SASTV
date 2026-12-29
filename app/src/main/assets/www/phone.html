@@ -31,13 +31,6 @@
   .muted { color: #9aa6bd; font-size: 15px; line-height: 1.7; }
   .status { font-size: 13px; color: #9aa6bd; text-align: center; }
   .status.off { color: #e5534b; }
-  /* الريموت */
-  .pad { display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: repeat(3, 1fr); gap: 10px; width: min(78vw, 330px); aspect-ratio: 1; margin: 6px auto 0; }
-  .pad button { background: rgba(255,255,255,.08); color: #f3f1ea; font-size: 30px; border-radius: 22px; }
-  .pad button:active, .row button:active { background: #e8be5e; color: #1a1406; transform: scale(.96); }
-  .pad .ok { background: #e8be5e; color: #1a1406; font-weight: 800; font-size: 24px; border-radius: 50%; }
-  .row { display: flex; gap: 10px; }
-  .row button { flex: 1; background: rgba(255,255,255,.08); color: #f3f1ea; font-size: 17px; padding: 16px 6px; border-radius: 16px; }
   /* المسابقة */
   .q { font-size: 19px; font-weight: 700; line-height: 1.6; text-align: center; }
   .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; flex: 1; }
@@ -51,10 +44,6 @@
   .score { font-size: 26px; color: #e8be5e; font-weight: 800; }
   .timer { text-align: center; font-size: 15px; color: #9aa6bd; }
   .hidden { display: none !important; }
-  /* التبويبات */
-  .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; padding: 10px 14px 0; }
-  .tabs button { white-space: nowrap; background: rgba(255,255,255,.06); color: #9aa6bd; font-size: 14px; padding: 10px 6px; border-radius: 12px; border: 1px solid transparent; }
-  .tabs button.on { background: rgba(232,190,94,.14); color: #f6d98f; border-color: rgba(232,190,94,.4); font-weight: 700; }
   .item { display: flex; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid rgba(255,255,255,.07); }
   .item:first-of-type { border-top: 0; }
   .item .t { flex: 1; min-width: 0; }
@@ -99,6 +88,70 @@
   .app img { width: 40px; height: 40px; border-radius: 10px; background: #1b2436; object-fit: contain; }
   .app b { flex: 1; font-size: 15px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .note { font-size: 13px; color: #9aa6bd; line-height: 1.7; margin-top: 8px; }
+
+  /* ================= المظهر الجديد ================= */
+  @font-face { font-family: 'Plex Ar'; font-weight: 400; font-display: swap; src: url(/fonts/ibm-plex-sans-arabic-arabic-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Plex Ar'; font-weight: 700; font-display: swap; src: url(/fonts/ibm-plex-sans-arabic-arabic-700-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Plex La'; font-weight: 400; font-display: swap; src: url(/fonts/ibm-plex-sans-arabic-latin-400-normal.woff2) format('woff2'); }
+  @font-face { font-family: 'Plex La'; font-weight: 700; font-display: swap; src: url(/fonts/ibm-plex-sans-arabic-latin-700-normal.woff2) format('woff2'); }
+  :root { --night: #0b1220; --surface: #131c2f; --raised: #1c2840; --line: rgba(255,255,255,.08); --ink: #f3f1ea; --soft: #9aa6bd; --gold: #e8be5e; }
+  body { font-family: 'Plex La', 'Plex Ar', system-ui, sans-serif; background: radial-gradient(120% 60% at 50% 0, #17233b 0, var(--night) 70%) fixed var(--night); padding-bottom: calc(86px + env(safe-area-inset-bottom)); }
+  button { color: var(--ink); touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform .08s, background-color .12s; }
+  button:active { transform: scale(.95); }
+  button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; pointer-events: none; }
+  header { border: 0; padding: calc(14px + env(safe-area-inset-top)) 20px 4px; width: 100%; max-width: 520px; margin: 0 auto; }
+  header b { letter-spacing: 1px; }
+  .status { padding: 0 20px; width: 100%; max-width: 520px; margin: 0 auto; text-align: start; color: #7ee2a8; line-height: 1.7; }
+  .status.off { color: #ff9b94; }
+  main { max-width: 520px; padding: 16px; gap: 16px; }
+  .card { background: var(--surface); border-color: var(--line); border-radius: 22px; }
+  input, textarea { background: var(--night); border-color: var(--line); }
+  .gold, .mini.up { color: #1a1406; }
+
+  /* شريط التنقل السفلي */
+  .tabs { position: fixed; z-index: 20; bottom: 0; left: 0; right: 0; max-width: 520px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 2px; padding: 8px 6px calc(8px + env(safe-area-inset-bottom)); background: #131c2f; border-top: 1px solid var(--line); border-radius: 22px 22px 0 0; }
+  .tabs button { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; color: var(--soft); font-size: 11px; padding: 8px 0; border-radius: 14px; white-space: nowrap; }
+  .tabs button.on { background: rgba(232,190,94,.15); color: var(--gold); font-weight: 700; }
+
+  /* قرص الاتجاهات (اتجاهه ثابت حتى في العربي) */
+  .dpad { direction: ltr; position: relative; width: min(70vw, 270px); aspect-ratio: 1; margin: 4px auto 0; border-radius: 50%; overflow: hidden; background: var(--surface); box-shadow: 0 0 0 1px var(--line), 0 0 0 8px rgba(255,255,255,.025), 0 24px 40px -18px #000; }
+  .dpad button { position: absolute; background: none; display: grid; place-items: center; width: 36%; height: 31%; }
+  .dpad svg { width: 34px; height: 34px; }
+  .dpad .d-up { top: 0; left: 32%; }
+  .dpad .d-down { bottom: 0; left: 32%; }
+  .dpad .d-left { left: 0; top: 32%; width: 31%; height: 36%; }
+  .dpad .d-right { right: 0; top: 32%; width: 31%; height: 36%; }
+  .dpad button:active { background: rgba(232,190,94,.2); color: var(--gold); transform: none; }
+  .dpad .ok { top: 31%; left: 31%; width: 38%; height: 38%; border-radius: 50%; background: var(--gold); color: #1a1406; font-size: 19px; font-weight: 700; }
+  .dpad .ok:active { background: #f6d98f; color: #1a1406; transform: scale(.94); }
+
+  .keys, .tiles, .adhan { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .keys button, .tiles button, .adhan button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 11px 6px; font-size: 13px; line-height: 1.4; text-align: center; }
+  .keys button:active, .tiles button:active, .adhan button:active { background: var(--raised); }
+  .tiles svg { color: var(--gold); }
+
+  .volume { direction: ltr; display: flex; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 5px; gap: 5px; }
+  .volume button { flex: 1; height: 54px; border-radius: 999px; background: var(--raised); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 14px; }
+  .volume .mute { background: none; direction: rtl; }
+  .volume button:active { background: var(--gold); color: #1a1406; }
+
+  .sec { font-size: 15px; color: var(--soft); margin: 6px 4px -6px; }
+  .brand { width: 34px; height: 24px; border-radius: 7px; display: grid; place-items: center; font-style: normal; }
+  .yt { background: #e62117; }
+  .yt::after { content: ''; border-style: solid; border-width: 5px 0 5px 9px; border-color: transparent transparent transparent #fff; }
+  .nf { color: #e50914; font-weight: 700; font-size: 22px; }
+  .adhan { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .adhan button { flex-direction: row; }
+  .adhan .red { color: #ffb3ad; background: rgba(229,83,75,.12); border-color: rgba(229,83,75,.3); }
+
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } button:active { transform: none; } }
+  .appgrid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px 8px; }
+  .appgrid .note { grid-column: 1 / -1; }
+  .appgrid button { display: flex; flex-direction: column; align-items: center; gap: 6px; background: none; min-width: 0; }
+  .appgrid img, .appgrid .ph { width: 62px; height: 62px; border-radius: 18px; background: var(--raised); border: 1px solid var(--line); object-fit: contain; }
+  .appgrid .ph { display: grid; place-items: center; font-style: normal; font-size: 22px; font-weight: 700; color: var(--gold); }
+  .appgrid span { width: 100%; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
 </style>
 </head>
 <body>
@@ -106,16 +159,17 @@
   <img id="hLogo" src="logo.svg" alt=""><b id="hName">SASTV</b>
   <span class="me" id="me"></span>
 </header>
+<div class="status" id="status">جارٍ الاتصال بالتلفزيون…</div>
 <nav class="tabs hidden" id="tabs">
-  <button data-tab="remote" class="on">🎛️ الريموت</button>
-  <button data-tab="msg">💌 رسالة</button>
-  <button data-tab="settings">⚙️ الإعدادات</button>
-  <button data-tab="apps">📱 التطبيقات</button>
-  <button data-tab="media">🔊 أصوات وصور</button>
-  <button data-tab="backup">💾 نسخة</button>
+  <button data-tab="remote" class="on"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="5"/><circle cx="12" cy="8" r="2"/><path d="M10 14h.01M14 14h.01M10 17.5h.01M14 17.5h.01"/></svg><span>الريموت</span></button>
+  <button data-tab="msg"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v11H10l-5 4v-4H4z"/></svg><span>رسالة</span></button>
+  <button data-tab="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M18 7h2M4 17h2M11 17h9"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg><span>الإعدادات</span></button>
+  <button data-tab="apps"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg><span>التطبيقات</span></button>
+  <button data-tab="media"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="10" r="1.6"/><path d="M5 17l5-4 3 2.5 3-3 4 4"/></svg><span>الوسائط</span></button>
+  <button data-tab="backup"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v10M8 10l4 4 4-4M5 19h14"/></svg><span>النسخ</span></button>
 </nav>
 <main id="main"></main>
-<div class="status" id="status" style="padding:10px">جارٍ الاتصال بالتلفزيون…</div>
+
 
 <script>
   // كل طلب للتلفزيون يرسل ترويسة X-SASTV: التلفزيون يرفض أي أمر بدونها (يحمي من المواقع الثانية)
@@ -160,29 +214,75 @@ function sasMain() {
     if (view === 'remote') return;
     view = 'remote';
     main.innerHTML =
-      '<div class="pad">' +
-      '<span></span><button data-k="up">▲</button><span></span>' +
-      '<button data-k="right">▶</button><button class="ok" data-k="ok">OK</button><button data-k="left">◀</button>' +
-      '<span></span><button data-k="down">▼</button><span></span></div>' +
-      '<div class="row"><button data-k="back">↩ رجوع</button><button data-k="home">🏠 الرئيسية</button><button data-k="playpause">⏯ تشغيل</button></div>' +
-      '<div class="card"><h2>🔊 صوت التلفزيون</h2><div class="grid3"><button data-v="down">🔉 أخفض</button><button data-v="mute">🔇 كتم</button><button data-v="up">🔊 أعلى</button></div>' +
-      '<div class="grid2"><button class="red" data-x="stopAudio">⏹ إيقاف التلاوة والأذان</button><button data-x="testAdhan">🕌 تجربة الأذان</button></div></div>' +
-      '<div class="card"><h2>⚡ افتح على التلفزيون</h2><div class="grid3">' +
-      '<button data-o="home">🏠 SASTV</button><button data-o="quran">📖 القرآن</button><button data-o="adhkar">🌿 الأذكار</button>' +
-      '<button data-o="games">🎮 الألعاب</button><button data-o="sakina">🌙 السكينة</button><button data-o="settings">⚙️ الإعدادات</button>' +
-      '<button data-p="com.google.android.youtube.tv">▶️ يوتيوب</button><button data-p="com.netflix.ninja">🎬 نتفليكس</button><button data-p="settings">🛠️ إعدادات الجهاز</button></div></div>' +
+      '<div class="dpad"><button type="button" class="d-up" data-k="up" aria-label="أعلى"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 14.5l6-6 6 6"/></svg></button><button type="button" class="d-left" data-k="left" aria-label="يسار"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 6l-6 6 6 6"/></svg></button><button type="button" class="d-right" data-k="right" aria-label="يمين"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.500 6l6 6-6 6"/></svg></button><button type="button" class="d-down" data-k="down" aria-label="أسفل"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9.5l6 6 6-6"/></svg></button><button type="button" class="ok" data-k="ok">موافق</button></div>' +
+      '<div class="keys"><button type="button" data-k="back"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 7L4 12l5 5M4.5 12H15a5 5 0 0 1 0 10"/></svg><span>رجوع</span></button><button type="button" data-k="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 4l8 7.500M6 10v10h12V10"/></svg><span>الرئيسية</span></button><button type="button" data-k="playpause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l8 6-8 6zM17 6v12M21 6v12"/></svg><span>تشغيل / إيقاف</span></button></div>' +
+      '<div class="volume"><button type="button" data-v="down" aria-label="أخفض الصوت"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12"/></svg></button><button type="button" data-v="mute" class="mute"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.500h3.500L12 5.500v13l-4.500-4H4zM16 9.500l5 5M21 9.500l-5 5"/></svg><span>كتم</span></button><button type="button" data-v="up" aria-label="أعلى الصوت"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 12h12M12 6v12"/></svg></button></div>' +
+      '<h2 class="sec">تطبيقاتك</h2>' +
+      '<div class="appgrid" id="myApps"><p class="note">جاري تحميل التطبيقات…</p></div>' +
+      '<h2 class="sec">افتح على التلفزيون</h2>' +
+      '<div class="tiles"><button type="button" data-o="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11.5L12 4l8 7.500M6 10v10h12V10"/></svg><span>SASTV</span></button><button type="button" data-o="quran"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7C10 5 6.500 5 4 6v13c2.500-1 6-1 8 1 2-2 5.500-2 8-1V6c-2.500-1-6-1-8 1zM12 7v13"/></svg><span>القرآن</span></button><button type="button" data-o="adhkar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C5 10 11 5 20 5c0 9-5 15-14 14M5 19l8-8"/></svg><span>الأذكار</span></button><button type="button" data-o="games"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="7.500" width="18" height="10" rx="5"/><path d="M8 10.500v4M6 12.500h4M15.500 11.500h.01M17.500 14h.01"/></svg><span>الألعاب</span></button><button type="button" data-o="sakina"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10z"/></svg><span>السكينة</span></button><button type="button" data-o="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2.500"/><path d="M8 21h8"/></svg><span>الإعدادات</span></button></div>' +
+      '<div class="adhan"><button type="button" class="red" data-x="stopAudio"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2"/></svg><span>إيقاف التلاوة والأذان</span></button><button type="button" data-x="testAdhan"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6M4 17h16M10 20.500h4"/></svg><span>تجربة الأذان</span></button></div>' +
       '<p class="muted center">لما يفتح المضيف <b>مسابقة العائلة</b> تظهر الإجابات هنا تلقائياً.</p>';
     [].forEach.call(main.querySelectorAll('[data-k]'), function (b) { b.onclick = function () { key(b.getAttribute('data-k')); }; });
     [].forEach.call(main.querySelectorAll('[data-v]'), function (b) { b.onclick = function () { buzz(); fetch('/api/volume?d=' + b.getAttribute('data-v'), { method: 'POST' }).catch(function () { }); }; });
     [].forEach.call(main.querySelectorAll('[data-x]'), function (b) { b.onclick = function () { buzz(); send({ type: b.getAttribute('data-x') }); }; });
     [].forEach.call(main.querySelectorAll('[data-o]'), function (b) { b.onclick = function () { buzz(); fetch('/api/front?screen=' + b.getAttribute('data-o'), { method: 'POST' }).catch(function () { }); }; });
-    [].forEach.call(main.querySelectorAll('[data-p]'), function (b) {
-      b.onclick = function () {
-        buzz();
-        fetch('/api/launch?pkg=' + encodeURIComponent(b.getAttribute('data-p')), { method: 'POST' }).then(function (r) { return r.json(); })
-          .then(function (j) { if (!j.ok) toastP('التطبيق مو مثبت على التلفزيون'); }).catch(function () { });
-      };
+    holdRepeat(main.querySelectorAll('.dpad [data-k]:not(.ok), .volume [data-v]:not(.mute)'));
+    loadMyApps();
+  }
+
+  // ضغطة مطوّلة = تكرار. بعد التكرار نتجاهل نقرة الإفلات عشان ما تنحسب مرتين
+  function holdRepeat(list) {
+    [].forEach.call(list, function (b) {
+      var press = b.onclick, wait = null, every = null, repeated = false;
+      function stop() { clearTimeout(wait); clearInterval(every); }
+      b.addEventListener('pointerdown', function () {
+        stop(); repeated = false;
+        wait = setTimeout(function () { every = setInterval(function () { if (!b.isConnected) return stop(); repeated = true; press(); }, 160); }, 420);
+      });
+      ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (n) { b.addEventListener(n, stop); });
+      b.onclick = function () { if (repeated) { repeated = false; return; } press(); };
     });
+  }
+
+  // تطبيقات التلفزيون بشعاراتها في صفحة الريموت
+  var appsAll = false;
+  var APP_FIRST = ['com.google.android.youtube.tv', 'com.netflix.ninja'];
+  function launchApp(pkg) {
+    buzz();
+    fetch('/api/launch?pkg=' + encodeURIComponent(pkg), { method: 'POST' }).then(function (r) { return r.json(); })
+      .then(function (j) { toastP(j.ok ? '▶ يفتح على التلفزيون' : 'ما قدرت أفتح التطبيق'); }).catch(function () { toastP('تعذر الاتصال بالتلفزيون'); });
+  }
+  function loadMyApps() {
+    var box = document.getElementById('myApps');
+    Promise.all([
+      fetch('/api/apps', { cache: 'no-store' }).then(function (r) { return r.json(); }),
+      fetch('/api/backup', { cache: 'no-store' }).then(function (r) { return r.json(); }).catch(function () { return null; })
+    ]).then(function (res) {
+      if (!box.isConnected) return;
+      var locked = !!(res[1] && res[1].labels && res[1].labels.locked);
+      var allowed = (res[1] && res[1].settings && res[1].settings.kioskApps) || [];
+      var list = (res[0] || []).filter(function (a) { return !locked || allowed.indexOf(a.pkg) >= 0; });
+      function rank(a) { var i = APP_FIRST.indexOf(a.pkg); return i < 0 ? APP_FIRST.length : i; }
+      list.sort(function (a, b) { return rank(a) - rank(b) || String(a.label).localeCompare(String(b.label), 'ar'); });
+      function draw() {
+        var more = !appsAll && list.length > (locked ? 12 : 11);
+        var shown = more ? list.slice(0, locked ? 11 : 10) : list;
+        box.innerHTML = shown.map(function (a) {
+          return '<button type="button" data-p="' + esc(a.pkg) + '"><img src="/api/icon?kind=icon&pkg=' + encodeURIComponent(a.pkg) + '" alt="" data-l="' + esc(String(a.label).charAt(0)) + '"><span>' + esc(a.label) + '</span></button>';
+        }).join('') +
+          (locked ? '' : '<button type="button" data-p="settings"><i class="ph">⚙</i><span>إعدادات الجهاز</span></button>') +
+          (more ? '<button type="button" id="allApps"><i class="ph">+' + (list.length - shown.length) + '</i><span>كل التطبيقات</span></button>' : '');
+        // لو الشعار ما تحمّل نعرض أول حرف
+        [].forEach.call(box.querySelectorAll('img'), function (img) {
+          img.onerror = function () { var i = document.createElement('i'); i.className = 'ph'; i.textContent = img.getAttribute('data-l'); img.parentNode.replaceChild(i, img); };
+        });
+        [].forEach.call(box.querySelectorAll('[data-p]'), function (b) { b.onclick = function () { launchApp(b.getAttribute('data-p')); }; });
+        var all = document.getElementById('allApps');
+        if (all) all.onclick = function () { appsAll = true; draw(); };
+      }
+      draw();
+    }).catch(function () { if (box.isConnected) box.innerHTML = '<p class="note">تعذر جلب التطبيقات من التلفزيون.</p>'; });
   }
 
   function showQuiz(q) {
@@ -417,7 +517,7 @@ function sasMain() {
   // ------------------------------------------------ تنبيه صغير في الجوال
   function toastP(t) {
     var d = document.getElementById('ptoast');
-    if (!d) { d = document.createElement('div'); d.id = 'ptoast'; d.style.cssText = 'position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f3d2e;color:#fff;border:1px solid #2f9e6b;padding:9px 18px;border-radius:20px;font-size:14px;z-index:99;transition:opacity .25s;max-width:90vw;text-align:center'; document.body.appendChild(d); }
+    if (!d) { d = document.createElement('div'); d.id = 'ptoast'; d.style.cssText = 'position:fixed;bottom:96px;left:50%;transform:translateX(-50%);background:#0f3d2e;color:#fff;border:1px solid #2f9e6b;padding:9px 18px;border-radius:20px;font-size:14px;z-index:99;transition:opacity .25s;max-width:90vw;text-align:center'; document.body.appendChild(d); }
     d.textContent = t; d.style.opacity = 1; clearTimeout(d._t); d._t = setTimeout(function () { d.style.opacity = 0; }, 2200);
   }
 
@@ -549,7 +649,7 @@ function sasMain() {
       list = (list || []).slice().sort(function (a, b) { return String(a.label).localeCompare(String(b.label), 'ar'); });
       main.innerHTML = '<div class="card"><h2>' + (locked ? '🔒 التطبيقات المسموحة (' : '📱 تطبيقات التلفزيون (') + list.length + ')</h2><p class="muted">' + (locked ? 'الجهاز في وضع القفل، فيطلع لك المسموح بس.' : '«فتح» يشغّله على التلفزيون، و«حذف» يطلع نافذة تأكيد على التلفزيون نفسه.') + '</p><div id="al">' +
         list.map(function (a) {
-          return '<div class="app"><img src="/api/icon?pkg=' + encodeURIComponent(a.pkg) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><b>' + esc(a.label) + '</b>' +
+          return '<div class="app"><img src="/api/icon?kind=icon&pkg=' + encodeURIComponent(a.pkg) + '" alt="" loading="lazy" onerror="this.style.visibility=\'hidden\'"><b>' + esc(a.label) + '</b>' +
             '<button class="mini up" data-run="' + esc(a.pkg) + '">فتح</button>' + '<button class="mini" data-pin="' + esc(a.pkg) + '" title="تثبيت في الصفحة الأولى">📌</button>' + (locked ? '' : '<button class="mini del" data-rm="' + esc(a.pkg) + '" data-n="' + esc(a.label) + '">حذف</button>') + '</div>';
         }).join('') + '</div></div>';
       [].forEach.call(main.querySelectorAll('[data-pin]'), function (b) {
