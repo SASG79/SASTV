@@ -440,3 +440,13 @@ html body.ui-cinema .app.app-ic { background-color: rgba(24, 24, 28, .78) !impor
 html body.ui-apple .brand .brand-radio { display: inline-flex; align-items: center; height: 2.4rem; padding: 0 1.1rem; font-size: 1rem; font-weight: 600; border-radius: 999px; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.2); color: #fff; margin-inline-start: .4rem; text-shadow: none; }
 html body.ui-apple .brand .brand-radio.on { background: var(--gold); border-color: var(--gold); color: var(--on-acc, #111); }
 html body.ui-apple .brand .brand-radio.focus { background: #fff; color: #111; transform: scale(1.06); }
+
+/* تواصل مع المطور */
+#contact .contact-box { display: flex; align-items: center; gap: 3rem; max-width: 60rem; margin: 2rem auto 0; padding: 2.2rem 2.6rem; border-radius: 1.4rem; background: rgba(10,16,30,.72); border: 1px solid rgba(255,255,255,.12); }
+#contact .contact-qr { flex: 0 0 auto; background: #fff; padding: .8rem; border-radius: 1rem; line-height: 0; }
+#contact .contact-qr img { width: 15rem; height: 15rem; image-rendering: pixelated; }
+#contact .contact-txt p { font-size: 1.35rem; margin: 0 0 .9rem; }
+#contact .contact-txt p b { color: var(--gold); }
+#contact .contact-mail { margin-top: 1.4rem !important; font-size: 1.2rem !important; color: rgba(255,255,255,.8); }
+#contact .contact-mail b { color: #fff !important; font-size: 1.35rem; }
+#contact .contact-txt small { display: block; margin-top: 1rem; color: rgba(255,255,255,.55); font-size: .9rem; }

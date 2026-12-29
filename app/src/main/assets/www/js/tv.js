@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '4.0.3';
+  var VERSION = '4.1.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -323,6 +323,7 @@
   function initNet() {
     if (location.protocol.indexOf('http') !== 0) { $('phoneUrl').textContent = 'يعمل داخل التلفزيون'; return; }
     api('/api/info').then(function (info) {
+      devInfo = info;
       net.ok = true; net.ip = info.ip || location.hostname;
       net.url = 'http://' + net.ip + ':' + (info.port || 8080) + '/p';
       showPhoneLink();
@@ -337,6 +338,16 @@
       checkOverlay(); checkHome();
       setInterval(pushSchedule, 6 * 3600000);
     }).catch(function () { $('phoneUrl').textContent = 'غير متاح'; });
+  }
+  // تواصل مع المطور: رمز QR يفتح إيميل جاهز فيه الإصدار ونوع الجهاز
+  var devInfo = {}, DEV_MAIL = 'info@sasa.sa';
+  function renderContact() {
+    var dev = devInfo.device || 'غير معروف', andr = devInfo.android || '?';
+    // نخلي النص قصير وبالإنجليزي عشان رمز QR يكون أوضح وأسهل في التصوير من بعيد
+    var subject = 'SASTV ' + VERSION;
+    var body = '\n\n---\nSASTV ' + VERSION + ' | ' + (devInfo.device || '?') + ' | Android ' + andr + ' | ' + S.ui;
+    renderQR($('contactQr'), 'mailto:' + DEV_MAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body));
+    $('contactInfo').textContent = 'الإصدار ' + VERSION + ' • ' + dev + ' • أندرويد ' + andr;
   }
   function renderQR(box, text) {
     try { var qr = qrcode(0, 'M'); qr.addData(text); qr.make(); box.innerHTML = qr.createImgTag(6, 2); } catch (e) { box.textContent = ''; }
@@ -393,7 +404,7 @@
     } else if (ev.type === 'set' && typeof ev.key === 'string') {
       remoteSet(ev.key, ev.value, typeof ev.pin === 'string' ? ev.pin : '');
     } else if (ev.type === 'open' && typeof ev.screen === 'string') {
-      if (['home', 'quran', 'adhkar', 'games', 'settings', 'apps', 'sakina', 'about'].indexOf(ev.screen) >= 0) go(ev.screen);
+      if (['home', 'quran', 'adhkar', 'games', 'settings', 'apps', 'sakina', 'about', 'contact'].indexOf(ev.screen) >= 0) go(ev.screen);
     } else if (ev.type === 'testAdhan') {
       triggerAdhan(D.prayers[ev.fajr ? 0 : 2], new Date());
     } else if (ev.type === 'stopAudio') {
@@ -1639,6 +1650,7 @@
     { icon: 'hourglass', label: 'عدّاد الإقامة', on: function () { return S.iqama; }, change: function () { S.iqama = !S.iqama; } },
     { icon: 'tv', label: 'الأذان وأنا في تطبيق ثاني', on: function () { return S.bgAdhan; }, change: function () { S.bgAdhan = !S.bgAdhan; toast(S.bgAdhan ? 'بيطلع الأذان فوق يوتيوب ونتفليكس وغيرها' : 'الأذان بيطلع داخل SASTV بس'); } },
     { icon: 'speaker', label: 'الصوت في التطبيقات الثانية', get: function () { return S.bgSound ? 'مع صوت' : 'بدون صوت (إشعار بس)'; }, change: function () { S.bgSound = !S.bgSound; } },
+    { icon: 'mail', label: 'تواصل مع المطور', get: function () { return 'مشكلة أو اقتراح'; }, action: function () { go('contact'); } },
     { icon: 'tv', label: 'SASTV واجهة رئيسية (زر Home)', get: function () { return homeOk === null ? '—' : !homeOk ? 'غير مفعّل، اضغط للتفعيل' : S.homeKeep !== false ? 'مفعّل ✓' : 'موقّف'; }, action: homeAction },
     { icon: 'bell', label: 'الشريط فوق التطبيقات (صلاحية)', get: function () { return overlayOk === null ? '—' : overlayOk ? 'مسموح ✓' : 'غير مسموح، اضغط للسماح'; }, action: overlayAction },
     { icon: 'play', label: 'تجربة الأذان فوق تطبيق ثاني', action: function () { if (!S.bgAdhan) { toast('شغّل «الأذان وأنا في تطبيق ثاني» أول'); return; } testBackgroundAdhan(); } },
@@ -1709,7 +1721,7 @@
     { id: 'brand', icon: 'star', name: 'الصفحة الأولى والترحيب', items: ['اسم الواجهة والشعار', 'أحاديث مختارة في الصفحة الأولى', 'تثبيت تطبيقات في الصفحة الأولى', 'شاشة الترحيب عند التشغيل', 'نغمة الدخول', 'فتح الواجهة تلقائياً عند تشغيل التلفزيون', 'معاينة شاشة الترحيب'] },
     { id: 'phone', icon: 'phone', name: 'الجوال والتحكم', items: ['التحكم من الجوال (الريموت والرسائل والرفع)', 'التحكم من الجوال', 'رمز ربط الجوال', 'الجوالات المرتبطة (اضغط لفك الربط)'] },
     { id: 'lock', icon: 'lock', name: 'القفل والأمان', items: ['وضع القفل', 'التطبيقات المسموحة وهو مقفل', 'رمز القفل', 'القفل الكامل'] },
-    { id: 'general', icon: 'sliders', name: 'عام', items: ['SASTV واجهة رئيسية (زر Home)', 'فريقك المفضل', 'أسعار الدولار والذهب', 'نظام الساعة', 'السكينة التلقائية بعد', 'موقع SASTV (الشرح والتحديثات)', 'نسخة احتياطية للإعدادات', 'تحديث التطبيق', 'تثبيت التحديثات تلقائياً', 'إعدادات التلفزيون', 'الإصدار'] }
+    { id: 'general', icon: 'sliders', name: 'عام', items: ['تواصل مع المطور', 'SASTV واجهة رئيسية (زر Home)', 'فريقك المفضل', 'أسعار الدولار والذهب', 'نظام الساعة', 'السكينة التلقائية بعد', 'موقع SASTV (الشرح والتحديثات)', 'نسخة احتياطية للإعدادات', 'تحديث التطبيق', 'تثبيت التحديثات تلقائياً', 'إعدادات التلفزيون', 'الإصدار'] }
   ];
   var setCat = 'prayer';
   function setIndex(label) { for (var i = 0; i < SETTINGS.length; i++) if (SETTINGS[i].label === label) return i; return -1; }
@@ -2014,6 +2026,7 @@
     });
   }
   hooks.pinpick = { enter: renderPinPick };
+  hooks.contact = { enter: renderContact };
 
   // ================================================================ قائمة التطبيق (ضغط مطوّل)
   var menuApp = null;

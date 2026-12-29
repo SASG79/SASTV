@@ -219,7 +219,8 @@ public class LocalServer {
         if (path.startsWith("/api/")) {
             switch (path) {
                 case "/api/info":
-                    json(out, "{\"ip\":\"" + localIp() + "\",\"port\":" + port + "}");
+                    String dev = (android.os.Build.MANUFACTURER + " " + android.os.Build.MODEL).replaceAll("[^A-Za-z0-9 ._()-]", "").trim();
+                    json(out, "{\"ip\":\"" + localIp() + "\",\"port\":" + port + ",\"device\":\"" + dev + "\",\"android\":\"" + android.os.Build.VERSION.RELEASE.replaceAll("[^0-9.]", "") + "\"}");
                     return;
                 case "/api/state":
                     if (method.equals("POST")) {
