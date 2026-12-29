@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '4.4.3';
+  var VERSION = '4.5.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -10,7 +10,7 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   // ================================================================ الإعدادات
-  var DEF = { homeKeep: true, adhanVoice: 'madinah', ui: 'cinema', accent: 'auto', cards: 'glass', bgScene: 'city', hadith: true, pinned: [], introSound: 'cine', eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'auto', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
+  var DEF = { adhanVol: 0, homeKeep: true, adhanVoice: 'madinah', ui: 'cinema', accent: 'auto', cards: 'glass', bgScene: 'city', hadith: true, pinned: [], introSound: 'cine', eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'auto', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
               screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, autoUpdate: true, bgAdhan: true, bgSound: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
               reciterServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' };
   var S = (function () { try { var s = JSON.parse(localStorage.getItem('sastv') || '{}'); for (var k in DEF) if (!(k in s)) s[k] = DEF[k]; return s; } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
@@ -668,7 +668,7 @@
     $('adhan').classList.add('show');
     setFocus($('adhanClose'));
     var a = $('audio'); if (!a.paused) { a.pause(); updatePlayer(); }
-    if (S.adhan) playAdhanSound(p.key === 'fajr');
+    if (S.adhan) { playAdhanSound(p.key === 'fajr'); adhanVolume(true); }
     iqamaAt = S.iqama && p.iqama ? new Date(at.getTime() + p.iqama * 60000) : null;
     $('iqama').textContent = '';
     clearTimeout(adhanCloseT);
@@ -703,8 +703,11 @@
       if (current === 'upload') renderUploadStatus();
     }).catch(function () { });
   }
+  // رفع صوت التلفزيون وقت الأذان وإرجاعه بعده (الإعداد: رفع الصوت وقت الأذان)
+  function adhanVolume(up) { if (!net.ok || !(+S.adhanVol)) return; api('/api/adhan/volume?a=' + (up ? 'raise' : 'restore'), {}).catch(function () { }); }
   function playIqamaSound() {
     if (!S.adhan) return;
+    adhanVolume(true);
     var a = $('adhanAudio'); a.onerror = media.iqama ? function () { a.onerror = null; a.src = 'audio/iqama.mp3'; a.play().catch(function () { }); } : null; a.src = media.iqama ? media.iqama.url : 'audio/iqama.mp3';
     var pr = a.play(); if (pr && pr.catch) pr.catch(function () { });
   }
@@ -753,6 +756,7 @@
   function closeAdhan() {
     $('adhan').classList.remove('show');
     var a = $('adhanAudio'); a.pause(); a.removeAttribute('src');
+    adhanVolume(false);
     iqamaAt = null; clearTimeout(adhanCloseT);
     setFocus(focusables()[0] || null);
   }
@@ -878,6 +882,7 @@
     if (window.SASDATA && $('subQuran')) setTimeout(updateTileSubs, 0); $('plToggle').textContent = audio.paused ? '▶' : '⏸'; $('skPlay').textContent = (audio.paused ? '▶' : '⏸') + ' تلاوة هادئة'; }
   audio.addEventListener('timeupdate', function () { if (audio.duration && isFinite(audio.duration)) $('plBar').style.width = (audio.currentTime / audio.duration * 100) + '%'; });
   audio.addEventListener('ended', function () { playNext(1); });
+  $('adhanAudio').addEventListener('ended', function () { adhanVolume(false); });
   audio.addEventListener('play', updatePlayer); audio.addEventListener('pause', updatePlayer);
   $('plToggle')._act = togglePlay;
   $('plNext')._act = function () { playNext(1); };
@@ -1102,7 +1107,7 @@
   window.pushPrefsSoon = function () {
     if (!net.ok) return;
     clearTimeout(prefsT);
-    prefsT = setTimeout(function () { api('/api/prefs', { kiosk: !!S.kiosk, kioskApps: S.kioskApps || [], autostart: S.autostart !== false, phone: !!S.phone, video: S.video, salawat: +S.salawat || 0, kahf: !!S.kahf, adhanVoice: S.adhanVoice, homeKeep: S.homeKeep !== false }).catch(function () { }); }, 800);
+    prefsT = setTimeout(function () { api('/api/prefs', { kiosk: !!S.kiosk, kioskApps: S.kioskApps || [], autostart: S.autostart !== false, phone: !!S.phone, video: S.video, salawat: +S.salawat || 0, kahf: !!S.kahf, adhanVoice: S.adhanVoice, adhanVol: +S.adhanVol || 0, homeKeep: S.homeKeep !== false }).catch(function () { }); }, 800);
   };
 
   // ================================================================ لوحة التحكم من الجوال: تغيير الإعدادات
@@ -1114,7 +1119,7 @@
       adhan: BOOL, remind: BOOL, iqama: BOOL, h24: BOOL, bgAdhan: BOOL, bgSound: BOOL, kahf: BOOL, prices: BOOL, bgAnim: BOOL, bgPhotos: BOOL, autoUpdate: BOOL,
       video: ['full', 'banner'], salawat: [0, 30, 45, 60, 90], theme: ['live', 'black'], bgCity: ['auto', 'riyadh', 'jeddah'],
       team: FAV_TEAMS, screensaver: [0, 5, 10, 20, 30],
-      ui: ['cinema', 'apple'], adhanVoice: VOICES, accent: ACCENTS, cards: CARDS, bgScene: SCENES, hadith: BOOL, introSound: INTROS, eyeCare: BOOL, textSize: ['normal', 'large'], glass: ['auto', 'on', 'off'],
+      ui: ['cinema', 'apple'], adhanVoice: VOICES, adhanVol: [0, 30, 50, 70], accent: ACCENTS, cards: CARDS, bgScene: SCENES, hadith: BOOL, introSound: INTROS, eyeCare: BOOL, textSize: ['normal', 'large'], glass: ['auto', 'on', 'off'],
       brand: { text: 20, min: 1 }, welcomeMsg: { text: 80, min: 0 }, welcome: BOOL, autostart: BOOL
     };
   }
@@ -1663,6 +1668,7 @@
     { icon: 'sliders', label: 'طريقة الحساب', get: function () { return method().name; }, change: function (d) { S.method = cycle(D.methods.map(function (m) { return m.id; }), S.method, d); refreshTimes(); } },
     { icon: 'sunhalf', label: 'مذهب العصر', get: function () { return S.asr === 2 ? 'الحنفي' : 'الجمهور'; }, change: function () { S.asr = S.asr === 2 ? 1 : 2; refreshTimes(); } },
     { icon: 'speaker', label: 'صوت الأذان', on: function () { return S.adhan; }, change: function () { S.adhan = !S.adhan; } },
+    { icon: 'speaker', label: 'رفع الصوت وقت الأذان', get: function () { return +S.adhanVol ? 'لين ' + S.adhanVol + '٪ ثم يرجع' : 'بدون'; }, change: function (d) { S.adhanVol = cycle([0, 30, 50, 70], +S.adhanVol || 0, d); } },
     { icon: 'mic', label: 'المؤذن', get: function () { return (media.adhan ? 'ملفك المرفوع' : VOICE_NAMES[S.adhanVoice]) || VOICE_NAMES.madinah; }, change: function (d) { S.adhanVoice = cycle(VOICES, S.adhanVoice || 'madinah', d); previewAdhan(); } },
     { icon: 'bell', label: 'تنبيه قبل الأذان بـ١٠ دقائق', on: function () { return S.remind; }, change: function () { S.remind = !S.remind; } },
     { icon: 'hourglass', label: 'عدّاد الإقامة', on: function () { return S.iqama; }, change: function () { S.iqama = !S.iqama; } },
@@ -1732,7 +1738,7 @@
   ];
   // الإعدادات مقسّمة لأقسام: قائمة على اليمين، والقسم المختار بس يطلع (أسهل بالريموت)
   var SET_CATS = [
-    { id: 'prayer', icon: 'pin', name: 'الصلاة والأذان', items: ['المدينة', 'البحث عن أي مدينة في العالم', 'طريقة الحساب', 'مذهب العصر', 'صوت الأذان', 'المؤذن', 'تنبيه قبل الأذان بـ١٠ دقائق', 'عدّاد الإقامة', 'سطر «صلّ على النبي ﷺ»', 'تذكير سورة الكهف يوم الجمعة', 'معاينة شاشة الأذان', 'تجربة صوت الأذان'] },
+    { id: 'prayer', icon: 'pin', name: 'الصلاة والأذان', items: ['المدينة', 'البحث عن أي مدينة في العالم', 'طريقة الحساب', 'مذهب العصر', 'صوت الأذان', 'المؤذن', 'رفع الصوت وقت الأذان', 'تنبيه قبل الأذان بـ١٠ دقائق', 'عدّاد الإقامة', 'سطر «صلّ على النبي ﷺ»', 'تذكير سورة الكهف يوم الجمعة', 'معاينة شاشة الأذان', 'تجربة صوت الأذان'] },
     { id: 'overlay', icon: 'bell', name: 'الأذان فوق التطبيقات', items: ['الأذان وأنا في تطبيق ثاني', 'الصوت في التطبيقات الثانية', 'الأذان وفيه فيديو شغّال', 'الشريط فوق التطبيقات (صلاحية)', 'تجربة الأذان فوق تطبيق ثاني', 'أصوات الأذان والإقامة من جوالك'] },
     { id: 'look', icon: 'image', name: 'الشكل والألوان', items: ['شكل الواجهة', 'لون الواجهة', 'زوايا البطاقات', 'لون الخلفية', 'حجم الخط', 'راحة العين ليلاً', 'المؤثرات'] },
     { id: 'bg', icon: 'globe', name: 'الخلفية والطقس', items: ['صور الخلفية', 'مدينة الخلفية', 'صور حقيقية من الإنترنت', 'صورة عشوائية ثانية', 'حركة المطر والغبار والنجوم', 'معاينة الطقس', 'معاينة وقت اليوم'] },

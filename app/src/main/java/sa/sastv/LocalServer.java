@@ -483,6 +483,12 @@ public class LocalServer {
                     json(out, "{\"ok\":" + ok + "}");
                     return;
                 }
+                case "/api/adhan/volume":
+                    // الواجهة تبلّغ: بدأ الأذان (raise) أو خلص (restore)
+                    if (!local) { forbidden(out); return; }
+                    if ("raise".equals(q.get("a"))) AdhanVolume.raise(ctx); else AdhanVolume.restore(ctx);
+                    json(out, "{\"ok\":true}");
+                    return;
                 case "/api/volume": {
                     // صوت التلفزيون من الجوال: up / down / mute
                     if (!method.equals("POST")) { forbidden(out); return; }

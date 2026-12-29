@@ -229,6 +229,7 @@ public class AdhanService extends Service {
                 @Override public void onCompletion(MediaPlayer mp) { ui.removeCallbacks(autoStop); ui.postDelayed(autoStop, 8000); }
             });
             player.prepare();
+            AdhanVolume.raise(this);
             player.start();
         } catch (Exception e) {
             // ملف المستخدم تالف أو بصيغة ما يدعمها التلفزيون: نشغّل الأذان المدمج بدل ما يطلع صمت
@@ -246,6 +247,7 @@ public class AdhanService extends Service {
 
     private void finish() {
         ui.removeCallbacks(autoStop);
+        AdhanVolume.restore(this);
         try { if (player != null) { player.stop(); player.release(); } } catch (Exception ignored) { }
         player = null;
         try {

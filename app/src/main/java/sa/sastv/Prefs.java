@@ -48,6 +48,9 @@ final class Prefs {
     /** SASTV واجهة رئيسية (يرجع بعد زر Home) */
     static boolean homeKeep(Context c) { return get(c).optBoolean("homeKeep", true); }
 
+    /** نسبة رفع الصوت وقت الأذان (٠ = بدون) */
+    static int adhanVolume(Context c) { int v = get(c).optInt("adhanVol", 0); return v < 0 ? 0 : Math.min(v, 100); }
+
     static boolean kahf(Context c) { return get(c).optBoolean("kahf", true); }
 
     /** وضع القفل مفعّل؟ */
