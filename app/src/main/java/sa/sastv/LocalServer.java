@@ -284,6 +284,23 @@ public class LocalServer {
                     MainActivity.markReady(ctx);
                     json(out, "{\"ok\":true}");
                     return;
+                case "/api/diag":
+                    // «فحص الجهاز»: للقراءة بس ومن واجهة SASTV نفسها
+                    if (!local) { forbidden(out); return; }
+                    json(out, Diag.json(ctx, pool.getActiveCount(), pool.getPoolSize()));
+                    return;
+                case "/api/diag/clean": {
+                    if (!local || !method.equals("POST")) { forbidden(out); return; }
+                    long freed = Diag.clearCache(ctx);
+                    System.gc();
+                    json(out, "{\"ok\":true,\"freedMb\":" + freed + "}");
+                    return;
+                }
+                case "/api/diag/crash/reset":
+                    if (!local || !method.equals("POST")) { forbidden(out); return; }
+                    ctx.getSharedPreferences("sastv_crash", Context.MODE_PRIVATE).edit().clear().apply();
+                    json(out, "{\"ok\":true}");
+                    return;
                 case "/api/clock":
                     // نقارن ساعة الجهاز بوقت خادم موثوق (ترويسة Date)، عشان ننبّه لو الساعة غلط
                     if (!local) { forbidden(out); return; }

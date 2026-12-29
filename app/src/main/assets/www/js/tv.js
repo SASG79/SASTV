@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '4.6.0';
+  var VERSION = '4.7.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -364,7 +364,7 @@
     // نخلي النص قصير وبالإنجليزي عشان رمز QR يكون أوضح وأسهل في التصوير من بعيد
     var subject = 'SASTV ' + VERSION;
     var body = '\n\n---\nSASTV ' + VERSION + ' | ' + (devInfo.device || '?') + ' | Android ' + andr + ' | ' + S.ui +
-      (devInfo.crashes ? '\nCrash x' + devInfo.crashes + ': ' + String(devInfo.lastCrash || '').slice(0, 160) : '');
+      (diagCodes ? '\nDiag: ' + diagCodes : '') + (devInfo.crashes ? '\nCrash x' + devInfo.crashes + ': ' + String(devInfo.lastCrash || '').slice(0, 160) : '');
     renderQR($('contactQr'), 'mailto:' + DEV_MAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body));
     $('contactInfo').textContent = 'الإصدار ' + VERSION + ' • ' + dev + ' • أندرويد ' + andr;
   }
@@ -423,7 +423,7 @@
     } else if (ev.type === 'set' && typeof ev.key === 'string') {
       remoteSet(ev.key, ev.value, typeof ev.pin === 'string' ? ev.pin : '');
     } else if (ev.type === 'open' && typeof ev.screen === 'string') {
-      if (['home', 'quran', 'adhkar', 'games', 'settings', 'apps', 'sakina', 'about', 'contact'].indexOf(ev.screen) >= 0) go(ev.screen);
+      if (['home', 'quran', 'adhkar', 'games', 'settings', 'apps', 'sakina', 'about', 'contact', 'diag'].indexOf(ev.screen) >= 0) go(ev.screen);
     } else if (ev.type === 'testAdhan') {
       triggerAdhan(D.prayers[ev.fajr ? 0 : 2], new Date());
     } else if (ev.type === 'stopAudio') {
@@ -885,7 +885,7 @@
     updatePlayer();
   }
   function playNext(dir) { if (!playing) return; var n = playing + dir; if (n < 1 || n > 114) return; playSurah(n); }
-  function togglePlay() { if (!audio.src) return; if (audio.paused) audio.play(); else audio.pause(); updatePlayer(); }
+  function togglePlay() { if (!audio.src) return; if (audio.paused) { var p = audio.play(); if (p && p.catch) p.catch(function () { toast('تعذر التشغيل — تأكد من الاتصال بالإنترنت'); }); } else audio.pause(); updatePlayer(); }
   function updatePlayer() {
     document.body.classList.toggle('has-player', $('player').classList.contains('show'));
     if (window.SASDATA && $('subQuran')) setTimeout(updateTileSubs, 0); $('plToggle').textContent = audio.paused ? '▶' : '⏸'; $('skPlay').textContent = (audio.paused ? '▶' : '⏸') + ' تلاوة هادئة'; }
@@ -1002,9 +1002,10 @@
     var au = fetch('https://api.coinbase.com/v2/prices/PAXG-USD/spot').then(function (r) { return r.json(); });
     au.catch(function () { });
     fx.then(function (j) {
-      var sar = j.rates && j.rates.SAR; if (!sar) return;
-      info.usd = sar; info.eur = j.rates.EUR ? sar / j.rates.EUR : null; info.at = Date.now();
-      return au.then(function (g) { var oz = +(g.data && g.data.amount); if (oz > 0) info.gold = oz * sar / 31.1035; }).catch(function () { });
+      // أرقام بس: لو رجع الموقع نص أو قيمة غريبة ما نكسر الشريط
+      var sar = +(j && j.rates && j.rates.SAR), eur = +(j && j.rates && j.rates.EUR); if (!(sar > 0 && sar < 100)) return;
+      info.usd = sar; info.eur = eur > 0 ? sar / eur : null; info.at = Date.now();
+      return au.then(function (g) { var oz = +(g.data && g.data.amount); if (oz > 0 && oz < 1e6) info.gold = oz * sar / 31.1035; }).catch(function () { });
     }).then(function () { saveInfo(); renderTicker(); }).catch(function () { });
   }
   // مباريات فريقك من ESPN: آخر نتيجة + المباراة القادمة + النتيجة المباشرة وقت المباراة
@@ -1066,9 +1067,9 @@
       // آخر نتيجة تظهر لين ٣٠ يوم (بعدها غالباً توقف الدوري)
       if (info.last && Date.now() - info.last.at < 30 * 864e5 && !(info.next && info.next.state === 'in')) parts.push('<span>⚽ ' + esc(matchText(info.last)) + '</span>');
     }
-    if (S.prices && info.usd) {
-      parts.push('<span>💵 الدولار ' + info.usd.toFixed(2) + (info.eur ? ' • اليورو ' + info.eur.toFixed(2) : '') + ' ر.س</span>');
-      if (info.gold) parts.push('<span>🥇 ذهب ٢٤: ' + Math.round(info.gold) + ' • ٢١: ' + Math.round(info.gold * 21 / 24) + ' ر.س/جم</span>');
+    if (S.prices && typeof info.usd === 'number' && isFinite(info.usd)) {
+      parts.push('<span>💵 الدولار ' + info.usd.toFixed(2) + (typeof info.eur === 'number' && isFinite(info.eur) ? ' • اليورو ' + info.eur.toFixed(2) : '') + ' ر.س</span>');
+      if (typeof info.gold === 'number' && isFinite(info.gold)) parts.push('<span>🥇 ذهب ٢٤: ' + Math.round(info.gold) + ' • ٢١: ' + Math.round(info.gold * 21 / 24) + ' ر.س/جم</span>');
     }
     $('ticker').innerHTML = parts.join('');
   }
@@ -1677,7 +1678,7 @@
     { icon: 'compass', label: 'البحث عن أي مدينة في العالم', action: function () { go('citysearch'); } },
     { icon: 'sliders', label: 'طريقة الحساب', get: function () { return method().name; }, change: function (d) { S.method = cycle(D.methods.map(function (m) { return m.id; }), S.method, d); refreshTimes(); } },
     { icon: 'sunhalf', label: 'مذهب العصر', get: function () { return S.asr === 2 ? 'الحنفي' : 'الجمهور'; }, change: function () { S.asr = S.asr === 2 ? 1 : 2; refreshTimes(); } },
-    { icon: 'speaker', label: 'صوت الأذان', on: function () { return S.adhan; }, change: function () { S.adhan = !S.adhan; } },
+    { icon: 'speaker', label: 'تشغيل صوت الأذان', on: function () { return S.adhan; }, change: function () { S.adhan = !S.adhan; } },
     { icon: 'speaker', label: 'رفع الصوت وقت الأذان', get: function () { return +S.adhanVol ? 'لين ' + S.adhanVol + '٪ ثم يرجع' : 'بدون'; }, change: function (d) { S.adhanVol = cycle([0, 30, 50, 70], +S.adhanVol || 0, d); } },
     { icon: 'clock', label: 'مدة الأذان', get: function () { return S.adhanLen === 'short' ? 'مختصر (التكبيرات فقط)' : 'كامل'; }, change: function () { S.adhanLen = S.adhanLen === 'short' ? 'full' : 'short'; } },
     { icon: 'mic', label: 'المؤذن', get: function () { return (media.adhan ? 'ملفك المرفوع' : VOICE_NAMES[S.adhanVoice]) || VOICE_NAMES.madinah; }, change: function (d) { S.adhanVoice = cycle(VOICES, S.adhanVoice || 'madinah', d); previewAdhan(); } },
@@ -1699,14 +1700,14 @@
     { icon: 'moon', label: 'راحة العين ليلاً', get: function () { return S.eyeCare ? 'تلقائي بعد العشاء' : 'مقفل'; }, change: function () { S.eyeCare = !S.eyeCare; applyEyeCare(new Date()); } },
     { icon: 'sliders', label: 'حجم الخط', get: function () { return S.textSize === 'large' ? 'كبير' : 'عادي'; }, change: function () { S.textSize = S.textSize === 'large' ? 'normal' : 'large'; applyTheme(); } },
     { icon: 'sparkle', label: 'المؤثرات', get: function () { return ({ auto: 'تلقائي حسب الجهاز', on: 'كاملة', off: 'خفيفة (أسرع)' }[S.glass] || 'تلقائي') + (window.WEAK_DEVICE && S.glass === 'on' ? ' ⚠ تثقّل جهازك' : ''); }, change: function (d) { S.glass = cycle(['auto', 'on', 'off'], S.glass, d); applyTheme(); if (S.glass === 'on' && window.WEAK_DEVICE) toast('جهازك محدود، «كاملة» بتخلي التطبيق أثقل. ننصح بـ«تلقائي»', 6000); } },
-    { icon: 'moon2', label: 'لون الخلفية', get: function () { return S.theme === 'black' ? 'أسود بدون صور' : 'صور حية'; }, change: function () { S.theme = S.theme === 'black' ? 'live' : 'black'; applyTheme(); } },
+    { icon: 'moon2', label: 'نوع الخلفية', get: function () { return S.theme === 'black' ? 'أسود بدون صور' : 'صور حية'; }, change: function () { S.theme = S.theme === 'black' ? 'live' : 'black'; applyTheme(); } },
     { icon: 'info', label: 'موقع SASTV (الشرح والتحديثات)', action: function () { go('about'); } },
     { icon: 'apps', label: 'تثبيت تطبيقات في الصفحة الأولى', get: function () { return (S.pinned || []).length + ' مثبّت'; }, action: function () { go('pinpick'); } },
     { icon: 'quote', label: 'أحاديث مختارة في الصفحة الأولى', on: function () { return S.hadith; }, action: function () { S.hadith = !S.hadith; save(); hadithIdx = -1; showHadith(); renderSettings(); } },
     { icon: 'globe', label: 'صور الخلفية', get: function () { return S.bgScene === 'mine' ? 'صوري الخاصة (' + (media.bg || []).length + ' من 10)' : (SCENE_NAMES[S.bgScene] || SCENE_NAMES.city); }, change: function (d) { S.bgScene = cycle(SCENES, S.bgScene || 'city', d); if (S.theme === 'black') { S.theme = 'live'; applyTheme(); } syncUserPhotos(); if (S.bgScene === 'mine' && !(media.bg || []).length) toast('ما رفعت صور للحين — ارفع حتى ١٠ صور من الجوال (صفحة الرفع)', 7000); tick(); } },
     { icon: 'city', label: 'مدينة الخلفية', get: function () { return { auto: 'تلقائي: ' + (bgCity() === 'jeddah' ? 'جدة' : 'الرياض'), riyadh: 'الرياض', jeddah: 'جدة' }[S.bgCity]; }, change: function (d) { S.bgCity = cycle(['auto', 'riyadh', 'jeddah'], S.bgCity, d); tick(); } },
     { icon: 'image', label: 'صور حقيقية من الإنترنت', on: function () { return S.bgPhotos; }, change: function () { S.bgPhotos = !S.bgPhotos; tick(); } },
-    { icon: 'shuffle', label: 'صورة عشوائية ثانية', action: function () { Scene.nextPhoto(); toast('جاري تغيير الصورة…'); } },
+    { icon: 'shuffle', label: 'الصورة التالية', action: function () { Scene.nextPhoto(); toast('جاري تغيير الصورة…'); } },
     { icon: 'sparkle', label: 'حركة المطر والغبار والنجوم', on: function () { return S.bgAnim; }, change: function () { S.bgAnim = !S.bgAnim; tick(); } },
     { icon: 'cloud', label: 'معاينة الطقس', get: function () { return pv.w ? Scene.WEATHER[pv.w].ar : 'الطقس الحقيقي'; }, change: function (d) { pv.w = cycle(['', 'clear', 'partly', 'cloudy', 'rain', 'storm', 'dust', 'fog'], pv.w, d); Scene.preview(pv.w, pv.p); } },
     { icon: 'sunrise', label: 'معاينة وقت اليوم', get: function () { return pv.p ? Scene.PHASE[pv.p].label : 'حسب الساعة'; }, change: function (d) { pv.p = cycle(['', 'dawn', 'day', 'sunset', 'night'], pv.p, d); Scene.preview(pv.w, pv.p); } },
@@ -1736,28 +1737,30 @@
     { group: 'شريط المعلومات', icon: 'star', label: 'فريقك المفضل', get: function () { return S.team ? teamAr(S.team) : 'بدون'; }, change: function (d) { S.team = cycle(FAV_TEAMS, S.team, d); info.last = info.next = null; info.mAt = 0; renderTicker(); infoTick(); } },
     { icon: 'coin', label: 'أسعار الدولار والذهب', on: function () { return S.prices; }, change: function () { S.prices = !S.prices; renderTicker(); infoTick(); } },
 
-    { group: 'عام', icon: 'save', label: 'نسخة احتياطية للإعدادات', get: function () { return 'من الجوال ← تبويب «نسخة»'; }, action: function () { go('upload'); toast('افتح صفحة الجوال ← تبويب «نسخة» لحفظ إعداداتك أو استرجاعها', 8000); } },
+    { group: 'عام', icon: 'save', label: 'نسخة احتياطية للإعدادات', get: function () { return 'من تبويب النسخة في لوحة الجوال'; }, action: function () { go('upload'); toast('افتح صفحة الجوال ← تبويب «نسخة» لحفظ إعداداتك أو استرجاعها', 8000); } },
     { icon: 'clock', label: 'نظام الساعة', get: function () { return S.h24 ? '24 ساعة' : '12 ساعة'; }, change: function () { S.h24 = !S.h24; refreshTimes(); } },
     { icon: 'crescent', label: 'السكينة التلقائية بعد', get: function () { return S.screensaver ? S.screensaver + ' دقيقة' : 'إيقاف'; }, change: function (d) { S.screensaver = cycle([0, 5, 10, 20, 30], S.screensaver, d); } },
     { icon: 'download', label: 'تحديث التطبيق', get: updText, action: updAction },
     { icon: 'sparkle', label: 'تثبيت التحديثات تلقائياً', on: function () { return S.autoUpdate; }, change: function () { S.autoUpdate = !S.autoUpdate; } },
     { icon: 'tv', label: 'إعدادات التلفزيون', action: function () { launchApp({ pkg: 'settings', label: 'الإعدادات', demo: location.protocol.indexOf('http') !== 0 }); } },
-    { icon: 'phone', label: 'التحكم من الجوال', get: function () { return net.url ? net.url.replace('http://', '') : 'غير متاح'; }, info: true },
+    { icon: 'phone', label: 'رابط لوحة الجوال', get: function () { return net.url ? net.url.replace('http://', '') : 'غير متاح'; }, info: true },
     { icon: 'lock', label: 'رمز ربط الجوال', get: function () { return net.code || '—'; }, info: true },
     { icon: 'lock', label: 'إظهار رمز الربط في الصفحة الأولى', on: function () { return !!S.showCode; }, change: function () { S.showCode = !S.showCode; showPhoneLink(); } },
     { icon: 'phone', label: 'الجوالات المرتبطة (اضغط لفك الربط)', get: function () { return net.paired != null ? String(net.paired) : '—'; }, action: function () { resetPairing(); } },
+    { icon: 'sliders', label: 'فحص الجهاز', get: function () { return 'الذاكرة والشبكة والأذان'; }, action: function () { go('diag'); } },
     { icon: 'info', label: 'الإصدار', get: function () { return 'SASTV ' + VERSION; }, info: true }
   ];
   // الإعدادات مقسّمة لأقسام: قائمة على اليمين، والقسم المختار بس يطلع (أسهل بالريموت)
   var SET_CATS = [
-    { id: 'prayer', icon: 'pin', name: 'الصلاة والأذان', items: ['المدينة', 'البحث عن أي مدينة في العالم', 'طريقة الحساب', 'مذهب العصر', 'صوت الأذان', 'مدة الأذان', 'المؤذن', 'رفع الصوت وقت الأذان', 'تنبيه قبل الأذان بـ١٠ دقائق', 'عدّاد الإقامة', 'سطر «صلّ على النبي ﷺ»', 'تذكير سورة الكهف يوم الجمعة', 'معاينة شاشة الأذان', 'تجربة صوت الأذان'] },
-    { id: 'overlay', icon: 'bell', name: 'الأذان فوق التطبيقات', items: ['الأذان وأنا في تطبيق ثاني', 'الصوت في التطبيقات الثانية', 'الأذان وفيه فيديو شغّال', 'الشريط فوق التطبيقات (صلاحية)', 'تجربة الأذان فوق تطبيق ثاني', 'أصوات الأذان والإقامة من جوالك'] },
-    { id: 'look', icon: 'image', name: 'الشكل والألوان', items: ['شكل الواجهة', 'لون الواجهة', 'زوايا البطاقات', 'لون الخلفية', 'حجم الخط', 'راحة العين ليلاً', 'المؤثرات'] },
-    { id: 'bg', icon: 'globe', name: 'الخلفية والطقس', items: ['صور الخلفية', 'مدينة الخلفية', 'صور حقيقية من الإنترنت', 'صورة عشوائية ثانية', 'حركة المطر والغبار والنجوم', 'معاينة الطقس', 'معاينة وقت اليوم'] },
-    { id: 'brand', icon: 'star', name: 'الصفحة الأولى والترحيب', items: ['اسم الواجهة والشعار', 'أحاديث مختارة في الصفحة الأولى', 'تثبيت تطبيقات في الصفحة الأولى', 'شاشة الترحيب عند التشغيل', 'نغمة الدخول', 'فتح الواجهة تلقائياً عند تشغيل التلفزيون', 'معاينة شاشة الترحيب'] },
-    { id: 'phone', icon: 'phone', name: 'الجوال والتحكم', items: ['التحكم من الجوال (الريموت والرسائل والرفع)', 'التحكم من الجوال', 'رمز ربط الجوال', 'إظهار رمز الربط في الصفحة الأولى', 'الجوالات المرتبطة (اضغط لفك الربط)'] },
+    { id: 'prayer', icon: 'pin', name: 'الصلاة والأذان', items: ['المدينة', 'البحث عن أي مدينة في العالم', 'طريقة الحساب', 'مذهب العصر', 'تشغيل صوت الأذان', 'المؤذن', 'مدة الأذان', 'رفع الصوت وقت الأذان', 'أصوات الأذان والإقامة من جوالك', 'تنبيه قبل الأذان بـ١٠ دقائق', 'عدّاد الإقامة', 'سطر «صلّ على النبي ﷺ»', 'تذكير سورة الكهف يوم الجمعة', 'معاينة شاشة الأذان', 'تجربة صوت الأذان'] },
+    { id: 'overlay', icon: 'bell', name: 'الأذان فوق التطبيقات', items: ['الأذان وأنا في تطبيق ثاني', 'الصوت في التطبيقات الثانية', 'الأذان وفيه فيديو شغّال', 'الشريط فوق التطبيقات (صلاحية)', 'تجربة الأذان فوق تطبيق ثاني'] },
+    { id: 'look', icon: 'image', name: 'الشكل والألوان', items: ['شكل الواجهة', 'لون الواجهة', 'زوايا البطاقات', 'حجم الخط', 'راحة العين ليلاً', 'المؤثرات'] },
+    { id: 'bg', icon: 'globe', name: 'الخلفية والطقس', items: ['نوع الخلفية', 'صور الخلفية', 'مدينة الخلفية', 'صور حقيقية من الإنترنت', 'الصورة التالية', 'حركة المطر والغبار والنجوم', 'معاينة الطقس', 'معاينة وقت اليوم'] },
+    { id: 'brand', icon: 'star', name: 'الصفحة الأولى والترحيب', items: ['اسم الواجهة والشعار', 'أحاديث مختارة في الصفحة الأولى', 'تثبيت تطبيقات في الصفحة الأولى', 'فريقك المفضل', 'أسعار الدولار والذهب', 'نظام الساعة', 'شاشة الترحيب عند التشغيل', 'نغمة الدخول', 'معاينة شاشة الترحيب'] },
+    { id: 'phone', icon: 'phone', name: 'الجوال والتحكم', items: ['التحكم من الجوال (الريموت والرسائل والرفع)', 'رابط لوحة الجوال', 'رمز ربط الجوال', 'إظهار رمز الربط في الصفحة الأولى', 'الجوالات المرتبطة (اضغط لفك الربط)'] },
     { id: 'lock', icon: 'lock', name: 'القفل والأمان', items: ['وضع القفل', 'التطبيقات المسموحة وهو مقفل', 'رمز القفل', 'القفل الكامل'] },
-    { id: 'general', icon: 'sliders', name: 'عام', items: ['تواصل مع المطور', 'SASTV واجهة رئيسية (زر Home)', 'فريقك المفضل', 'أسعار الدولار والذهب', 'نظام الساعة', 'السكينة التلقائية بعد', 'موقع SASTV (الشرح والتحديثات)', 'نسخة احتياطية للإعدادات', 'تحديث التطبيق', 'تثبيت التحديثات تلقائياً', 'إعدادات التلفزيون', 'الإصدار'] }
+    { id: 'general', icon: 'tv', name: 'التلفزيون', items: ['SASTV واجهة رئيسية (زر Home)', 'فتح الواجهة تلقائياً عند تشغيل التلفزيون', 'السكينة التلقائية بعد', 'إعدادات التلفزيون'] },
+    { id: 'support', icon: 'sliders', name: 'الجهاز والدعم', items: ['فحص الجهاز', 'تحديث التطبيق', 'تثبيت التحديثات تلقائياً', 'نسخة احتياطية للإعدادات', 'موقع SASTV (الشرح والتحديثات)', 'تواصل مع المطور', 'الإصدار'] }
   ];
   var setCat = 'prayer';
   function setIndex(label) { for (var i = 0; i < SETTINGS.length; i++) if (SETTINGS[i].label === label) return i; return -1; }
@@ -2133,6 +2136,147 @@
   }
   hooks.appmenu = { enter: renderAppMenu };
 
+  // ================================================================ فحص الجهاز (الإعدادات ← الجهاز والدعم)
+  // كل فحص له كود ثابت (SAS-xxx) عشان لو تواصل المستخدم مع المطور يعرف المشكلة بسرعة
+  var diagLast = null, diagBusy = false, diagCodes = '';
+  function diagMb(n) { n = +n || 0; if (n < 1) return 'أقل من ١ ميقا'; return n >= 1024 ? (n / 1024).toFixed(1) + ' جيجا' : Math.round(n) + ' ميقا'; }
+  function diagFps() {
+    // سلاسة العرض: كم إطار يرسم المتصفح في ثانية وحدة
+    return new Promise(function (res) {
+      var raf = window.requestAnimationFrame; if (!raf) { res(-1); return; }
+      var n = 0, t0 = 0;
+      function step(t) { if (!t0) t0 = t; n++; if (t - t0 < 1000) raf(step); else res(Math.round(n * 1000 / (t - t0))); }
+      raf(step);
+      setTimeout(function () { res(n || -1); }, 2500);
+    });
+  }
+  function diagNet() {
+    var t0 = Date.now();
+    return fetch('https://sastv.i-qr.in/geo', { cache: 'no-store' }).then(function (r) { if (!r.ok) throw 0; return { ok: true, ms: Date.now() - t0 }; })
+      .catch(function () { return { ok: false, ms: Date.now() - t0 }; });
+  }
+  function diagTimeout(p, ms, fb) { return Promise.race([p, new Promise(function (res) { setTimeout(function () { res(fb); }, ms); })]); }
+  function runDiag() {
+    if (diagBusy) return;
+    diagBusy = true;
+    $('diagSum').className = 'diag-sum busy'; $('diagSum').textContent = 'جاري الفحص…';
+    var t0 = Date.now();
+    var srv = api('/api/diag').then(function (j) { j.ms = Date.now() - t0; return j; }).catch(function () { return null; });
+    var clk = api('/api/clock').catch(function () { return null; });
+    var upd = api('/api/update').catch(function () { return null; });
+    Promise.all([diagTimeout(srv, 6000, null), diagTimeout(clk, 8000, null), diagTimeout(upd, 4000, null), diagTimeout(diagNet(), 9000, { ok: false, ms: 9000 }), diagFps()]).then(function (r) {
+      diagBusy = false;
+      diagLast = buildDiag(r[0], r[1], r[2], r[3], r[4]);
+      renderDiag();
+    });
+  }
+  function buildDiag(d, clk, upd, netr, fps) {
+    var rows = [], now = Date.now();
+    function add(code, title, st, val, tip, act) { rows.push({ code: code, title: title, st: st, val: val, tip: tip || '', act: act }); }
+    // الخادم المحلي أول، لأن باقي الفحوصات تعتمد عليه
+    if (!d) {
+      add('SAS-L01', 'الخادم الداخلي', 'err', 'ما يرد', 'أعد تشغيل التطبيق. لو تكررت، أعد تشغيل التلفزيون.');
+    } else {
+      add('SAS-L01', 'الخادم الداخلي', d.ms > 1500 ? 'warn' : 'ok', 'يرد خلال ' + d.ms + ' مللي ثانية' + (d.serverActive > 20 ? ' • مشغول' : ''), d.ms > 1500 ? 'الجهاز مشغول. سكّر التطبيقات اللي بالخلفية.' : '');
+      // الذاكرة
+      var lowNear = d.memAvail <= d.memThreshold * 1.3;
+      add('SAS-M01', 'ذاكرة الجهاز المتاحة', d.memLow || lowNear ? 'err' : d.memAvail < 300 ? 'warn' : 'ok',
+        diagMb(d.memAvail) + ' من ' + (d.memTotal > 0 ? diagMb(d.memTotal) : '؟'),
+        d.memLow || d.memAvail < 300 ? 'الذاكرة قليلة: سكّر التطبيقات اللي بالخلفية، وخلّ «المؤثرات» على «خفيفة».' : '');
+      if (d.appPss > 0) add('SAS-M02', 'ذاكرة SASTV', d.appPss > 350 ? 'warn' : 'ok', diagMb(d.appPss), d.appPss > 350 ? 'اضغط «تنظيف الذاكرة المؤقتة» تحت.' : '');
+      // المعالج والمؤثرات
+      var weak = !!window.WEAK_DEVICE;
+      add('SAS-C01', 'المعالج', weak && S.glass === 'on' ? 'warn' : 'ok', d.cores + ' أنوية' + (weak ? ' (جهاز اقتصادي)' : ''),
+        weak && S.glass === 'on' ? 'المؤثرات «كاملة» تثقّل هذا الجهاز. خلّها «تلقائي».' : '', weak && S.glass === 'on' ? function () { S.glass = 'auto'; save(); applyTheme(); toast('المؤثرات صارت «تلقائي»'); runDiag(); } : null);
+      // التخزين
+      add('SAS-S01', 'مساحة التخزين', d.storageFree < 50 ? 'err' : d.storageFree < 200 ? 'warn' : 'ok', diagMb(d.storageFree) + ' فاضية' + (d.mediaMb ? ' • ملفاتك المرفوعة ' + diagMb(d.mediaMb) : ''),
+        d.storageFree < 200 ? 'المساحة قليلة: التحديثات ممكن تفشل. احذف تطبيقات ما تستخدمها.' : '');
+      // الشبكة
+      add('SAS-N01', 'الاتصال بالشبكة', d.netUp ? 'ok' : 'err', d.netUp ? (d.netType === 'ETHERNET' ? 'سلك' : d.netType === 'WIFI' ? 'واي فاي' : d.netType || 'متصل') : 'غير متصل',
+        d.netUp ? '' : 'تأكد من الواي فاي في إعدادات التلفزيون. أوقات الصلاة والأذان تشتغل بدون إنترنت.');
+    }
+    add('SAS-N02', 'الإنترنت', netr.ok ? (netr.ms > 3000 ? 'warn' : 'ok') : 'err', netr.ok ? 'يرد خلال ' + netr.ms + ' مللي ثانية' : 'ما فيه وصول',
+      netr.ok ? (netr.ms > 3000 ? 'الإنترنت بطيء: الصور والقرآن ممكن تتأخر.' : '') : 'القرآن والطقس والصور تحتاج إنترنت. الأذان يشتغل عادي.');
+    // ساعة الجهاز
+    if (clk && typeof clk.skew === 'number' && clk.skew !== 0) {
+      var sk = Math.abs(clk.skew) / 1000;
+      add('SAS-T01', 'ساعة التلفزيون', sk > 120 ? 'err' : sk > 30 ? 'warn' : 'ok', sk < 5 ? 'مضبوطة' : (clk.skew > 0 ? 'متقدمة ' : 'متأخرة ') + Math.round(sk / 60) + ' دقيقة',
+        sk > 30 ? 'الأذان يعتمد على ساعة الجهاز: فعّل «التاريخ والوقت التلقائي» في إعدادات التلفزيون.' : '');
+    } else add('SAS-T01', 'ساعة التلفزيون', 'ok', clk ? 'مضبوطة' : 'ما قدرنا نقارنها (يحتاج إنترنت)', '');
+    // الأذان
+    if (d) {
+      var days = d.schedLast ? Math.floor((d.schedLast - now) / 864e5) : -1;
+      add('SAS-A01', 'جدول الأذان', !d.schedCount ? 'err' : days < 3 ? 'warn' : 'ok',
+        d.schedCount ? 'الأذان القادم ' + fmt(new Date(d.schedNext)).t + (fmt(new Date(d.schedNext)).suf ? ' ' + fmt(new Date(d.schedNext)).suf : '') + ' • جاهز لـ ' + Math.max(0, days) + ' يوم' : 'فاضي',
+        !d.schedCount ? 'اضغط «إصلاح» عشان نرسل جدول الأذان من جديد.' : '', !d.schedCount || days < 3 ? function () { pushSchedule(); toast('أرسلنا جدول الأذان'); setTimeout(runDiag, 1500); } : null);
+      add('SAS-A02', 'منبّه الأذان الدقيق', d.exactAlarms ? 'ok' : 'warn', d.exactAlarms ? 'مسموح' : 'غير مسموح', d.exactAlarms ? '' : 'الأذان ممكن يتأخر حتى ٣٠ ثانية. اسمح لـ SASTV بـ «المنبّهات والتذكيرات» من إعدادات التطبيقات.');
+      if (S.bgAdhan) add('SAS-A03', 'الأذان فوق التطبيقات', d.overlay ? 'ok' : 'warn', d.overlay ? 'مسموح' : 'غير مسموح',
+        d.overlay ? '' : 'بدون الصلاحية ما يطلع شريط الأذان وأنت على يوتيوب.', d.overlay ? null : function () { api('/api/overlay/request').catch(function () { }); });
+      add('SAS-H01', 'زر Home يفتح SASTV', d.homeKeeper ? 'ok' : 'info', d.homeKeeper ? 'مفعّل' : 'غير مفعّل', d.homeKeeper ? '' : 'اختياري: من «SASTV واجهة رئيسية (زر Home)» في قسم «التلفزيون».');
+      // متصفح النظام
+      var wvMajor = parseInt(d.webview, 10) || 0;
+      add('SAS-W01', 'متصفح النظام (WebView)', wvMajor && wvMajor < 70 ? 'warn' : 'ok', d.webview ? 'الإصدار ' + wvMajor : 'غير معروف',
+        wvMajor && wvMajor < 70 ? 'قديم: حدّث «Android System WebView» من Google Play عشان الواجهة تصير أسرع وأثبت.' : '');
+      // الاستقرار
+      add('SAS-R01', 'الأعطال المسجّلة', !d.crashes ? 'ok' : d.crashes > 3 ? 'err' : 'warn', d.crashes ? d.crashes + (d.lastCrashAt ? ' • آخرها ' + new Date(d.lastCrashAt).getDate() + '/' + (new Date(d.lastCrashAt).getMonth() + 1) : '') : 'ما فيه',
+        d.crashes ? 'التطبيق رجع اشتغل لحاله. لو تكررت، أرسل التقرير للمطور. اضغط OK لتصفير العدّاد.' : '',
+        d.crashes ? function () { api('/api/diag/crash/reset', {}).then(function () { toast('تصفّر سجل الأعطال'); runDiag(); }).catch(function () { }); } : null);
+      if (d.safeMode) add('SAS-R02', 'وضع الأمان', 'err', 'مفعّل', 'الواجهة تعطّلت أكثر من مرة. حدّث التطبيق.');
+    }
+    // الواجهة نفسها
+    var pm = window.performance && performance.memory;
+    if (pm && pm.jsHeapSizeLimit) {
+      var pct = Math.round(pm.usedJSHeapSize / pm.jsHeapSizeLimit * 100);
+      add('SAS-M03', 'ذاكرة الواجهة', pct > 70 ? 'warn' : 'ok', diagMb(pm.usedJSHeapSize / 1048576) + ' (' + pct + '٪)', pct > 70 ? 'اضغط «تنظيف الذاكرة المؤقتة».' : '');
+    }
+    if (fps > 0) add('SAS-C02', 'سلاسة العرض', fps < 12 ? 'err' : fps < 24 ? 'warn' : 'ok', fps + ' إطار بالثانية',
+      fps < 24 ? 'الحركة ثقيلة على هذا الجهاز: خلّ «المؤثرات» على «خفيفة».' : '', fps < 24 && S.glass !== 'off' ? function () { S.glass = 'off'; save(); applyTheme(); toast('المؤثرات صارت «خفيفة»'); runDiag(); } : null);
+    var store = 0; try { for (var k in localStorage) if (Object.prototype.hasOwnProperty.call(localStorage, k)) store += (localStorage.getItem(k) || '').length; } catch (e) { }
+    add('SAS-S02', 'بيانات الواجهة المحفوظة', store > 3e6 ? 'warn' : 'ok', diagMb(store * 2 / 1048576), store > 3e6 ? 'اضغط «تنظيف الذاكرة المؤقتة».' : '');
+    if (upd && upd.latest && upd.current && upd.latest !== upd.current && upd.state !== 'latest')
+      add('SAS-U01', 'تحديث التطبيق', 'warn', 'متوفر ' + upd.latest, 'اضغط OK للتحديث.', function () { go('settings'); });
+    else add('SAS-U01', 'تحديث التطبيق', 'ok', 'آخر إصدار (' + VERSION + ')', '');
+    if (d) add('SAS-P01', 'الجوالات المرتبطة', 'info', d.paired ? d.paired + ' جوال' : 'ما فيه', '');
+    if (d) add('SAS-D01', 'الجهاز', 'info', (d.device || '؟') + ' • أندرويد ' + (d.android || '?') + ' • شغّال من ' + (d.uptimeH >= 24 ? Math.floor(d.uptimeH / 24) + ' يوم' : d.uptimeH + ' ساعة'), '');
+    return { rows: rows, at: now };
+  }
+  var DIAG_ORDER = { err: 0, warn: 1, info: 2, ok: 3 };
+  function renderDiag() {
+    var box = $('diagList'); if (!box) return;
+    box.innerHTML = '';
+    if (!diagLast) return;
+    var rows = diagLast.rows.slice().sort(function (a, b) { return DIAG_ORDER[a.st] - DIAG_ORDER[b.st]; });
+    var nErr = rows.filter(function (r) { return r.st === 'err'; }).length, nWarn = rows.filter(function (r) { return r.st === 'warn'; }).length;
+    diagCodes = rows.filter(function (r) { return r.st === 'err' || r.st === 'warn'; }).map(function (r) { return r.code; }).join(',');
+    var sum = $('diagSum');
+    sum.className = 'diag-sum ' + (nErr ? 'err' : nWarn ? 'warn' : 'ok');
+    sum.textContent = nErr ? '⛔ فيه ' + nErr + ' مشكلة تحتاج انتباه' + (nWarn ? ' و' + nWarn + ' ملاحظة' : '') : nWarn ? '⚠ كل شي يشتغل، وفيه ' + nWarn + ' ملاحظة' : '✓ كل شي سليم';
+    var MARK = { ok: '✓', warn: '!', err: '✕', info: 'i' };
+    rows.forEach(function (r, i) {
+      var row = el('div', 'diag-row f st-' + r.st + (r.act ? ' act' : ''),
+        '<span class="dot">' + MARK[r.st] + '</span><div class="dt"><b>' + esc(r.title) + '</b><span>' + esc(r.val) + '</span>' + (r.tip ? '<small>' + esc(r.tip) + '</small>' : '') + '</div><code>' + r.code + '</code>' + (r.act ? '<em>إصلاح ◀</em>' : ''));
+      row._act = r.act || function () { };
+      box.appendChild(row);
+    });
+  }
+  function diagClean() {
+    // نمسح النسخ المؤقتة بس (الأحاديث والطقس والأسعار)، الإعدادات تبقى
+    try {
+      var ks = []; for (var i = 0; i < localStorage.length; i++) ks.push(localStorage.key(i));
+      ks.forEach(function (k) { if (/^sastv_(hpool|hdet|espn_teams|ph2_)/.test(k)) localStorage.removeItem(k); });
+    } catch (e) { }
+    try { if (SAS.lowMemory) SAS.lowMemory(); } catch (e) { }
+    api('/api/diag/clean', {}).then(function (r) { toast('🧹 تنظّفت الذاكرة المؤقتة' + (r && r.freedMb ? ' (' + r.freedMb + ' ميقا)' : '')); })
+      .catch(function () { toast('🧹 تنظّفت ذاكرة الواجهة'); });
+    setTimeout(runDiag, 1500);
+  }
+  function setupDiag() {
+    var b1 = $('diagRun'), b2 = $('diagClean'), b3 = $('diagSend');
+    if (b1 && !b1._act) {
+      b1._act = runDiag; b2._act = diagClean; b3._act = function () { go('contact'); };
+    }
+  }
+  hooks.diag = { enter: function () { setupDiag(); if (!diagLast || Date.now() - diagLast.at > 30000) runDiag(); else renderDiag(); } };
   // ================================================================ أحاديث مختارة في الصفحة الأولى
   var HADITH = [
     ['إنما الأعمال بالنيات', 'متفق عليه'],

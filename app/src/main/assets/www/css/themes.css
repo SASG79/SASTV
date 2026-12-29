@@ -433,3 +433,21 @@ html body.ui-apple #home .tiles { grid-template-columns: none; grid-auto-flow: c
 html body.ui-apple .tile[data-go="inputs"] { background: linear-gradient(160deg, #d6456b, #8f1f3f) !important; }
 html body.ui-apple .tile[data-go="apps"] { background: linear-gradient(160deg, #6b7785, #3a434f) !important; }
 html body.ui-apple .tile[data-go="settings"] { background: linear-gradient(160deg, #8e8e93, #4a4a4f) !important; }
+
+/* فحص الجهاز */
+#diag .diag-top { display: flex; align-items: center; gap: 1.2rem; flex-wrap: wrap; margin: 1.2rem 0 1rem; }
+#diag .diag-sum { flex: 1 1 18rem; padding: .9rem 1.3rem; border-radius: var(--rc, 1rem); font-size: 1.35rem; font-weight: 700; background: rgba(10,16,30,.68); border: 1px solid rgba(255,255,255,.12); }
+#diag .diag-sum.ok { color: #7ee2a8; } #diag .diag-sum.warn { color: #ffd27a; } #diag .diag-sum.err { color: #ff8a80; } #diag .diag-sum.busy { color: rgba(255,255,255,.7); }
+#diag .diag-btns { display: flex; gap: .8rem; flex-wrap: wrap; }
+#diag .diag-list { display: grid; grid-template-columns: 1fr 1fr; gap: .7rem 1rem; padding-bottom: 2rem; }
+#diag .diag-row { display: flex; align-items: flex-start; gap: .9rem; padding: .8rem 1rem; border-radius: var(--rc, 1rem); background: rgba(10,16,30,.68); border: 1px solid rgba(255,255,255,.1); min-width: 0; }
+#diag .diag-row .dot { flex: 0 0 auto; width: 2rem; height: 2rem; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: 1rem; color: #0b1220; background: #7ee2a8; }
+#diag .diag-row.st-warn .dot { background: #ffd27a; } #diag .diag-row.st-err .dot { background: #ff8a80; } #diag .diag-row.st-info .dot { background: rgba(255,255,255,.55); }
+#diag .diag-row .dt { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: .15rem; }
+#diag .diag-row .dt b { font-size: 1.12rem; }
+#diag .diag-row .dt span { font-size: 1rem; color: rgba(255,255,255,.82); overflow-wrap: anywhere; }
+#diag .diag-row .dt small { font-size: .9rem; color: rgba(255,255,255,.6); line-height: 1.5; }
+#diag .diag-row code { flex: 0 0 auto; direction: ltr; font: 600 .78rem/1.4 ui-monospace, Menlo, monospace; color: rgba(255,255,255,.45); padding-top: .2rem; }
+#diag .diag-row em { flex: 0 0 auto; font-style: normal; font-size: .9rem; color: var(--gold); align-self: center; }
+#diag .diag-row.st-err { border-color: rgba(255,138,128,.45); } #diag .diag-row.st-warn { border-color: rgba(255,210,122,.4); }
+body.lite #diag .diag-row, body.lite #diag .diag-sum { background: rgba(10,16,30,.92); }

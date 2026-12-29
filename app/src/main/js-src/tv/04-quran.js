@@ -50,7 +50,7 @@
     updatePlayer();
   }
   function playNext(dir) { if (!playing) return; var n = playing + dir; if (n < 1 || n > 114) return; playSurah(n); }
-  function togglePlay() { if (!audio.src) return; if (audio.paused) audio.play(); else audio.pause(); updatePlayer(); }
+  function togglePlay() { if (!audio.src) return; if (audio.paused) { var p = audio.play(); if (p && p.catch) p.catch(function () { toast('تعذر التشغيل — تأكد من الاتصال بالإنترنت'); }); } else audio.pause(); updatePlayer(); }
   function updatePlayer() {
     document.body.classList.toggle('has-player', $('player').classList.contains('show'));
     if (window.SASDATA && $('subQuran')) setTimeout(updateTileSubs, 0); $('plToggle').textContent = audio.paused ? '▶' : '⏸'; $('skPlay').textContent = (audio.paused ? '▶' : '⏸') + ' تلاوة هادئة'; }

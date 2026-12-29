@@ -18,9 +18,10 @@
     var au = fetch('https://api.coinbase.com/v2/prices/PAXG-USD/spot').then(function (r) { return r.json(); });
     au.catch(function () { });
     fx.then(function (j) {
-      var sar = j.rates && j.rates.SAR; if (!sar) return;
-      info.usd = sar; info.eur = j.rates.EUR ? sar / j.rates.EUR : null; info.at = Date.now();
-      return au.then(function (g) { var oz = +(g.data && g.data.amount); if (oz > 0) info.gold = oz * sar / 31.1035; }).catch(function () { });
+      // أرقام بس: لو رجع الموقع نص أو قيمة غريبة ما نكسر الشريط
+      var sar = +(j && j.rates && j.rates.SAR), eur = +(j && j.rates && j.rates.EUR); if (!(sar > 0 && sar < 100)) return;
+      info.usd = sar; info.eur = eur > 0 ? sar / eur : null; info.at = Date.now();
+      return au.then(function (g) { var oz = +(g.data && g.data.amount); if (oz > 0 && oz < 1e6) info.gold = oz * sar / 31.1035; }).catch(function () { });
     }).then(function () { saveInfo(); renderTicker(); }).catch(function () { });
   }
   // مباريات فريقك من ESPN: آخر نتيجة + المباراة القادمة + النتيجة المباشرة وقت المباراة
@@ -82,9 +83,9 @@
       // آخر نتيجة تظهر لين ٣٠ يوم (بعدها غالباً توقف الدوري)
       if (info.last && Date.now() - info.last.at < 30 * 864e5 && !(info.next && info.next.state === 'in')) parts.push('<span>⚽ ' + esc(matchText(info.last)) + '</span>');
     }
-    if (S.prices && info.usd) {
-      parts.push('<span>💵 الدولار ' + info.usd.toFixed(2) + (info.eur ? ' • اليورو ' + info.eur.toFixed(2) : '') + ' ر.س</span>');
-      if (info.gold) parts.push('<span>🥇 ذهب ٢٤: ' + Math.round(info.gold) + ' • ٢١: ' + Math.round(info.gold * 21 / 24) + ' ر.س/جم</span>');
+    if (S.prices && typeof info.usd === 'number' && isFinite(info.usd)) {
+      parts.push('<span>💵 الدولار ' + info.usd.toFixed(2) + (typeof info.eur === 'number' && isFinite(info.eur) ? ' • اليورو ' + info.eur.toFixed(2) : '') + ' ر.س</span>');
+      if (typeof info.gold === 'number' && isFinite(info.gold)) parts.push('<span>🥇 ذهب ٢٤: ' + Math.round(info.gold) + ' • ٢١: ' + Math.round(info.gold * 21 / 24) + ' ر.س/جم</span>');
     }
     $('ticker').innerHTML = parts.join('');
   }

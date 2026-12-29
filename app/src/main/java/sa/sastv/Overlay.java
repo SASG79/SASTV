@@ -145,7 +145,7 @@ final class Overlay {
 
     /** طبقة شفافة بحجم الشاشة ترسم خطوط الجوال */
     static final class DrawLayer extends View {
-        private static final class Stroke { final Path path = new Path(); final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG); }
+        private static final class Stroke { final Path path = new Path(); final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG); int points; }
         private final List<Stroke> strokes = new ArrayList<>();
         private final List<String> pending = new ArrayList<>();
 
@@ -157,7 +157,8 @@ final class Overlay {
             String[] parts = (cont ? seg.substring(1) : seg).trim().split(" ");
             if (parts.length < 2) return;
             Stroke s;
-            if (cont && !strokes.isEmpty()) {
+            // خط واحد ما يكبر بلا حد (يحمي ذاكرة التلفزيون من رسم طويل جداً)
+            if (cont && !strokes.isEmpty() && strokes.get(strokes.size() - 1).points < 4000) {
                 s = strokes.get(strokes.size() - 1);
             } else {
                 if (strokes.size() > 400) strokes.remove(0);
@@ -181,6 +182,7 @@ final class Overlay {
                 try { x = Float.parseFloat(xy[0]); y = Float.parseFloat(xy[1]); } catch (NumberFormatException e) { continue; }
                 if (x < 0 || x > 1 || y < 0 || y > 1) continue;
                 if (first) { s.path.moveTo(x * w, y * h); first = false; } else s.path.lineTo(x * w, y * h);
+                s.points++;
             }
             invalidate();
         }

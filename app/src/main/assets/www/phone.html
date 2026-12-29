@@ -317,7 +317,7 @@ function sasMain() {
       [].forEach.call(main.querySelectorAll('[data-play]'), function (b) {
         b.onclick = function () {
           if (audio && !audio.paused) { audio.pause(); b.textContent = '▶'; return; }
-          audio = new Audio(b.getAttribute('data-play')); audio.play(); b.textContent = '⏸';
+          audio = new Audio(b.getAttribute('data-play')); var pp = audio.play(); if (pp && pp.catch) pp.catch(function () { }); b.textContent = '⏸';
           audio.onended = function () { b.textContent = '▶'; };
         };
       });
@@ -450,7 +450,7 @@ function sasMain() {
     { k: 'eyeCare', l: 'راحة العين ليلاً (تخفيت بعد العشاء)' },
     { k: 'textSize', l: 'حجم الخط', opts: function () { return [{ id: 'normal', name: 'عادي' }, { id: 'large', name: 'كبير' }]; } },
     { k: 'glass', l: 'المؤثرات', opts: function () { return [{ id: 'auto', name: 'تلقائي حسب الجهاز' }, { id: 'on', name: 'كاملة' }, { id: 'off', name: 'خفيفة (أسرع)' }]; } },
-    { k: 'theme', l: 'لون الخلفية', opts: function () { return [{ id: 'live', name: 'صور حية' }, { id: 'black', name: 'أسود بدون صور' }]; } },
+    { k: 'theme', l: 'نوع الخلفية', opts: function () { return [{ id: 'live', name: 'صور حية' }, { id: 'black', name: 'أسود بدون صور' }]; } },
     { k: 'bgCity', l: 'مدينة الخلفية', opts: function () { return [{ id: 'auto', name: 'تلقائي' }, { id: 'riyadh', name: 'الرياض' }, { id: 'jeddah', name: 'جدة' }]; } },
     { k: 'bgAnim', l: 'حركة الخلفية' },
     { k: 'bgPhotos', l: 'صور حقيقية للخلفية' },
@@ -660,7 +660,7 @@ function sasMain() {
       .then(function (r) { return r.json(); });
   }
   function ask(err) {
-    main.innerHTML = '<div class="card"><h2>🔗 اربط جوالك بالتلفزيون</h2><p class="muted">اكتب رمز الربط اللي يطلع في التلفزيون (٦ أرقام)، أو امسح رمز QR من شاشة التلفزيون. تحتاجه مرة وحدة بس.</p>' +
+    main.innerHTML = '<div class="card"><h2>🔗 اربط جوالك بالتلفزيون</h2><p class="muted">امسح رمز QR من شاشة التلفزيون، أو اكتب رمز الربط (٦ أرقام): تلقاه في التلفزيون في شاشة الألعاب أو الإعدادات ← الجوال والتحكم. تحتاجه مرة وحدة بس.</p>' +
       (err ? '<p class="muted" style="color:#ff9b8f">' + err + '</p>' : '') +
       '<input id="pc" inputmode="numeric" maxlength="6" placeholder="------" autocomplete="one-time-code" style="text-align:center;letter-spacing:.4em;font-size:1.6rem">' +
       (dm ? '<div class="grid3" id="pad" style="margin-top:10px;direction:ltr">' + '1,2,3,4,5,6,7,8,9,⌫,0,✓'.split(',').map(function (k) { return '<button data-k="' + k + '" style="font-size:1.4rem;padding:14px">' + k + '</button>'; }).join('') + '</div>' : '') +

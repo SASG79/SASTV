@@ -281,6 +281,7 @@ app/src/main/java/sa/sastv/
   Media.java               الأصوات والصور والشعار المرفوعة
   Prefs.java               إعدادات الجزء الأصلي
   Updater.java             التحديث التلقائي من GitHub Releases
+  Diag.java                «فحص الجهاز»: الذاكرة والتخزين والشبكة والصلاحيات وجدول الأذان
   BootReceiver.java        بعد تشغيل التلفزيون
 app/src/main/assets/www/
   index.html, css/tv.css   واجهة التلفزيون

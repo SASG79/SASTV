@@ -53,7 +53,7 @@
     // نخلي النص قصير وبالإنجليزي عشان رمز QR يكون أوضح وأسهل في التصوير من بعيد
     var subject = 'SASTV ' + VERSION;
     var body = '\n\n---\nSASTV ' + VERSION + ' | ' + (devInfo.device || '?') + ' | Android ' + andr + ' | ' + S.ui +
-      (devInfo.crashes ? '\nCrash x' + devInfo.crashes + ': ' + String(devInfo.lastCrash || '').slice(0, 160) : '');
+      (diagCodes ? '\nDiag: ' + diagCodes : '') + (devInfo.crashes ? '\nCrash x' + devInfo.crashes + ': ' + String(devInfo.lastCrash || '').slice(0, 160) : '');
     renderQR($('contactQr'), 'mailto:' + DEV_MAIL + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body));
     $('contactInfo').textContent = 'الإصدار ' + VERSION + ' • ' + dev + ' • أندرويد ' + andr;
   }
@@ -112,7 +112,7 @@
     } else if (ev.type === 'set' && typeof ev.key === 'string') {
       remoteSet(ev.key, ev.value, typeof ev.pin === 'string' ? ev.pin : '');
     } else if (ev.type === 'open' && typeof ev.screen === 'string') {
-      if (['home', 'quran', 'adhkar', 'games', 'settings', 'apps', 'sakina', 'about', 'contact'].indexOf(ev.screen) >= 0) go(ev.screen);
+      if (['home', 'quran', 'adhkar', 'games', 'settings', 'apps', 'sakina', 'about', 'contact', 'diag'].indexOf(ev.screen) >= 0) go(ev.screen);
     } else if (ev.type === 'testAdhan') {
       triggerAdhan(D.prayers[ev.fajr ? 0 : 2], new Date());
     } else if (ev.type === 'stopAudio') {
