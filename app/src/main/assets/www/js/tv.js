@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '4.4.0';
+  var VERSION = '4.4.1';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -66,8 +66,12 @@
     document.body.setAttribute('data-cards', CARDS.indexOf(S.cards) >= 0 ? S.cards : 'glass');
     document.documentElement.classList.toggle('text-large', S.textSize === 'large');
     // تأثير الزجاج يتقفل تلقائياً في الأجهزة الضعيفة (٤ أنوية أو أقل، أو أندرويد قديم)
-    var weak = (navigator.hardwareConcurrency || 2) <= 4 || /Android [4-7]\./.test(navigator.userAgent);
+    var weak = window.WEAK_DEVICE = (navigator.hardwareConcurrency || 2) <= 4 || /Android [4-7]\./.test(navigator.userAgent);
     document.body.classList.toggle('lite', S.glass === 'off' || (S.glass === 'auto' && weak));
+    // الجهاز ضعيف: حتى لو اخترت «كاملة» نخلي الصور بحجم أصغر ونوقف تحريك الخلفية (الزجاج والحركات تبقى)
+    document.body.classList.toggle('weak', weak);
+    // مرة وحدة: لو الجهاز ضعيف والمؤثرات «كاملة» نرجعها «تلقائي» عشان يخف التطبيق (ويقدر المستخدم يرجّعها)
+    if (weak && S.glass === 'on' && !S.glassWeakFix) { S.glassWeakFix = true; S.glass = 'auto'; try { localStorage.setItem('sastv', JSON.stringify(S)); } catch (e) { } document.body.classList.add('lite'); setTimeout(function () { toast('خففنا المؤثرات عشان التطبيق يصير أسرع في جهازك (الإعدادات ← الشكل ← المؤثرات)', 8000); }, 4000); }
   }
   applyTheme();
   var usage = (function () { try { return JSON.parse(localStorage.getItem('sastv_usage') || '{}'); } catch (e) { return {}; } })();
@@ -608,7 +612,7 @@
       $('cityChip').innerHTML = icon('pin') + esc(city().name);
       renderPrayers(now);
     }
-    if (window.Scene) Scene.update({ now: now, times: times, bgCity: bgCity(), weatherCity: city(), animate: S.bgAnim && !document.body.classList.contains('lite'), photos: S.bgPhotos, scene: S.bgScene === 'mine' ? 'city' : S.bgScene });
+    if (window.Scene) Scene.update({ now: now, times: times, bgCity: bgCity(), weatherCity: city(), animate: S.bgAnim && !document.body.classList.contains('lite') && !window.WEAK_DEVICE, photos: S.bgPhotos, scene: S.bgScene === 'mine' ? 'city' : S.bgScene });
     var c = fmt(now, false);
     $('clock').innerHTML = c.t + (c.suf ? '<small>' + c.suf + '</small>' : '');
     $('skClock').textContent = c.t;
@@ -1664,7 +1668,7 @@
     { icon: 'apps', label: 'زوايا البطاقات', get: function () { return CARD_NAMES[S.cards] || CARD_NAMES.glass; }, change: function (d) { S.cards = cycle(CARDS, S.cards || 'glass', d); applyTheme(); } },
     { icon: 'moon', label: 'راحة العين ليلاً', get: function () { return S.eyeCare ? 'تلقائي بعد العشاء' : 'مقفل'; }, change: function () { S.eyeCare = !S.eyeCare; applyEyeCare(new Date()); } },
     { icon: 'sliders', label: 'حجم الخط', get: function () { return S.textSize === 'large' ? 'كبير' : 'عادي'; }, change: function () { S.textSize = S.textSize === 'large' ? 'normal' : 'large'; applyTheme(); } },
-    { icon: 'sparkle', label: 'المؤثرات', get: function () { return { auto: 'تلقائي حسب الجهاز', on: 'كاملة', off: 'خفيفة (أسرع)' }[S.glass] || 'تلقائي'; }, change: function (d) { S.glass = cycle(['auto', 'on', 'off'], S.glass, d); applyTheme(); } },
+    { icon: 'sparkle', label: 'المؤثرات', get: function () { return ({ auto: 'تلقائي حسب الجهاز', on: 'كاملة', off: 'خفيفة (أسرع)' }[S.glass] || 'تلقائي') + (window.WEAK_DEVICE && S.glass === 'on' ? ' ⚠ تثقّل جهازك' : ''); }, change: function (d) { S.glass = cycle(['auto', 'on', 'off'], S.glass, d); applyTheme(); if (S.glass === 'on' && window.WEAK_DEVICE) toast('جهازك محدود، «كاملة» بتخلي التطبيق أثقل. ننصح بـ«تلقائي»', 6000); } },
     { icon: 'moon2', label: 'لون الخلفية', get: function () { return S.theme === 'black' ? 'أسود بدون صور' : 'صور حية'; }, change: function () { S.theme = S.theme === 'black' ? 'live' : 'black'; applyTheme(); } },
     { icon: 'info', label: 'موقع SASTV (الشرح والتحديثات)', action: function () { go('about'); } },
     { icon: 'apps', label: 'تثبيت تطبيقات في الصفحة الأولى', get: function () { return (S.pinned || []).length + ' مثبّت'; }, action: function () { go('pinpick'); } },

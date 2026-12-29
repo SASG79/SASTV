@@ -217,7 +217,7 @@
     return out;
   }
   function fixedUrl(f) {
-    return 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(f.replace(/ /g, '_')) + '?width=' + (document.body.classList.contains('lite') ? 1280 : 1920);
+    return 'https://commons.wikimedia.org/wiki/Special:FilePath/' + encodeURIComponent(f.replace(/ /g, '_')) + '?width=' + (document.body.classList.contains('lite') || document.body.classList.contains('weak') ? 1280 : 1920);
   }
   // الترتيب محفوظ: كل مرة نعرض الصورة اللي بعدها
   function nextFixed(id) {
@@ -245,7 +245,7 @@
   function searchCommons(q) {
     var url = 'https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrlimit=50' +
       '&gsrsearch=' + encodeURIComponent(q + ' filetype:bitmap') +
-      '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=' + (document.body.classList.contains('lite') ? 1280 : 1920) + '&iiextmetadatafilter=LicenseShortName|Artist|Categories';
+      '&prop=imageinfo&iiprop=url|size|mime|extmetadata&iiurlwidth=' + (document.body.classList.contains('lite') || document.body.classList.contains('weak') ? 1280 : 1920) + '&iiextmetadatafilter=LicenseShortName|Artist|Categories';
     return fetch(url).then(function (r) { return r.json(); }).then(function (j) {
       var out = [], pages = (j.query && j.query.pages) || {};
       Object.keys(pages).forEach(function (id) {
