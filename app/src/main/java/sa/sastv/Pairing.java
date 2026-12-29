@@ -90,6 +90,8 @@ final class Pairing {
             return null;
         }
         st[0] = 0;
+        // الرمز ينستخدم مرة وحدة: بعد كل ربط ناجح نطلع رمز جديد، فاللي شاف الرمز القديم ما يقدر يربط فيه بعدين
+        sp(c).edit().putString("code", newCode()).apply();
         byte[] b = new byte[24];
         RNG.nextBytes(b);
         StringBuilder sb = new StringBuilder();

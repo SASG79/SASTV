@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '4.5.1';
+  var VERSION = '4.6.0';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -10,7 +10,7 @@
   function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
 
   // ================================================================ الإعدادات
-  var DEF = { adhanLen: 'full', adhanVol: 0, homeKeep: true, adhanVoice: 'madinah', ui: 'cinema', accent: 'auto', cards: 'glass', bgScene: 'city', hadith: true, pinned: [], introSound: 'cine', eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'auto', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
+  var DEF = { showCode: false, adhanLen: 'full', adhanVol: 0, homeKeep: true, adhanVoice: 'madinah', ui: 'cinema', accent: 'auto', cards: 'glass', bgScene: 'city', hadith: true, pinned: [], introSound: 'cine', eyeCare: true, textSize: 'normal', glass: 'auto', kiosk: false, kioskApps: [], pin: '', brand: 'SASTV', welcome: true, welcomeMsg: '', autostart: true, phone: true, video: 'full', salawat: 45, kahf: true, theme: 'live', team: '', prices: true, city: 'auto', method: 'umm', asr: 1, adhan: true, remind: true, iqama: true, h24: false,
               screensaver: 10, bgCity: 'auto', bgAnim: true, bgPhotos: true, autoUpdate: true, bgAdhan: true, bgSound: true, reciter: 'afs', reciterName: 'مشاري العفاسي',
               reciterServer: 'https://cdn.mp3quran.net/audio/mishary-alafasy/r1/' };
   var S = (function () { try { var s = JSON.parse(localStorage.getItem('sastv') || '{}'); for (var k in DEF) if (!(k in s)) s[k] = DEF[k]; return s; } catch (e) { return JSON.parse(JSON.stringify(DEF)); } })();
@@ -324,7 +324,8 @@
   function phoneLink(tab) { return net.url + '#' + (tab ? tab + '&' : '') + (net.code ? 'c=' + net.code : ''); }
   function showPhoneLink() {
     var codeTxt = net.code ? ' • رمز الربط ' + net.code : '';
-    $('phoneUrl').textContent = net.url + codeTxt;
+    // الصفحة الأولى: الرمز مخفي إلا إذا اخترت إظهاره (يطلع دائماً في شاشة الألعاب والإعدادات)
+    $('phoneUrl').textContent = net.url + (S.showCode ? codeTxt : '');
     $('urlGames').textContent = net.url + codeTxt;
     renderQR($('qrGames'), phoneLink());
   }
@@ -1127,7 +1128,7 @@
       adhan: BOOL, remind: BOOL, iqama: BOOL, h24: BOOL, bgAdhan: BOOL, bgSound: BOOL, kahf: BOOL, prices: BOOL, bgAnim: BOOL, bgPhotos: BOOL, autoUpdate: BOOL,
       video: ['full', 'banner'], salawat: [0, 30, 45, 60, 90], theme: ['live', 'black'], bgCity: ['auto', 'riyadh', 'jeddah'],
       team: FAV_TEAMS, screensaver: [0, 5, 10, 20, 30],
-      ui: ['cinema', 'apple'], adhanVoice: VOICES, adhanVol: [0, 30, 50, 70], adhanLen: ['full', 'short'], accent: ACCENTS, cards: CARDS, bgScene: SCENES, hadith: BOOL, introSound: INTROS, eyeCare: BOOL, textSize: ['normal', 'large'], glass: ['auto', 'on', 'off'],
+      ui: ['cinema', 'apple'], adhanVoice: VOICES, adhanVol: [0, 30, 50, 70], adhanLen: ['full', 'short'], accent: ACCENTS, cards: CARDS, bgScene: SCENES, hadith: BOOL, showCode: BOOL, introSound: INTROS, eyeCare: BOOL, textSize: ['normal', 'large'], glass: ['auto', 'on', 'off'],
       brand: { text: 20, min: 1 }, welcomeMsg: { text: 80, min: 0 }, welcome: BOOL, autostart: BOOL
     };
   }
@@ -1162,6 +1163,7 @@
     if (k === 'team' || k === 'prices') { info.last = info.next = null; info.mAt = 0; renderTicker(); infoTick(); }
     if (k === 'bgScene' && S.theme === 'black') S.theme = 'live';
     if (k === 'bgScene') syncUserPhotos();
+    if (k === 'showCode') showPhoneLink();
     if (k === 'ui' || k === 'accent' || k === 'cards' || k === 'textSize' || k === 'glass' || k === 'theme' || k === 'bgScene') applyTheme();
     if (k === 'introSound') playIntro(v);
     if (k === 'adhanVoice') previewAdhan();
@@ -1742,6 +1744,7 @@
     { icon: 'tv', label: 'إعدادات التلفزيون', action: function () { launchApp({ pkg: 'settings', label: 'الإعدادات', demo: location.protocol.indexOf('http') !== 0 }); } },
     { icon: 'phone', label: 'التحكم من الجوال', get: function () { return net.url ? net.url.replace('http://', '') : 'غير متاح'; }, info: true },
     { icon: 'lock', label: 'رمز ربط الجوال', get: function () { return net.code || '—'; }, info: true },
+    { icon: 'lock', label: 'إظهار رمز الربط في الصفحة الأولى', on: function () { return !!S.showCode; }, change: function () { S.showCode = !S.showCode; showPhoneLink(); } },
     { icon: 'phone', label: 'الجوالات المرتبطة (اضغط لفك الربط)', get: function () { return net.paired != null ? String(net.paired) : '—'; }, action: function () { resetPairing(); } },
     { icon: 'info', label: 'الإصدار', get: function () { return 'SASTV ' + VERSION; }, info: true }
   ];
@@ -1752,7 +1755,7 @@
     { id: 'look', icon: 'image', name: 'الشكل والألوان', items: ['شكل الواجهة', 'لون الواجهة', 'زوايا البطاقات', 'لون الخلفية', 'حجم الخط', 'راحة العين ليلاً', 'المؤثرات'] },
     { id: 'bg', icon: 'globe', name: 'الخلفية والطقس', items: ['صور الخلفية', 'مدينة الخلفية', 'صور حقيقية من الإنترنت', 'صورة عشوائية ثانية', 'حركة المطر والغبار والنجوم', 'معاينة الطقس', 'معاينة وقت اليوم'] },
     { id: 'brand', icon: 'star', name: 'الصفحة الأولى والترحيب', items: ['اسم الواجهة والشعار', 'أحاديث مختارة في الصفحة الأولى', 'تثبيت تطبيقات في الصفحة الأولى', 'شاشة الترحيب عند التشغيل', 'نغمة الدخول', 'فتح الواجهة تلقائياً عند تشغيل التلفزيون', 'معاينة شاشة الترحيب'] },
-    { id: 'phone', icon: 'phone', name: 'الجوال والتحكم', items: ['التحكم من الجوال (الريموت والرسائل والرفع)', 'التحكم من الجوال', 'رمز ربط الجوال', 'الجوالات المرتبطة (اضغط لفك الربط)'] },
+    { id: 'phone', icon: 'phone', name: 'الجوال والتحكم', items: ['التحكم من الجوال (الريموت والرسائل والرفع)', 'التحكم من الجوال', 'رمز ربط الجوال', 'إظهار رمز الربط في الصفحة الأولى', 'الجوالات المرتبطة (اضغط لفك الربط)'] },
     { id: 'lock', icon: 'lock', name: 'القفل والأمان', items: ['وضع القفل', 'التطبيقات المسموحة وهو مقفل', 'رمز القفل', 'القفل الكامل'] },
     { id: 'general', icon: 'sliders', name: 'عام', items: ['تواصل مع المطور', 'SASTV واجهة رئيسية (زر Home)', 'فريقك المفضل', 'أسعار الدولار والذهب', 'نظام الساعة', 'السكينة التلقائية بعد', 'موقع SASTV (الشرح والتحديثات)', 'نسخة احتياطية للإعدادات', 'تحديث التطبيق', 'تثبيت التحديثات تلقائياً', 'إعدادات التلفزيون', 'الإصدار'] }
   ];
@@ -2165,36 +2168,39 @@
   ];
   // الأحاديث من «موسوعة الأحاديث النبوية» HadeethEnc.com (أحاديث صحيحة مع الشرح).
   // نحفظ مجموعة منها في الجهاز وتتجدد كل أسبوع، والقائمة الثابتة فوق احتياط لو ما فيه إنترنت.
-  var HE = 'https://hadeethenc.com/api/v1/', HE_CATS = ['5', '3', '4'];
+  // الفضائل والأخلاق والآداب فقط (تصنيفات الموسوعة): الأخلاق الحميدة، فضائل الأعمال، بر الوالدين،
+  // فضائل الذكر، آداب الكلام، أعمال القلوب. ونستبعد أي عنوان فيه كلمات ما تناسب شاشة العائلة
+  var HE = 'https://hadeethenc.com/api/v1/', HE_CATS = ['282', '277', '273', '278', '287', '280'];
+  var H_SKIP = /(النساء|نساء|المرأة|الحيض|الزنا|زنى|القتل|يقتل|قتال|النار|جهنم|عذاب|لعن|الكفر|كافر|المنافق|الخمر|الدم|الموت|القبر|يهود|نصار|مشرك)/;
   var hPool = [], hDet = {}, hCur = null;
-  try { var hp = JSON.parse(localStorage.getItem('sastv_hpool') || 'null'); if (hp && hp.items && hp.items.length) hPool = hp.items; } catch (e) { }
+  try { var hp = JSON.parse(localStorage.getItem('sastv_hpool2') || 'null'); if (hp && hp.items && hp.items.length) hPool = hp.items; } catch (e) { }
   try { hDet = JSON.parse(localStorage.getItem('sastv_hdet') || '{}') || {}; } catch (e) { hDet = {}; }
   // الراوي لكل حديث نحفظه دائماً (صغير)، فبعد أول دورة ما نطلب شي من الموسوعة إلا لما تفتح الشرح
   var hAttr = {}; try { hAttr = JSON.parse(localStorage.getItem('sastv_hattr') || '{}') || {}; } catch (e) { hAttr = {}; }
   function heJson(path) { return fetch(HE + path).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }); }
   function hClean(t) { return String(t || '').replace(/\s+/g, ' ').trim(); }
   function refreshHadithPool() {
-    var hp = null; try { hp = JSON.parse(localStorage.getItem('sastv_hpool') || 'null'); } catch (e) { }
+    var hp = null; try { hp = JSON.parse(localStorage.getItem('sastv_hpool2') || 'null'); } catch (e) { }
     if (hp && hp.items && hp.items.length >= 30 && Date.now() - hp.t < 7 * 864e5) return;
     var got = [], seen = {};
     function take(j) {
       (j && j.data || []).forEach(function (h) {
         var t = hClean(h.title);
-        if (h.id && !seen[h.id] && t.length >= 12 && t.length <= 75) { seen[h.id] = 1; got.push({ id: String(h.id), t: t }); }
+        if (h.id && !seen[h.id] && t.length >= 12 && t.length <= 75 && !H_SKIP.test(t)) { seen[h.id] = 1; got.push({ id: String(h.id), t: t }); }
       });
       return j && j.meta ? +j.meta.last_page || 1 : 1;
     }
     var jobs = HE_CATS.map(function (c) {
       return heJson('hadeeths/list/?language=ar&category_id=' + c + '&page=1&per_page=50').then(function (j) {
         var last = take(j), more = [];
-        for (var i = 0; i < 2 && last > 1; i++) more.push(heJson('hadeeths/list/?language=ar&category_id=' + c + '&per_page=50&page=' + (2 + Math.floor(Math.random() * (last - 1)))).then(take).catch(function () { }));
+        for (var i = 0; i < 1 && last > 1; i++) more.push(heJson('hadeeths/list/?language=ar&category_id=' + c + '&per_page=50&page=' + (2 + Math.floor(Math.random() * (last - 1)))).then(take).catch(function () { }));
         return Promise.all(more);
       }).catch(function () { });
     });
     Promise.all(jobs).then(function () {
       if (got.length < 30) return;
       hPool = got;
-      try { localStorage.setItem('sastv_hpool', JSON.stringify({ t: Date.now(), items: got })); } catch (e) { }
+      try { localStorage.setItem('sastv_hpool2', JSON.stringify({ t: Date.now(), items: got })); } catch (e) { }
       hadithIdx = -1; showHadith();
     });
   }

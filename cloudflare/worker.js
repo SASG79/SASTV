@@ -1,7 +1,7 @@
 const CANONICAL = 'sastv.i-qr.in';
 const REPO = 'SASG79/SASTV', BRANCH = 'main', DIR = 'website';
 const APK = 'https://github.com/' + REPO + '/releases/latest/download/SASTV.apk';
-const TYPES = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'application/javascript; charset=utf-8', svg: 'image/svg+xml', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', ico: 'image/x-icon', json: 'application/json', webmanifest: 'application/manifest+json', xml: 'application/xml; charset=utf-8', txt: 'text/plain; charset=utf-8' };
+const TYPES = { woff2: 'font/woff2', html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', js: 'application/javascript; charset=utf-8', svg: 'image/svg+xml', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', ico: 'image/x-icon', json: 'application/json', webmanifest: 'application/manifest+json', xml: 'application/xml; charset=utf-8', txt: 'text/plain; charset=utf-8' };
 const SOON = '<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>SASTV</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0a1220;color:#f3efe4;font-family:Tahoma,sans-serif;text-align:center"><div><h1 style="color:#e8be5e;letter-spacing:3px">SASTV</h1><p>واجهة عربية لتلفزيونات Android TV و Google TV</p><p style="color:#a3afc6">الموقع قيد التجهيز، ارجع لنا قريباً</p></div></body></html>';
 const NOT_FOUND = '<!DOCTYPE html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>404 — SASTV</title><body style="margin:0;min-height:100vh;display:grid;place-items:center;background:#0a1220;color:#f3efe4;font-family:Tahoma,sans-serif;text-align:center"><div><h1 style="color:#e8be5e;letter-spacing:3px">404</h1><p>الصفحة غير موجودة — Page not found</p><p><a style="color:#e8be5e" href="/">الرئيسية</a> • <a style="color:#e8be5e" href="/en/">Home</a></p></div></body></html>';
 
@@ -20,7 +20,7 @@ async function csp(html) {
   const hashes = [];
   const re = /<script>([\s\S]*?)<\/script>/g; let m;
   while ((m = re.exec(html))) hashes.push("'sha256-" + b64(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(m[1]))) + "'");
-  return ["default-src 'self'", "script-src 'self' " + hashes.join(' '), "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com", "font-src 'self' https://fonts.gstatic.com", "img-src 'self' data:", "connect-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'", 'upgrade-insecure-requests'].join('; ');
+  return ["default-src 'self'", "script-src 'self' " + hashes.join(' '), "style-src 'self' 'unsafe-inline'", "font-src 'self'", "img-src 'self' data:", "connect-src 'self'", "manifest-src 'self'", "object-src 'none'", "base-uri 'self'", "form-action 'self'", "frame-ancestors 'self'", 'upgrade-insecure-requests'].join('; ');
 }
 
 export default {

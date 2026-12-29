@@ -36,7 +36,7 @@ jobs:
       # قبل تجهيز مفتاح التوقيع، وبنسخ مثبّتة وبدون سكربتات تثبيت، عشان أي حزمة npm ما توصل للمفتاح
       - name: Minify web UI
         run: |
-          node scripts/test-web.mjs app/src/main/assets/www
+          node scripts/build-tv.mjs --check && node scripts/test-web.mjs app/src/main/assets/www
           npm i --no-save --no-audit --no-fund --no-package-lock --ignore-scripts esbuild@0.24.2 html-minifier-terser@7.2.0
           node node_modules/esbuild/install.js
           node scripts/minify.mjs app/src/main/assets/www
