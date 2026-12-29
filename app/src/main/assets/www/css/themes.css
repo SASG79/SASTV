@@ -531,3 +531,31 @@ html.mylogo #wLogo:not(.ready), html.mylogo #home .brand img:not(.ready) { visib
 #matches .mt-days .mt-pick { margin-inline-start: 1.5rem; }
 #imsak .im-list { background: rgba(8,12,22,.86); border-radius: var(--rc, 1rem); padding: .4rem .5rem 1rem; border: 1px solid rgba(255,255,255,.1); }
 #imsak .im-head { background: rgba(20,28,46,.98); }
+
+/* أيقونات الطقس المتحركة */
+.wxi { width: 1em; height: 1em; display: inline-block; vertical-align: -0.18em; overflow: visible; }
+.wxi .wx-rays { animation: wxSpin 24s linear infinite; }
+.wxi .wx-sun { animation: wxPulse 4s ease-in-out infinite; }
+.wxi .wx-drift { animation: wxDrift 7s ease-in-out infinite; }
+.wxi .wx-drift2 { animation: wxDrift 9s ease-in-out infinite reverse; }
+.wxi .wx-drop { animation: wxDrop 1s linear infinite; }
+.wxi .wx-bolt { animation: wxBolt 3.2s steps(1) infinite; }
+.wxi .wx-star { animation: wxTwinkle 2.6s ease-in-out infinite; }
+.wxi .wx-moon { animation: wxGlow 6s ease-in-out infinite; }
+.wxi .wx-wind { animation: wxWind 3s ease-in-out infinite; } .wxi .wx-wind.w2 { animation-delay: -1s; } .wxi .wx-wind.w3 { animation-delay: -2s; }
+.wxi .wx-grain { animation: wxGrain 2.4s linear infinite; } .wxi .wx-grain.g2 { animation-delay: -1.2s; }
+.wxi .wx-fog { animation: wxFog 5s ease-in-out infinite; } .wxi .wx-fog.f2 { animation-direction: reverse; }
+@keyframes wxSpin { to { transform: rotate(360deg); } }
+@keyframes wxPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.06); } }
+@keyframes wxDrift { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(3px); } }
+@keyframes wxDrop { 0% { transform: translateY(-4px); opacity: 0; } 30% { opacity: 1; } 100% { transform: translateY(7px); opacity: 0; } }
+@keyframes wxBolt { 0%, 64%, 72%, 100% { opacity: 1; } 66%, 70% { opacity: .15; } }
+@keyframes wxTwinkle { 0%, 100% { opacity: .35; transform: scale(.8); } 50% { opacity: 1; transform: scale(1.1); } }
+@keyframes wxGlow { 0%, 100% { opacity: .92; } 50% { opacity: 1; } }
+@keyframes wxWind { 0%, 100% { transform: translateX(-3px); opacity: .7; } 50% { transform: translateX(3px); opacity: 1; } }
+@keyframes wxGrain { 0% { transform: translateX(-30px); opacity: 0; } 20%, 80% { opacity: 1; } 100% { transform: translateX(10px); opacity: 0; } }
+@keyframes wxFog { 0%, 100% { transform: translateX(-3px); opacity: .55; } 50% { transform: translateX(3px); opacity: .95; } }
+body.ui-apple .wx-ic .wxi { font-size: 3.2rem; vertical-align: middle; filter: drop-shadow(0 .15rem .5rem rgba(0,0,0,.35)); }
+.hero-wx .wxi { font-size: 1.7rem; margin-inline-end: .35rem; vertical-align: -0.45em; }
+html body .hero-wx .wxi { width: 2.6rem; height: 2.6rem; vertical-align: -0.75em; margin-inline-end: .3rem; }
+html body.ui-apple .wx-ic .wxi { width: 3.2rem; height: 3.2rem; }

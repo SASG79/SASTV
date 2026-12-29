@@ -51,6 +51,37 @@
   window.icon = function (name, cls) {
     return '<svg class="icn' + (cls ? ' ' + cls : '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (P[name] || P.star) + '</svg>';
   };
+  // أيقونات الطقس المتحركة (رسم أصلي). الحركة بالـ CSS (تدوير وإزاحة وشفافية) فهي خفيفة حتى على التلفزيونات الضعيفة
+  var CLOUD = 'M20 46h26a10 10 0 0 0 1.5-19.9A14 14 0 0 0 20.6 24 11 11 0 0 0 20 46Z';
+  function cloud(cls, fill, dx, dy, sc) {
+    return '<g class="' + cls + '" transform="translate(' + (dx || 0) + ' ' + (dy || 0) + ') scale(' + (sc || 1) + ')"><path d="' + CLOUD + '" fill="' + fill + '"/></g>';
+  }
+  function sun(cx, cy, r) {
+    var rays = '';
+    for (var i = 0; i < 8; i++) { var a = i * Math.PI / 4, x1 = cx + Math.cos(a) * (r + 4), y1 = cy + Math.sin(a) * (r + 4), x2 = cx + Math.cos(a) * (r + 9), y2 = cy + Math.sin(a) * (r + 9); rays += '<path d="M' + x1.toFixed(1) + ' ' + y1.toFixed(1) + 'L' + x2.toFixed(1) + ' ' + y2.toFixed(1) + '"/>'; }
+    return '<g class="wx-rays" style="transform-origin:' + cx + 'px ' + cy + 'px" stroke="#FFC94A" stroke-width="3" stroke-linecap="round">' + rays + '</g><circle class="wx-sun" style="transform-origin:' + cx + 'px ' + cy + 'px" cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#FFC94A"/>';
+  }
+  function moon(cx, cy, r) {
+    return '<path class="wx-moon" d="M' + (cx + r * .35) + ' ' + (cy - r) + 'A' + r + ' ' + r + ' 0 1 0 ' + (cx + r) + ' ' + (cy + r * .35) + 'A' + (r * .78) + ' ' + (r * .78) + ' 0 0 1 ' + (cx + r * .35) + ' ' + (cy - r) + 'Z" fill="#F5E6B8"/>';
+  }
+  function star(x, y, d, s) { return '<path class="wx-star" style="animation-delay:' + d + 's;transform-origin:' + x + 'px ' + y + 'px" d="M' + x + ' ' + (y - s) + 'L' + (x + s * .3) + ' ' + (y - s * .3) + 'L' + (x + s) + ' ' + y + 'L' + (x + s * .3) + ' ' + (y + s * .3) + 'L' + x + ' ' + (y + s) + 'L' + (x - s * .3) + ' ' + (y + s * .3) + 'L' + (x - s) + ' ' + y + 'L' + (x - s * .3) + ' ' + (y - s * .3) + 'Z" fill="#FFF4D6"/>'; }
+  function drops(color, n) {
+    var o = '';
+    for (var i = 0; i < n; i++) o += '<path class="wx-drop" style="animation-delay:' + (i * .33).toFixed(2) + 's" d="M' + (24 + i * 8) + ' 50l-2.5 7" stroke="' + color + '" stroke-width="3" stroke-linecap="round"/>';
+    return o;
+  }
+  window.wxIcon = function (w, night) {
+    var g = '';
+    if (w === 'clear') g = night ? moon(30, 30, 15) + star(50, 16, 0, 4) + star(48, 40, 1.2, 3) + star(14, 48, .6, 2.6) : sun(32, 32, 11);
+    else if (w === 'partly') g = (night ? moon(22, 20, 11) + star(52, 12, .4, 3) : sun(22, 20, 9)) + cloud('wx-drift', '#E6EDF5', 12, 14, .78);
+    else if (w === 'cloudy') g = cloud('wx-drift2', '#9AA8B9', 18, -6, .7) + cloud('wx-drift', '#E6EDF5', 0, 6, .9);
+    else if (w === 'rain') g = cloud('wx-drift', '#C9D3DF', 0, -4, 1) + drops('#7CC4FF', 3);
+    else if (w === 'storm') g = cloud('wx-drift', '#8F9BAB', 0, -4, 1) + '<path class="wx-bolt" d="M34 40l-7 11h6l-3 9 10-13h-6l3-7Z" fill="#FFD34D"/>' + drops('#7CC4FF', 2);
+    else if (w === 'dust') g = '<g fill="none" stroke="#D9B27A" stroke-width="3.2" stroke-linecap="round"><path class="wx-wind" d="M8 22c10-4 18 4 28 0s14-2 20 0"/><path class="wx-wind w2" d="M6 34c10-4 18 4 28 0s16-2 24 0"/><path class="wx-wind w3" d="M10 46c10-4 18 4 26 0s12-2 18 0"/></g><circle class="wx-grain" cx="50" cy="28" r="1.8" fill="#E8C792"/><circle class="wx-grain g2" cx="18" cy="40" r="1.6" fill="#E8C792"/>';
+    else if (w === 'fog') g = '<g stroke="#C9D3DF" stroke-width="3.4" stroke-linecap="round"><path class="wx-fog" d="M10 22h40"/><path class="wx-fog f2" d="M6 32h48"/><path class="wx-fog" d="M12 42h38"/><path class="wx-fog f2" d="M8 52h44"/></g>';
+    else g = night ? moon(30, 30, 15) : sun(32, 32, 11);
+    return '<svg class="wxi wx-' + (w || 'clear') + '" viewBox="0 0 64 64" aria-hidden="true">' + g + '</svg>';
+  };
   window.fillIcons = function (root) {
     [].forEach.call((root || document).querySelectorAll('[data-icon]'), function (e) { if (!e.firstChild) e.innerHTML = icon(e.getAttribute('data-icon')); });
   };

@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '4.10.2';
+  var VERSION = '4.10.3';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -600,11 +600,12 @@
   window.addEventListener('sas-weather', function (e) {
     var d = e.detail || {}, box = $('wxBig');
     if (!box) return;
-    box.querySelector('.wx-ic').textContent = d.icon || '';
+    var night = d.phase === 'night', ic = window.wxIcon ? wxIcon(d.w || 'clear', night) : esc(d.icon || '');
+    var wi = box.querySelector('.wx-ic'); if (wi.getAttribute('data-k') !== (d.w + night)) { wi.innerHTML = ic; wi.setAttribute('data-k', d.w + night); }
     box.querySelector('.wx-t').textContent = d.temp != null ? d.temp + '°' : '';
     box.querySelector('.wx-d').textContent = d.ar || '';
     document.body.setAttribute('data-wx', d.w || 'clear');
-    var hw = $('heroWx'); if (hw) hw.textContent = [d.icon, d.temp != null ? d.temp + '°' : '', d.ar, city().name].filter(Boolean).join('  ');
+    var hw = $('heroWx'); if (hw) { var ht = [d.temp != null ? d.temp + '°' : '', d.ar, city().name].filter(Boolean).join('  '), hk = d.w + night + ht; if (hw.getAttribute('data-k') !== hk) { hw.innerHTML = ic + esc(ht); hw.setAttribute('data-k', hk); } }
   });
   // راحة العين: من بعد العشاء بنص ساعة لين الفجر، الشاشة تخفت وتدفى
   function applyEyeCare(now) {
