@@ -56,7 +56,7 @@ final class Proxy {
         return false;
     }
 
-    private static synchronized SSLSocketFactory factory(Context ctx) throws Exception {
+    static synchronized SSLSocketFactory factory(Context ctx) throws Exception {
         if (factory != null) return factory;
         TrustManagerFactory sysF = TrustManagerFactory.getInstance(TrustManagerFactory.getDefaultAlgorithm());
         sysF.init((KeyStore) null);

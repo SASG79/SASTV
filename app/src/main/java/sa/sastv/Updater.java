@@ -82,17 +82,45 @@ public class Updater {
         } catch (Exception e) { return "{\"state\":\"error\"}"; }
     }
 
+    /**
+     * اتصال بـ GitHub يشتغل حتى في التلفزيونات القديمة: GitHub صار يستخدم شهادات Let's Encrypt،
+     * وأندرويد ٦ وأقدم ما يعرف جذورها، فنستخدم الجذور المضمّنة في التطبيق (نفس وسيط الصور).
+     * التحويلات نتبعها بأنفسنا عشان كل خطوة تاخذ نفس الشهادات، ولمواقع GitHub بس.
+     */
+    private HttpURLConnection openGitHub(String url, int connectMs, int readMs) throws java.io.IOException {
+        URL u = new URL(url);
+        for (int hop = 0; hop < 6; hop++) {
+            String h = u.getHost().toLowerCase(java.util.Locale.ROOT);
+            boolean ok = "https".equals(u.getProtocol()) && (h.equals("github.com") || h.equals("api.github.com") || h.endsWith(".githubusercontent.com"));
+            if (!ok) throw new java.io.IOException("رابط غير متوقع: " + h);
+            HttpURLConnection c = (HttpURLConnection) u.openConnection();
+            if (c instanceof javax.net.ssl.HttpsURLConnection) {
+                try { ((javax.net.ssl.HttpsURLConnection) c).setSSLSocketFactory(Proxy.factory(ctx)); } catch (Exception ignored) { }
+            }
+            c.setInstanceFollowRedirects(false);
+            c.setRequestProperty("User-Agent", "SASTV-Updater");
+            c.setConnectTimeout(connectMs);
+            c.setReadTimeout(readMs);
+            int code = c.getResponseCode();
+            if (code >= 300 && code < 400) {
+                String loc = c.getHeaderField("Location");
+                c.disconnect();
+                if (loc == null) throw new java.io.IOException("تحويل بدون رابط");
+                u = new URL(u, loc);
+                continue;
+            }
+            return c;
+        }
+        throw new java.io.IOException("تحويلات كثيرة");
+    }
+
     /** يفحص GitHub (يُستدعى من خيط خلفي) */
     public void check() {
         if ("downloading".equals(state)) return;
         state = "checking";
         lastCheck = System.currentTimeMillis();
         try {
-            HttpURLConnection c = (HttpURLConnection) new URL(API).openConnection();
-            c.setRequestProperty("Accept", "application/vnd.github+json");
-            c.setRequestProperty("User-Agent", "SASTV-Updater");
-            c.setConnectTimeout(15000);
-            c.setReadTimeout(15000);
+            HttpURLConnection c = openGitHub(API, 15000, 15000);
             if (c.getResponseCode() != 200) { state = "latest"; error = "no release (" + c.getResponseCode() + ")"; return; }
             JSONObject rel = new JSONObject(readAll(c.getInputStream()));
             String tag = rel.optString("tag_name", "").replaceFirst("^[vV]", "");
@@ -145,11 +173,8 @@ public class Updater {
             File dir = new File(base, "updates");
             if (!dir.exists()) dir.mkdirs();
             File apk = new File(dir, "SASTV.apk");
-            HttpURLConnection c = (HttpURLConnection) new URL(apkUrl).openConnection();
-            c.setInstanceFollowRedirects(true);
-            c.setRequestProperty("User-Agent", "SASTV-Updater");
-            c.setConnectTimeout(20000);
-            c.setReadTimeout(30000);
+            HttpURLConnection c = openGitHub(apkUrl, 20000, 30000);
+            if (c.getResponseCode() != 200) { int rc = c.getResponseCode(); c.disconnect(); throw new java.io.IOException("GitHub رد بـ " + rc); }
             int total = c.getContentLength();
             long done = 0;
             try (InputStream in = c.getInputStream(); OutputStream out = new FileOutputStream(apk)) {

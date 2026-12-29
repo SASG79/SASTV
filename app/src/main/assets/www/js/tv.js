@@ -2,7 +2,7 @@
 (function () {
   'use strict';
   var D = window.SASDATA;
-  var VERSION = '4.9.3';
+  var VERSION = '4.9.4';
   function $(id) { return document.getElementById(id); }
   function el(tag, cls, html) { var e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
   function pad(n, w) { n = String(n); while (n.length < (w || 2)) n = '0' + n; return n; }
@@ -2233,7 +2233,9 @@
       fps < 24 ? 'الحركة ثقيلة على هذا الجهاز: خلّ «المؤثرات» على «خفيفة».' : '', fps < 24 && S.glass !== 'off' ? function () { S.glass = 'off'; save(); applyTheme(); toast('المؤثرات صارت «خفيفة»'); runDiag(); } : null);
     var store = 0; try { for (var k in localStorage) if (Object.prototype.hasOwnProperty.call(localStorage, k)) store += (localStorage.getItem(k) || '').length; } catch (e) { }
     add('SAS-S02', 'بيانات الواجهة المحفوظة', store > 3e6 ? 'warn' : 'ok', diagMb(store * 2 / 1048576), store > 3e6 ? 'اضغط «تنظيف الذاكرة المؤقتة».' : '');
-    if (upd && upd.latest && upd.current && upd.latest !== upd.current && upd.state !== 'latest')
+    if (upd && upd.state === 'error')
+      add('SAS-U02', 'فحص التحديثات', 'warn', 'ما قدر يوصل لـ GitHub', 'تأكد من الإنترنت وساعة الجهاز، وجرّب بعد شوي. التفاصيل: ' + String(upd.error || '').slice(0, 80));
+    else if (upd && upd.latest && upd.current && upd.latest !== upd.current && upd.state !== 'latest')
       add('SAS-U01', 'تحديث التطبيق', 'warn', 'متوفر ' + upd.latest, 'اضغط OK للتحديث.', function () { go('settings'); });
     else add('SAS-U01', 'تحديث التطبيق', 'ok', 'آخر إصدار (' + VERSION + ')', '');
     if (d) add('SAS-P01', 'الجوالات المرتبطة', 'info', d.paired ? d.paired + ' جوال' : 'ما فيه', '');
