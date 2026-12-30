@@ -207,6 +207,8 @@ public class AdhanService extends Service {
     /** useUser=false: نتجاهل ملف المستخدم (لما يكون تالف) ونشغّل الصوت المدمج */
     private void playFile(String kind, String[] assets, boolean useUser) {
         boolean triedUser = false;
+        // تنبيه جديد وصوت قديم شغّال (مثلاً تجربة الأذان مرتين ورا بعض): نوقف القديم بدل ما يتداخلون ويبقى معلّق بالذاكرة
+        if (player != null) { try { player.stop(); } catch (Exception ignored) { } try { player.release(); } catch (Exception ignored) { } player = null; }
         try {
             audio = (AudioManager) getSystemService(AUDIO_SERVICE);
             AudioAttributes attrs = new AudioAttributes.Builder()

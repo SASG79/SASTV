@@ -82,7 +82,7 @@
     { icon: 'mosque', label: 'أذكار بعد الصلاة تلقائياً', on: function () { return S.afterAdhkar !== false; }, change: function () { S.afterAdhkar = S.afterAdhkar === false; toast(S.afterAdhkar ? 'بعد الإقامة بـ١٠ دقائق تطلع أذكار بعد الصلاة (لو SASTV على الشاشة)' : 'انطفت أذكار بعد الصلاة التلقائية'); } },
     { icon: 'bell', label: 'تنبيه مباريات فريقك', on: function () { return S.matchAlert !== false; }, change: function () { S.matchAlert = S.matchAlert === false; } },
     { icon: 'star', label: 'البطولات في المباريات', get: function () { var n = MT_LEAGUES.length - (S.mtHide || []).length; return n + ' من ' + MT_LEAGUES.length; }, action: function () { go('mtpick'); } },
-    { icon: 'download', label: 'تحديثات تجريبية', on: function () { return !!S.beta; }, change: function () { S.beta = !S.beta; pushPrefsSoon(); toast(S.beta ? '🧪 بياخذ النسخ التجريبية قبل ما تنشر للكل (لتلفزيونك أنت)' : 'رجع للنسخ المنشورة للكل بس'); setTimeout(function () { api('/api/update/check', {}).catch(function () { }); }, 1500); } },
+    { icon: 'download', label: 'تحديثات تجريبية', on: function () { return !!S.beta; }, change: function () { S.beta = !S.beta; pushPrefsSoon(); toast(S.beta ? '🔬 بياخذ النسخ التجريبية قبل ما تنشر للكل (لتلفزيونك أنت)' : 'رجع للنسخ المنشورة للكل بس'); setTimeout(function () { api('/api/update/check', {}).catch(function () { }); }, 1500); } },
     { icon: 'info', label: 'الإصدار', get: function () { return 'SASTV ' + VERSION; }, info: true }
   ];
   // الإعدادات مقسّمة لأقسام: قائمة على اليمين، والقسم المختار بس يطلع (أسهل بالريموت)

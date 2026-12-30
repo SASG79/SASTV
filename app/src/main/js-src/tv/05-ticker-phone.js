@@ -85,7 +85,7 @@
     }
     if (S.prices && typeof info.usd === 'number' && isFinite(info.usd)) {
       parts.push('<span>💵 الدولار ' + info.usd.toFixed(2) + (typeof info.eur === 'number' && isFinite(info.eur) ? ' • اليورو ' + info.eur.toFixed(2) : '') + ' ر.س</span>');
-      if (typeof info.gold === 'number' && isFinite(info.gold)) parts.push('<span>🥇 ذهب ٢٤: ' + Math.round(info.gold) + ' • ٢١: ' + Math.round(info.gold * 21 / 24) + ' ر.س/جم</span>');
+      if (typeof info.gold === 'number' && isFinite(info.gold)) parts.push('<span>💰 ذهب ٢٤: ' + Math.round(info.gold) + ' • ٢١: ' + Math.round(info.gold * 21 / 24) + ' ر.س/جم</span>');
     }
     $('ticker').innerHTML = parts.join('');
   }

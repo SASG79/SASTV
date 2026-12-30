@@ -130,8 +130,8 @@
       ks.forEach(function (k) { if (/^sastv_(hpool|hdet|espn_teams|ph2_)/.test(k)) localStorage.removeItem(k); });
     } catch (e) { }
     try { if (SAS.lowMemory) SAS.lowMemory(); } catch (e) { }
-    api('/api/diag/clean', {}).then(function (r) { toast('🧹 تنظّفت الذاكرة المؤقتة' + (r && r.freedMb ? ' (' + r.freedMb + ' ميقا)' : '')); })
-      .catch(function () { toast('🧹 تنظّفت ذاكرة الواجهة'); });
+    api('/api/diag/clean', {}).then(function (r) { toast('✨ تنظّفت الذاكرة المؤقتة' + (r && r.freedMb ? ' (' + r.freedMb + ' ميقا)' : '')); })
+      .catch(function () { toast('✨ تنظّفت ذاكرة الواجهة'); });
     setTimeout(runDiag, 1500);
   }
   function setupDiag() {

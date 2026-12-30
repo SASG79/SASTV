@@ -148,6 +148,7 @@ final class Overlay {
         private static final class Stroke { final Path path = new Path(); final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG); int points; }
         private final List<Stroke> strokes = new ArrayList<>();
         private final List<String> pending = new ArrayList<>();
+        private int total = 0;
 
         DrawLayer(Context c) { super(c); if (Build.VERSION.SDK_INT >= 11) setLayerType(LAYER_TYPE_SOFTWARE, null); }
 
@@ -158,10 +159,11 @@ final class Overlay {
             if (parts.length < 2) return;
             Stroke s;
             // خط واحد ما يكبر بلا حد (يحمي ذاكرة التلفزيون من رسم طويل جداً)
-            if (cont && !strokes.isEmpty() && strokes.get(strokes.size() - 1).points < 4000) {
+            if (cont && !strokes.isEmpty() && strokes.get(strokes.size() - 1).points < 4000 && total < 20000) {
                 s = strokes.get(strokes.size() - 1);
             } else {
-                if (strokes.size() > 400) strokes.remove(0);
+                // كل نقطة جديدة تعيد رسم كل الخطوط (مع الظل): نخلي المجموع ٢٠ ألف نقطة بالكثير عشان التلفزيون الضعيف ما يعلّق
+                while (strokes.size() > 400 || (total > 20000 && strokes.size() > 1)) total -= strokes.remove(0).points;
                 s = new Stroke();
                 int color;
                 try { color = Color.parseColor(parts[0]); } catch (Exception e) { color = Color.WHITE; }
@@ -182,7 +184,7 @@ final class Overlay {
                 try { x = Float.parseFloat(xy[0]); y = Float.parseFloat(xy[1]); } catch (NumberFormatException e) { continue; }
                 if (x < 0 || x > 1 || y < 0 || y > 1) continue;
                 if (first) { s.path.moveTo(x * w, y * h); first = false; } else s.path.lineTo(x * w, y * h);
-                s.points++;
+                s.points++; total++;
             }
             invalidate();
         }

@@ -126,7 +126,9 @@ final class Proxy {
                 if ("bytes".equals(c.getHeaderField("Accept-Ranges"))) h.append("Accept-Ranges: bytes\r\n");
                 boolean img = type != null && type.startsWith("image/");
                 h.append("Cache-Control: ").append(img ? "max-age=604800" : "no-store").append("\r\n");
-                h.append("X-Content-Type-Options: nosniff\r\nConnection: close\r\n\r\n");
+                // المحتوى من مواقع ثانية: لو انفتح كصفحة (HTML أو SVG) ما يشغّل سكربت داخل أصل الواجهة
+                h.append("Content-Security-Policy: sandbox; default-src 'none'; style-src 'unsafe-inline'; img-src data:\r\n");
+                h.append("X-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nConnection: close\r\n\r\n");
                 out.write(h.toString().getBytes(UTF8));
                 if (head) return;
                 InputStream in = code < 400 ? c.getInputStream() : c.getErrorStream();

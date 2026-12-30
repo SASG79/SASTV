@@ -12,12 +12,17 @@
   var PX = /^https:\/\/([a-z0-9-]+\.)*(wikimedia\.org|open-meteo\.com|radiojar\.com|espn\.com|er-api\.com|sastv\.i-qr\.in)(\/|$)/i;
   var useProxy = location.hostname === '127.0.0.1';
   window.px = function (u) { return useProxy && typeof u === 'string' && PX.test(u) ? '/px?u=' + encodeURIComponent(u) : u; };
-  var f = window.fetch;
-  if (!f) return;
+  var f0 = window.fetch;
+  if (!f0) return;
+  // مهلة لكل طلب: الشبكة لو علّقت بدون رد، الطلب يفشل بعد ٣٠ ثانية بدل ما يوقف تحديث الأوقات والطقس للأبد
+  var f = function (u, o) {
+    var p = f0.call(window, u, o);
+    return Promise.race([p, new Promise(function (res, rej) { setTimeout(function () { rej(new Error('timeout')); }, 30000); })]);
+  };
   window.fetch = function (url, opt) {
     var u = typeof url === 'string' ? url : (url && url.url) || '';
     var pu = window.px(u);
-    if (pu !== u) return f.call(window, pu, opt);
+    if (pu !== u) return f(pu, opt);
     if (/^\/(?!\/)/.test(u) || u.indexOf(location.origin + '/') === 0) {
       opt = opt || {};
       var h = {}, src = opt.headers || {};
@@ -27,8 +32,8 @@
       var o = {};
       for (var p in opt) if (Object.prototype.hasOwnProperty.call(opt, p)) o[p] = opt[p];
       o.headers = h;
-      return f.call(window, url, o);
+      return f(url, o);
     }
-    return f.apply(window, arguments);
+    return f(url, opt);
   };
 })();

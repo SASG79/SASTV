@@ -79,7 +79,7 @@
           setTimeout(function () {
             if (current !== 'dhikr') return;
             if (dk.i < items.length - 1) { dk.i++; dk.n = 0; renderDhikr(); }
-            else { toast('تقبّل الله منا ومنكم 🤍', 3000); setTimeout(function () { if (current === 'dhikr') back(); }, 1500); }
+            else { toast('تقبّل الله منا ومنكم ✨', 3000); setTimeout(function () { if (current === 'dhikr') back(); }, 1500); }
           }, 700);
         }
         return true;

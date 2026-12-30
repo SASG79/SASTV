@@ -109,9 +109,11 @@ public class LocalServer {
 
     private void handle(Socket client) {
         try {
-            client.setSoTimeout(10000);
+            // جهاز على الشبكة يرسل الطلب حرف حرف ببطء يحجز خيط: نعطي الترويسات ١٥ ثانية بالكثير
+            client.setSoTimeout(5000);
+            final long headDeadline = System.currentTimeMillis() + 15000;
             InputStream in = new BufferedInputStream(client.getInputStream());
-            String requestLine = readLine(in);
+            String requestLine = readLine(in, headDeadline);
             if (requestLine == null || requestLine.isEmpty()) { client.close(); return; }
             String[] parts = requestLine.split(" ");
             if (parts.length < 2) { client.close(); return; }
@@ -120,8 +122,8 @@ public class LocalServer {
 
             int contentLength = 0, headers = 0;
             String line, host = null, key = null, xsas = null, inm = null, cookie = null, range = null;
-            while ((line = readLine(in)) != null && !line.isEmpty()) {
-                if (++headers > 100) { client.close(); return; }
+            while ((line = readLine(in, headDeadline)) != null && !line.isEmpty()) {
+                if (++headers > 100 || System.currentTimeMillis() > headDeadline) { client.close(); return; }
                 int c = line.indexOf(':');
                 if (c <= 0) continue;
                 String hn = line.substring(0, c).trim().toLowerCase(Locale.ROOT), hv = line.substring(c + 1).trim();
@@ -133,6 +135,8 @@ public class LocalServer {
                 else if (hn.equals("cookie")) cookie = hv;
                 else if (hn.equals("range")) range = hv;
             }
+            if (line == null || System.currentTimeMillis() > headDeadline) { client.close(); return; }
+            client.setSoTimeout(10000);
             boolean loop = client.getInetAddress().isLoopbackAddress();
             // DNS rebinding: موقع خارجي يوجّه اسمه لعنوان التلفزيون. نقبل العنوان الرقمي والأسماء المحلية بس
             if (!hostOk(host)) { OutputStream o = client.getOutputStream(); forbidden(o); o.flush(); client.close(); return; }
@@ -172,7 +176,9 @@ public class LocalServer {
             }
             byte[] body = new byte[Math.max(0, Math.min(contentLength, 64 * 1024))];
             int read = 0;
+            final long bodyDeadline = System.currentTimeMillis() + 15000;
             while (read < body.length) {
+                if (System.currentTimeMillis() > bodyDeadline) { client.close(); return; }
                 int r = in.read(body, read, body.length - read);
                 if (r < 0) break;
                 read += r;
@@ -660,13 +666,14 @@ public class LocalServer {
         return "";
     }
 
-    private static String readLine(InputStream in) throws IOException {
+    private static String readLine(InputStream in, long deadline) throws IOException {
         StringBuilder sb = new StringBuilder();
         int c;
         while ((c = in.read()) != -1) {
             if (c == '\n') break;
             if (c != '\r') sb.append((char) c);
             if (sb.length() > 8192) break;
+            if ((sb.length() & 63) == 0 && System.currentTimeMillis() > deadline) throw new IOException("slow");
         }
         if (c == -1 && sb.length() == 0) return null;
         return sb.toString();
@@ -805,8 +812,12 @@ public class LocalServer {
         out.write(data);
     }
 
+    /** صفحات الواجهة: السكربتات من التطبيق نفسه بس، فلو انحقن نص من خدمة خارجية ما يقدر يحمّل سكربت من برّا */
+    private static final String CSP = "Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; "
+            + "img-src * data: blob:; media-src * data: blob:; connect-src *; font-src 'self' data:; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'none'\r\n";
+
     private static void sendAsset(OutputStream out, String type, byte[] data, String tag) throws IOException {
-        writeHead(out, 200, type, data.length, "no-cache", tag, null);
+        writeHead(out, 200, type, data.length, "no-cache", tag, type.startsWith("text/html") ? CSP : null);
         out.write(data);
     }
 

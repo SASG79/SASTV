@@ -393,7 +393,9 @@
   }
   function onEvent(ev) {
     if (!ev || !ev.type) return;
-    var pid = String(ev.pid || '').slice(0, 40);
+    // معرّف اللاعب يجي من الجوال: حروف وأرقام بس، وبدون أسماء خاصة بجافاسكربت (__proto__ وغيره)
+    var pid = String(ev.pid || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+    if (pid === '__proto__' || pid === 'constructor' || pid === 'prototype') return;
     if (ev.type === 'join') {
       var name = String(ev.name || 'لاعب').slice(0, 16);
       var isNew = !players[pid];
@@ -621,7 +623,7 @@
       today = key; times = computeDay(now);
       var g = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
       var hp = hijriParts(now), tag = '';
-      if (hp.day >= 13 && hp.day <= 15) tag = '  •  الأيام البيض 🤍';
+      if (hp.day >= 13 && hp.day <= 15) tag = '  •  الأيام البيض ✨';
       else if (now.getDay() === 5) tag = '  •  جمعة مباركة 🌿';
       $('dates').textContent = g + '  •  ' + hp.text + tag;
       $('cityChip').innerHTML = icon('pin') + esc(city().name);
@@ -1072,7 +1074,7 @@
     }
     if (S.prices && typeof info.usd === 'number' && isFinite(info.usd)) {
       parts.push('<span>💵 الدولار ' + info.usd.toFixed(2) + (typeof info.eur === 'number' && isFinite(info.eur) ? ' • اليورو ' + info.eur.toFixed(2) : '') + ' ر.س</span>');
-      if (typeof info.gold === 'number' && isFinite(info.gold)) parts.push('<span>🥇 ذهب ٢٤: ' + Math.round(info.gold) + ' • ٢١: ' + Math.round(info.gold * 21 / 24) + ' ر.س/جم</span>');
+      if (typeof info.gold === 'number' && isFinite(info.gold)) parts.push('<span>💰 ذهب ٢٤: ' + Math.round(info.gold) + ' • ٢١: ' + Math.round(info.gold * 21 / 24) + ' ر.س/جم</span>');
     }
     $('ticker').innerHTML = parts.join('');
   }
@@ -1323,7 +1325,7 @@
           setTimeout(function () {
             if (current !== 'dhikr') return;
             if (dk.i < items.length - 1) { dk.i++; dk.n = 0; renderDhikr(); }
-            else { toast('تقبّل الله منا ومنكم 🤍', 3000); setTimeout(function () { if (current === 'dhikr') back(); }, 1500); }
+            else { toast('تقبّل الله منا ومنكم ✨', 3000); setTimeout(function () { if (current === 'dhikr') back(); }, 1500); }
           }, 700);
         }
         return true;
@@ -1475,7 +1477,7 @@
       s.appendChild(el('div', 'head', '<span class="hic">' + icon('trophy') + '</span><div><h1>النتائج النهائية</h1></div>'));
       var b = el('div', 'board');
       leaderboard().forEach(function (p, i) {
-        b.appendChild(el('div', 'r' + (i === 0 ? ' first' : ''), '<span>' + (['🥇', '🥈', '🥉'][i] || (i + 1) + '.') + ' ' + esc(p.name) + '</span><b>' + p.score + '</b>'));
+        b.appendChild(el('div', 'r' + (i === 0 ? ' first' : ''), '<span>' + (['🏆', '2.', '3.'][i] || (i + 1) + '.') + ' ' + esc(p.name) + '</span><b>' + p.score + '</b>'));
       });
       s.appendChild(b);
       var h = el('div', 'head');
@@ -1581,9 +1583,9 @@
       grid.appendChild(c);
     });
     var side = el('div', 'side');
-    var status = res ? (res.w === 'D' ? 'تعادل 🤝' : (res.w === 'X' ? '❌' : '⭕') + ' فاز!') : 'الدور على ' + (xo.turn === 'X' ? '❌' : '⭕');
+    var status = res ? (res.w === 'D' ? 'تعادل 👍' : (res.w === 'X' ? '❌' : '⭕') + ' فاز!') : 'الدور على ' + (xo.turn === 'X' ? '❌' : '⭕');
     side.appendChild(el('div', 'big', status));
-    side.appendChild(el('div', 'score', '<div>❌ ' + xo.score.X + '</div><div>⭕ ' + xo.score.O + '</div><div>🤝 ' + xo.score.D + '</div>'));
+    side.appendChild(el('div', 'score', '<div>❌ ' + xo.score.X + '</div><div>⭕ ' + xo.score.O + '</div><div>👍 ' + xo.score.D + '</div>'));
     var bn = el('div', 'btn f gold', '↻ جولة جديدة'); bn._act = xoNew;
     var bm = el('div', 'btn f', 'الوضع: ' + (xo.mode === 'ai' ? 'ضد التلفزيون' : 'لاعبين'));
     bm._act = function () { xo.mode = xo.mode === 'ai' ? '2p' : 'ai'; xo.score = { X: 0, O: 0, D: 0 }; xoNew(); setFocus($('xo').querySelector('.cell')); };
@@ -1757,7 +1759,7 @@
     { icon: 'mosque', label: 'أذكار بعد الصلاة تلقائياً', on: function () { return S.afterAdhkar !== false; }, change: function () { S.afterAdhkar = S.afterAdhkar === false; toast(S.afterAdhkar ? 'بعد الإقامة بـ١٠ دقائق تطلع أذكار بعد الصلاة (لو SASTV على الشاشة)' : 'انطفت أذكار بعد الصلاة التلقائية'); } },
     { icon: 'bell', label: 'تنبيه مباريات فريقك', on: function () { return S.matchAlert !== false; }, change: function () { S.matchAlert = S.matchAlert === false; } },
     { icon: 'star', label: 'البطولات في المباريات', get: function () { var n = MT_LEAGUES.length - (S.mtHide || []).length; return n + ' من ' + MT_LEAGUES.length; }, action: function () { go('mtpick'); } },
-    { icon: 'download', label: 'تحديثات تجريبية', on: function () { return !!S.beta; }, change: function () { S.beta = !S.beta; pushPrefsSoon(); toast(S.beta ? '🧪 بياخذ النسخ التجريبية قبل ما تنشر للكل (لتلفزيونك أنت)' : 'رجع للنسخ المنشورة للكل بس'); setTimeout(function () { api('/api/update/check', {}).catch(function () { }); }, 1500); } },
+    { icon: 'download', label: 'تحديثات تجريبية', on: function () { return !!S.beta; }, change: function () { S.beta = !S.beta; pushPrefsSoon(); toast(S.beta ? '🔬 بياخذ النسخ التجريبية قبل ما تنشر للكل (لتلفزيونك أنت)' : 'رجع للنسخ المنشورة للكل بس'); setTimeout(function () { api('/api/update/check', {}).catch(function () { }); }, 1500); } },
     { icon: 'info', label: 'الإصدار', get: function () { return 'SASTV ' + VERSION; }, info: true }
   ];
   // الإعدادات مقسّمة لأقسام: قائمة على اليمين، والقسم المختار بس يطلع (أسهل بالريموت)
@@ -2290,8 +2292,8 @@
       ks.forEach(function (k) { if (/^sastv_(hpool|hdet|espn_teams|ph2_)/.test(k)) localStorage.removeItem(k); });
     } catch (e) { }
     try { if (SAS.lowMemory) SAS.lowMemory(); } catch (e) { }
-    api('/api/diag/clean', {}).then(function (r) { toast('🧹 تنظّفت الذاكرة المؤقتة' + (r && r.freedMb ? ' (' + r.freedMb + ' ميقا)' : '')); })
-      .catch(function () { toast('🧹 تنظّفت ذاكرة الواجهة'); });
+    api('/api/diag/clean', {}).then(function (r) { toast('✨ تنظّفت الذاكرة المؤقتة' + (r && r.freedMb ? ' (' + r.freedMb + ' ميقا)' : '')); })
+      .catch(function () { toast('✨ تنظّفت ذاكرة الواجهة'); });
     setTimeout(runDiag, 1500);
   }
   function setupDiag() {

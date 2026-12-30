@@ -101,7 +101,7 @@
       s.appendChild(el('div', 'head', '<span class="hic">' + icon('trophy') + '</span><div><h1>النتائج النهائية</h1></div>'));
       var b = el('div', 'board');
       leaderboard().forEach(function (p, i) {
-        b.appendChild(el('div', 'r' + (i === 0 ? ' first' : ''), '<span>' + (['🥇', '🥈', '🥉'][i] || (i + 1) + '.') + ' ' + esc(p.name) + '</span><b>' + p.score + '</b>'));
+        b.appendChild(el('div', 'r' + (i === 0 ? ' first' : ''), '<span>' + (['🏆', '2.', '3.'][i] || (i + 1) + '.') + ' ' + esc(p.name) + '</span><b>' + p.score + '</b>'));
       });
       s.appendChild(b);
       var h = el('div', 'head');
@@ -207,9 +207,9 @@
       grid.appendChild(c);
     });
     var side = el('div', 'side');
-    var status = res ? (res.w === 'D' ? 'تعادل 🤝' : (res.w === 'X' ? '❌' : '⭕') + ' فاز!') : 'الدور على ' + (xo.turn === 'X' ? '❌' : '⭕');
+    var status = res ? (res.w === 'D' ? 'تعادل 👍' : (res.w === 'X' ? '❌' : '⭕') + ' فاز!') : 'الدور على ' + (xo.turn === 'X' ? '❌' : '⭕');
     side.appendChild(el('div', 'big', status));
-    side.appendChild(el('div', 'score', '<div>❌ ' + xo.score.X + '</div><div>⭕ ' + xo.score.O + '</div><div>🤝 ' + xo.score.D + '</div>'));
+    side.appendChild(el('div', 'score', '<div>❌ ' + xo.score.X + '</div><div>⭕ ' + xo.score.O + '</div><div>👍 ' + xo.score.D + '</div>'));
     var bn = el('div', 'btn f gold', '↻ جولة جديدة'); bn._act = xoNew;
     var bm = el('div', 'btn f', 'الوضع: ' + (xo.mode === 'ai' ? 'ضد التلفزيون' : 'لاعبين'));
     bm._act = function () { xo.mode = xo.mode === 'ai' ? '2p' : 'ai'; xo.score = { X: 0, O: 0, D: 0 }; xoNew(); setFocus($('xo').querySelector('.cell')); };

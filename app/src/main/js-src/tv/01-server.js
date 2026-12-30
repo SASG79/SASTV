@@ -82,7 +82,9 @@
   }
   function onEvent(ev) {
     if (!ev || !ev.type) return;
-    var pid = String(ev.pid || '').slice(0, 40);
+    // معرّف اللاعب يجي من الجوال: حروف وأرقام بس، وبدون أسماء خاصة بجافاسكربت (__proto__ وغيره)
+    var pid = String(ev.pid || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 40);
+    if (pid === '__proto__' || pid === 'constructor' || pid === 'prototype') return;
     if (ev.type === 'join') {
       var name = String(ev.name || 'لاعب').slice(0, 16);
       var isNew = !players[pid];

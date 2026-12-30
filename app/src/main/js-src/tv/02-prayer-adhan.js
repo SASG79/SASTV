@@ -172,7 +172,7 @@
       today = key; times = computeDay(now);
       var g = new Intl.DateTimeFormat('ar-SA-u-ca-gregory-nu-latn', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).format(now);
       var hp = hijriParts(now), tag = '';
-      if (hp.day >= 13 && hp.day <= 15) tag = '  •  الأيام البيض 🤍';
+      if (hp.day >= 13 && hp.day <= 15) tag = '  •  الأيام البيض ✨';
       else if (now.getDay() === 5) tag = '  •  جمعة مباركة 🌿';
       $('dates').textContent = g + '  •  ' + hp.text + tag;
       $('cityChip').innerHTML = icon('pin') + esc(city().name);
