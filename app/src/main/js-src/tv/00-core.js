@@ -201,7 +201,8 @@
   function playerVisible() { return $('player').classList.contains('show') && current !== 'sakina' && GAME_SCREENS.indexOf(current) < 0; }
   function focusables() {
     if ($('adhan').classList.contains('show')) return [].slice.call($('adhan').querySelectorAll('.f'));
-    var els = [].slice.call($(current).querySelectorAll('.f')).filter(visible);
+    var root = current === 'home' && $('home').classList.contains('drawer') ? $('homeDrawer') : $(current);
+    var els = [].slice.call(root.querySelectorAll('.f')).filter(visible);
     if (playerVisible()) els = els.concat([].slice.call($('player').querySelectorAll('.f')));
     return els;
   }

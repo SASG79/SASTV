@@ -559,3 +559,16 @@ body.ui-apple .wx-ic .wxi { font-size: 3.2rem; vertical-align: middle; filter: d
 .hero-wx .wxi { font-size: 1.7rem; margin-inline-end: .35rem; vertical-align: -0.45em; }
 html body .hero-wx .wxi { width: 2.6rem; height: 2.6rem; vertical-align: -0.75em; margin-inline-end: .3rem; }
 html body.ui-apple .wx-ic .wxi { width: 3.2rem; height: 3.2rem; }
+
+/* كل التطبيقات: تطلع من تحت لما تنزل تحت آخر صف في الرئيسية */
+.home-drawer { display: none; }
+#home.drawer .home-drawer { display: flex; flex-direction: column; position: fixed; inset: 0; z-index: 25; padding: 2.2rem 3rem 1.6rem; background: rgba(7, 12, 22, .95); animation: hdUp .28s ease-out; }
+body.theme-black #home.drawer .home-drawer { background: rgba(0, 0, 0, .96); }
+.hd-head { display: flex; align-items: baseline; gap: 1rem; margin-bottom: 1.2rem; }
+.hd-head b { font-size: 1.9rem; color: var(--gold); }
+.hd-head small { color: var(--muted); font-size: 1.05rem; }
+.hd-head .spacer { flex: 1; }
+.home-drawer .apps-grid { flex: 1; min-height: 0; overflow: hidden; padding: .7rem 1rem 1.4rem; margin-inline: -1rem; }
+@keyframes hdUp { from { transform: translateY(8%); opacity: 0; } to { transform: none; opacity: 1; } }
+#favTitle::after { content: '   ▼ انزل لكل التطبيقات'; font-size: .78em; font-weight: 400; opacity: .6; }
+body.lite #home.drawer .home-drawer { animation: none; }

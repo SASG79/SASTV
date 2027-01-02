@@ -122,7 +122,16 @@
   }
 
   // ================================================================ الدخول للشاشات
-  hooks.home = { enter: function () { lastInput = Date.now(); updateTileSubs(); } };
+  hooks.home = {
+    enter: function () { lastInput = Date.now(); updateTileSubs(); if (homeDrawerOpen()) { $('home').classList.remove('drawer'); $('homeAll').innerHTML = ''; } },
+    key: function (k) {
+      var f = focused;
+      if (k === 'down' && !homeDrawerOpen()) { move('down'); if (focused === f) openHomeDrawer(); return true; }
+      if (k === 'up' && homeDrawerOpen()) { move('up'); if (focused === f) closeHomeDrawer(); return true; }
+      return false;
+    },
+    back: function () { return closeHomeDrawer(); }
+  };
   hooks.apps = { enter: function () { } };
 
   // واجهة يستدعيها تطبيق أندرويد

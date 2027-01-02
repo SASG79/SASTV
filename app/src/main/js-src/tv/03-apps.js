@@ -48,6 +48,29 @@
     if (a.demo) { toast('هذا عرض تجريبي — في التلفزيون يفتح التطبيق مباشرة'); return; }
     api('/api/launch?pkg=' + encodeURIComponent(a.pkg)).then(function (r) { if (!r.ok) toast('تعذر فتح التطبيق'); }).catch(function () { toast('تعذر فتح التطبيق'); });
   }
+  // النزول تحت آخر صف في الرئيسية يفتح كل التطبيقات، والطلوع من أول صف (أو زر الرجوع) يقفلها
+  function homeDrawerOpen() { return $('home').classList.contains('drawer'); }
+  function fillHomeDrawer() {
+    var g = $('homeAll'), list = shownApps().slice().sort(function (a, b) { return a.label.localeCompare(b.label, 'ar'); });
+    g.innerHTML = '';
+    list.forEach(function (a) { g.appendChild(appTile(a)); });
+    $('homeAllCount').textContent = list.length + ' تطبيق';
+    return list.length;
+  }
+  function openHomeDrawer() {
+    if (!fillHomeDrawer()) return false;
+    $('home').classList.add('drawer');
+    $('homeAll').scrollTop = 0;
+    setFocus($('homeAll').firstChild);
+    return true;
+  }
+  function closeHomeDrawer() {
+    if (!homeDrawerOpen()) return false;
+    $('home').classList.remove('drawer');
+    $('homeAll').innerHTML = '';
+    setFocus($('favApps').querySelector('.f') || focusables()[0]);
+    return true;
+  }
   function renderApps() {
     var fav = $('favApps'); fav.innerHTML = '';
     var pinCount = shownApps().filter(function (a) { return (S.pinned || []).indexOf(a.pkg) >= 0; }).length;
@@ -58,5 +81,10 @@
     shownApps().slice().sort(function (a, b) { return a.label.localeCompare(b.label, 'ar'); }).forEach(function (a) { all.appendChild(appTile(a)); });
     $('appsCount').textContent = S.kiosk ? '🔒 ' + shownApps().length + ' تطبيق مسموح' : apps.length + ' تطبيق مثبّت';
     updateTileSubs();
+    // التطبيقات تغيّرت والقائمة الكاملة مفتوحة: نحدّثها ونحافظ على مكان التحديد
+    if (homeDrawerOpen() && current === 'home') {
+      var at = [].indexOf.call($('homeAll').children, focused);
+      if (!fillHomeDrawer()) closeHomeDrawer(); else setFocus($('homeAll').children[Math.min(Math.max(at, 0), $('homeAll').children.length - 1)]);
+    }
   }
 

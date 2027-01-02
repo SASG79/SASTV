@@ -201,7 +201,8 @@
   function playerVisible() { return $('player').classList.contains('show') && current !== 'sakina' && GAME_SCREENS.indexOf(current) < 0; }
   function focusables() {
     if ($('adhan').classList.contains('show')) return [].slice.call($('adhan').querySelectorAll('.f'));
-    var els = [].slice.call($(current).querySelectorAll('.f')).filter(visible);
+    var root = current === 'home' && $('home').classList.contains('drawer') ? $('homeDrawer') : $(current);
+    var els = [].slice.call(root.querySelectorAll('.f')).filter(visible);
     if (playerVisible()) els = els.concat([].slice.call($('player').querySelectorAll('.f')));
     return els;
   }
@@ -826,6 +827,29 @@
     if (a.demo) { toast('هذا عرض تجريبي — في التلفزيون يفتح التطبيق مباشرة'); return; }
     api('/api/launch?pkg=' + encodeURIComponent(a.pkg)).then(function (r) { if (!r.ok) toast('تعذر فتح التطبيق'); }).catch(function () { toast('تعذر فتح التطبيق'); });
   }
+  // النزول تحت آخر صف في الرئيسية يفتح كل التطبيقات، والطلوع من أول صف (أو زر الرجوع) يقفلها
+  function homeDrawerOpen() { return $('home').classList.contains('drawer'); }
+  function fillHomeDrawer() {
+    var g = $('homeAll'), list = shownApps().slice().sort(function (a, b) { return a.label.localeCompare(b.label, 'ar'); });
+    g.innerHTML = '';
+    list.forEach(function (a) { g.appendChild(appTile(a)); });
+    $('homeAllCount').textContent = list.length + ' تطبيق';
+    return list.length;
+  }
+  function openHomeDrawer() {
+    if (!fillHomeDrawer()) return false;
+    $('home').classList.add('drawer');
+    $('homeAll').scrollTop = 0;
+    setFocus($('homeAll').firstChild);
+    return true;
+  }
+  function closeHomeDrawer() {
+    if (!homeDrawerOpen()) return false;
+    $('home').classList.remove('drawer');
+    $('homeAll').innerHTML = '';
+    setFocus($('favApps').querySelector('.f') || focusables()[0]);
+    return true;
+  }
   function renderApps() {
     var fav = $('favApps'); fav.innerHTML = '';
     var pinCount = shownApps().filter(function (a) { return (S.pinned || []).indexOf(a.pkg) >= 0; }).length;
@@ -836,6 +860,11 @@
     shownApps().slice().sort(function (a, b) { return a.label.localeCompare(b.label, 'ar'); }).forEach(function (a) { all.appendChild(appTile(a)); });
     $('appsCount').textContent = S.kiosk ? '🔒 ' + shownApps().length + ' تطبيق مسموح' : apps.length + ' تطبيق مثبّت';
     updateTileSubs();
+    // التطبيقات تغيّرت والقائمة الكاملة مفتوحة: نحدّثها ونحافظ على مكان التحديد
+    if (homeDrawerOpen() && current === 'home') {
+      var at = [].indexOf.call($('homeAll').children, focused);
+      if (!fillHomeDrawer()) closeHomeDrawer(); else setFocus($('homeAll').children[Math.min(Math.max(at, 0), $('homeAll').children.length - 1)]);
+    }
   }
 
   // ================================================================ القرآن
@@ -1971,7 +2000,16 @@
   }
 
   // ================================================================ الدخول للشاشات
-  hooks.home = { enter: function () { lastInput = Date.now(); updateTileSubs(); } };
+  hooks.home = {
+    enter: function () { lastInput = Date.now(); updateTileSubs(); if (homeDrawerOpen()) { $('home').classList.remove('drawer'); $('homeAll').innerHTML = ''; } },
+    key: function (k) {
+      var f = focused;
+      if (k === 'down' && !homeDrawerOpen()) { move('down'); if (focused === f) openHomeDrawer(); return true; }
+      if (k === 'up' && homeDrawerOpen()) { move('up'); if (focused === f) closeHomeDrawer(); return true; }
+      return false;
+    },
+    back: function () { return closeHomeDrawer(); }
+  };
   hooks.apps = { enter: function () { } };
 
   // واجهة يستدعيها تطبيق أندرويد
